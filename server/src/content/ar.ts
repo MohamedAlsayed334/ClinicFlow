@@ -25,6 +25,11 @@ export const ar = {
   invalidPage: "رقم الصفحة يجب أن يكون عدداً صحيحاً موجباً",
   invalidPageSize: "حجم الصفحة يجب أن يكون عدداً صحيحاً بين 1 و 20",
   doctorNotFound: "الطبيب غير موجود",
+  invalidDoctorId: "معرّف الطبيب غير صحيح",
+  invalidStartsAt: "موعد الحجز غير صحيح",
+  slotNotAvailable: "الموعد المختار غير متاح",
+  invalidCode: "كود الحجز غير صحيح",
+  appointmentNotFound: "الحجز غير موجود",
   weekdays: [
     "الأحد",
     "الاثنين",
