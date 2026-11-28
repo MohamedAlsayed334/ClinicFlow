@@ -10,7 +10,7 @@ entity USER {
   *name : string
   *email : string <<unique>>
   *passwordHash : string
-  *role : patient | employee | admin
+  *role : patient | doctor | employee | admin
   createdAt : datetime
   updatedAt : datetime
 }
@@ -34,6 +34,7 @@ entity AREA {
 entity DOCTOR {
   *id : ObjectId <<PK>>
   --
+  userId : ObjectId <<FK, nullable>>
   *nameAr : string
   *titleAr : string
   *specialtyId : ObjectId <<FK>>
@@ -44,6 +45,7 @@ entity DOCTOR {
   *consultationFee : number
   clinicName : string
   clinicAddress : string
+  imageReference : string
   weeklySchedule : array of {dayOfWeek, startTime, endTime}
   isActive : boolean
   createdAt : datetime
@@ -88,12 +90,44 @@ entity PAYMENT {
   updatedAt : datetime
 }
 
+entity VISIT {
+  *id : ObjectId <<PK>>
+  --
+  *appointmentId : ObjectId <<FK>>
+  *patientId : ObjectId <<FK>>
+  *doctorId : ObjectId <<FK>>
+  *authorId : ObjectId <<FK>>
+  *symptomsAr : string
+  *diagnosisAr : string
+  *notesAr : string
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity PRESCRIPTION {
+  *id : ObjectId <<PK>>
+  --
+  *visitId : ObjectId <<FK>>
+  *medicationAr : string
+  *doseAr : string
+  *frequencyAr : string
+  *durationDays : number
+  notesAr : string
+  createdAt : datetime
+  updatedAt : datetime
+}
+
 SPECIALTY ||--o{ DOCTOR : specialty
 AREA ||--o{ DOCTOR : area
+USER |o--o| DOCTOR : doctor account
 DOCTOR ||--o{ APPOINTMENT : doctor
 USER |o--o{ APPOINTMENT : patient
 APPOINTMENT ||--o{ PAYMENT : settled by
 USER |o--o{ PAYMENT : cash recorded by
+APPOINTMENT ||--o{ VISIT : clinical record
+DOCTOR ||--o{ VISIT : writes
+USER ||--o{ VISIT : patient record
+VISIT ||--o{ PRESCRIPTION : contains
 
 note right of APPOINTMENT
   Unique partial index on {doctor: 1, startsAt: 1}
@@ -105,6 +139,12 @@ note bottom of PAYMENT
   Online payments are confirmed only by signed
   Stripe webhooks. Cash payments are recorded by
   an employee at the doctor's consultationFee.
+end note
+
+note bottom of VISIT
+  Created only for a checked-in appointment owned
+  by the doctor. Notes are read-only for the patient
+  and editable only by the authoring doctor.
 end note
 
 @enduml

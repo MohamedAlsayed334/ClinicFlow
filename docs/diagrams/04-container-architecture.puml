@@ -2,6 +2,7 @@
 title 04 - Container Architecture
 
 actor User
+actor Doctor
 actor Employee
 actor Admin
 
@@ -11,14 +12,16 @@ node "Browser" {
 
 node "Application host" {
   component "Express API :4000\nroutes and middleware" as API
-  component "Services\nappointments, payments, doctors, slots" as Services
+  component "Services\nappointments, payments, doctors, slots,\nclinical, image proxy" as Services
   component "Mongoose models" as Models
 }
 
 database "MongoDB" as Mongo
 cloud "Stripe test mode" as Stripe
+cloud "External image database" as Images
 
 User --> SPA
+Doctor --> SPA
 Employee --> SPA
 Admin --> SPA
 
@@ -28,10 +31,12 @@ Services --> Models
 Models --> Mongo
 Services --> Stripe : checkout sessions and refunds
 Stripe --> API : POST /api/payments/webhook
+Services --> Images : GET allowlisted doctor image
 
 note right of API
   JWT in httpOnly cookie.
   helmet and CORS restricted to CLIENT_ORIGIN.
+  Doctor images are proxied; no direct browser call.
 end note
 
 @enduml

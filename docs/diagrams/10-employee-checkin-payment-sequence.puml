@@ -37,8 +37,11 @@ end
 
 note over UI, DB
   Employees cannot change the fee, charge a card, or refund.
+  After check-in, the doctor writes a Visit from
+  /doctor/patients/:patientId.
   The patient sees read-only check-in and payment badges
-  on /booking/:code and /my-appointments.
+  on /booking/:code and /my-appointments, plus history
+  on /my-records.
 end note
 
 @enduml

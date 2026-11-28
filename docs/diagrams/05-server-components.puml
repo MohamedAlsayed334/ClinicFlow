@@ -6,8 +6,10 @@ package "server/src" {
   [middleware-auth-guards] as Middleware
   [controllers] as Controllers
   [services] as Services
+  [services-clinical] as Clinical
   [slotGenerator] as Slots
   [integrations-stripeClient] as StripeClient
+  [integrations-imageClient] as ImageClient
   [models] as Models
   [config-env-db] as Config
   [utils-validation] as Validation
@@ -18,18 +20,26 @@ package "server/src" {
 Routes --> Middleware : role checks
 Middleware --> Controllers
 Controllers --> Services
+Controllers --> Clinical
 Services --> Models
+Clinical --> Models
 Services --> Slots
 Services --> StripeClient
+Services --> ImageClient
 Routes --> Errors
 Controllers ..> Validation : input checks
 Controllers ..> Arabic : messages
 Errors ..> Arabic : messages
 Config --> Models : connection and environment
 
-note bottom of Services
-  Mongoose access lives only in services.
-  Controllers stay thin and never touch models directly.
+note bottom of Clinical
+  Clinical access lives only here.
+  requireDoctor plus appointment ownership checks.
+end note
+
+note bottom of ImageClient
+  Fetches only DOCTOR_IMAGE_BASE_URL.
+  Missing images fall back on the client.
 end note
 
 @enduml

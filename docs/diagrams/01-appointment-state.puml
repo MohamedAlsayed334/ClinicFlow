@@ -10,6 +10,7 @@ state "Cancelled" as cancelled
 confirmed --> confirmed : online checkout started\npayment status pending
 confirmed --> checked_in : employee check-in\npayment may still be unpaid
 checked_in --> checked_in : cash recorded by employee\nor Stripe webhook marks paid
+checked_in --> checked_in : doctor records visit\nafter check-in
 confirmed --> cancelled : guest / patient / admin cancel
 checked_in --> cancelled : admin cancel
 confirmed --> cancelled : checkout not completed\nwithin 15 minutes
@@ -21,10 +22,16 @@ note right of confirmed
   keeps the slot reserved while status is confirmed.
 end note
 
+note right of checked_in
+  Check-in does not require payment.
+  A Visit is a separate record written by the
+  doctor and read-only for the patient.
+end note
+
 note right of cancelled
   The slot becomes available again.
   Paid online payments are refunded through Stripe.
-  Paid cash refunds are recorded by an admin.
+  Paid cash refunds are recorded manually.
 end note
 
 @enduml

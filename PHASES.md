@@ -10,22 +10,25 @@ Change nothing outside the current phase. If a phase is blocked, stop and report
 |---|---|---|---|
 | 0 | `phase-0-setup`, PR #1 | Repo setup and tooling | **Merged** |
 | 1 | `phase-1-api-core`, PR #3 | API core | **Merged** |
-| 2 | `phase-2-auth-booking` | Auth, appointments, employee/check-in, Stripe payments/refunds, admin API | **Next** |
-| 3 | `phase-3-client-foundation` | Client foundation | Planned |
+| 2 | `phase-2-auth-booking` | Auth, doctor accounts, appointments, employee, payments, clinical records, admin API | **Next** |
+| 3 | `phase-3-client-foundation` | Client foundation and home | Planned |
 | 4 | `phase-4-public-pages` | Public pages with payment choice | Planned |
-| 5 | `phase-5-accounts-admin` | Accounts, employee desk, appointments, admin UI | Planned |
+| 5 | `phase-5-accounts-admin` | Patient, doctor, employee, and admin pages | Planned |
 | 6 | `phase-6-polish` | Polish, QA, docs | Planned |
 
-PR #2 was closed because its commits predated the rebase of Phase 0; PR #3 carries the identical Phase 1 tree on top of current `main`. PR #4 is the open documentation refresh that adds the employee role and payment contract.
+PR #2 was closed because its commits predated the rebase of Phase 0; PR #3 carries the identical Phase 1 tree on top of current `main`. PR #4 is merged and carries the requirements refresh, including the doctor role, clinical records, and doctor images.
+
+Work is tracked as 12 labelled GitHub issues: #5–#16. Backend issues carry `backend`, frontend issues carry `frontend`, and #15 carries both. Optional post-v1 options are parked in [docs/FUTURE-OPTIONS.md](docs/FUTURE-OPTIONS.md).
 
 ## Owner prerequisites
 
 - Node.js 20+ and Git installed.
-- MongoDB available: local `mongod` on port 27017 for development, or an Atlas cluster for demo/grading.
-- `design/` screenshots added before Phase 3: `home-desktop.png`, `results-desktop.png`, `booking-desktop.png`, `confirmation-desktop.png`. They are not in the repository yet.
-- Stripe **test-mode** keys before Phase 2: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in `server/.env`. Never use live keys or commit keys.
-- Employee seed credentials before Phase 2: `EMPLOYEE_EMAIL` and `EMPLOYEE_PASSWORD` in `server/.env`.
-- Docker Desktop optional until Phase 6.
+- MongoDB available: local `mongod` on port 27017 for development, or an Atlas cluster for the final verification run.
+- Stripe **test-mode** keys before payment work: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in `server/.env`. Never use live keys or commit keys.
+- Employee seed credentials: `EMPLOYEE_EMAIL` and `EMPLOYEE_PASSWORD` in `server/.env`. Admin credentials come from `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+- `DOCTOR_IMAGE_BASE_URL` in `server/.env` points to the approved external image database host. The local `client/public/images/doctor-default.svg` is the fallback when an image is missing.
+- `design/` screenshots are optional reference material; they no longer block the client foundation.
+- Docker Desktop optional until final verification.
 
 ---
 
@@ -51,35 +54,43 @@ PR #2 was closed because its commits predated the rebase of Phase 0; PR #3 carri
 
 ---
 
-## Phase 2 — Auth, appointments, employee, and payments (next)
+## Phase 2 — Auth, appointments, employee, payments, clinical records, and admin API (next)
 
 **Branch:** `phase-2-auth-booking`
 
-**Entry gate:** `main` contains Phases 0 and 1 and both apps pass lint, format check, tests, and build. `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `EMPLOYEE_EMAIL`, and `EMPLOYEE_PASSWORD` are present in `server/.env`.
+**Entry gate:** `main` contains Phases 0 and 1 and both apps pass lint, format check, tests, and build. `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `EMPLOYEE_EMAIL`, `EMPLOYEE_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `DOCTOR_IMAGE_BASE_URL` are present in `server/.env`.
 
 **Prompt:**
 
 ```
 Read AGENTS.md, requirements.md, architecture.md, and PHASES.md. Do Phase 2 on
 branch phase-2-auth-booking. The Stripe npm SDK is the approved exception to the
-package allowlist. Use test mode only; never commit keys.
+package allowlist. Use test mode only; never commit keys or image credentials.
 
 Build in server/:
 1. Auth: register (patient only), login, logout, me with bcrypt, JWT in an
    httpOnly cookie, login rate limiting, helmet, cookie-parser, and CORS with
-   credentials. Roles: patient, employee, admin. Add optionalAuth, requireAuth,
-   requireEmployee, and requireAdmin middleware. Admin passes employee guards.
-2. Appointments: POST /api/appointments with optional auth, 8-character codes,
+   credentials. Roles: patient, doctor, employee, admin. Add optionalAuth,
+   requireAuth, requirePatient, requireDoctor, requireEmployee, and
+   requireAdmin. Admin passes employee guards but not clinical write guards.
+2. Doctor accounts: admin-only create/link endpoint that links a doctor user to
+   a Doctor profile. Employee and admin accounts come from env. No doctor
+   self-registration.
+3. Doctor images: GET /api/doctors/:id/image proxies only DOCTOR_IMAGE_BASE_URL
+   and streams the image; invalid host is rejected and missing image returns
+   404 so the client can fall back to doctor-default.svg.
+4. Appointments: POST /api/appointments with optional auth, 8-character codes,
    double-booking protection via the unique partial index (translate
    duplicate-key errors to SLOT_TAKEN), lookup, guest cancel, my appointments,
    and patient cancel with the 3-hour rule. Store checkedInAt and checkedInBy.
-3. Employee API: GET /api/employee/appointments,
+5. Employee API: GET /api/employee/appointments,
    POST /api/employee/appointments/:code/check-in, and
    POST /api/employee/appointments/:code/payment. Employees find patients by
    code + mobile, check in even when unpaid, and record cash at the doctor's
    current consultationFee with no amount input. They cannot charge or refund
-   online payments, change fees, manage doctors, or cancel appointments.
-4. Payments: POST /api/payments/checkout creates a Stripe hosted checkout
+   online payments, change fees, manage doctors, cancel appointments, or read
+   clinical notes.
+6. Payments: POST /api/payments/checkout creates a Stripe hosted checkout
    session; POST /api/payments/webhook verifies the signature, is idempotent by
    event id, and is the only path that marks an online payment paid. Separate
    Payment collection mirrored as appointment.paymentStatus. Cancelling a paid
@@ -87,20 +98,27 @@ Build in server/:
    via webhook); cash refunds are recorded manually. Auto-cancel unpaid online
    appointments after 15 minutes with cancelledBy "system". Admin can correct
    a recorded payment amount and change doctor consultation fees.
-5. Admin API: doctor list/create/edit/schedule-replace/soft-delete with the
+7. Clinical API: doctor appointment list, patient history for patients assigned
+   to that doctor, visit notes (only for the doctor's own checked-in
+   appointment), author-only visit edits, prescriptions attached to owned
+   visits, and GET /api/me/records for patients. Keep clinical access in a
+   dedicated service with role and ownership checks and audit fields.
+8. Admin API: doctor list/create/edit/schedule-replace/soft-delete with the
    future-appointments check and schedule validation, appointments list with
    filters, cancel any appointment, payment view, and amount correction.
-6. Encode weeklySchedule validation in the Doctor model: one entry per day,
+9. Encode weeklySchedule validation in the Doctor model: one entry per day,
    startTime < endTime, and 30-minute boundaries.
 
 Tests: concurrent booking of one slot (exactly one success), cancellation at
 and just under 3 hours, wrong-phone lookup returning 404, ownership checks,
-non-admin rejection on every employee and admin endpoint, webhook invalid
-signature, webhook replay idempotency, refund flow, 15-minute expiry, and fixed
-cash fee. Finish with the phase report from AGENTS.md.
+non-admin rejection on every employee, clinical, and admin endpoint, doctor
+isolation, visit-requires-check-in, prescription ownership, patient record
+isolation, image host allowlist, webhook invalid signature, webhook replay
+idempotency, refund flow, 15-minute expiry, and fixed cash fee. Finish with the
+phase report from AGENTS.md.
 ```
 
-**Exit gate:** full HTTP flow works (register → login → book → online checkout or cash → check-in → list → cancel with refund), concurrent-booking test passes, non-admin cannot reach employee or admin routes, and all verification commands exit 0.
+**Exit gate:** full HTTP flow works (register → login → book → online checkout or cash → check-in → visit note → prescription → list → cancel with refund), concurrent-booking test passes, non-admin cannot reach employee, clinical, or admin routes, and all verification commands exit 0.
 
 ---
 
@@ -108,23 +126,24 @@ cash fee. Finish with the phase report from AGENTS.md.
 
 **Branch:** `phase-3-client-foundation`
 
-**Entry gate:** Phase 2 merged; `design/` screenshots present; server API contract stable.
+**Entry gate:** Phase 2 merged; server API contract stable. `design/` screenshots may be supplied as optional visual references but do not block this phase.
 
 **Prompt:**
 
 ```
-Read AGENTS.md, requirements.md, architecture.md, and every screenshot in design/.
-Do Phase 3 on branch phase-3-client-foundation.
+Read AGENTS.md, requirements.md, architecture.md, and any screenshots present in
+design/. Do Phase 3 on branch phase-3-client-foundation.
 
 Build in client/:
 1. theme.css with variables sampled from the screenshots, Bootstrap RTL
    overrides, global RTL, and Cairo font setup.
 2. Typed API client: fetch wrapper with credentials and error parsing into the
    requirements.md error shape, with an Arabic fallback message.
-3. Auth context and route guards for patient, employee, and admin.
-4. Responsive header and footer per requirements.md.
+3. Auth context and route guards for patient, doctor, employee, and admin.
+4. Responsive header and footer per requirements.md, with role-aware navigation.
 5. Reusable Button, Card, Chip, FormField, Spinner, EmptyState, ErrorState,
-   Alert, Pagination, Avatar, PaymentBadge, and CheckInBadge components.
+   Alert, Pagination, Avatar, DoctorImage, PaymentBadge, and CheckInBadge
+   components. DoctorImage uses the API proxy and falls back to the seeded SVG.
 6. Arabic content file, client phone validation helper with the same tests as
    the server, and all routes from requirements.md as placeholders.
 
@@ -184,22 +203,29 @@ Read AGENTS.md, requirements.md, and architecture.md. Do Phase 5 on branch phase
 Build:
 1. Login and register with inline validation, server error mapping, and
    redirects (admin to /admin/doctors, employee to /employee/appointments,
-   patient to the previous page).
+   doctor to /doctor/appointments, patient to the previous page).
 2. My appointments with upcoming/past lists, cancel hidden or disabled when
    canCancel is false, and read-only check-in and payment badges.
-3. Employee desk: today's appointments, code + mobile lookup, check-in, cash
-   recording at the fixed fee, and payment status badges. No amount input and
-   no gateway actions.
-4. Admin doctors table, doctor form with weekly schedule editor and fee,
-   appointments table with filters and admin cancel, payment view, and amount
-   correction.
+3. My records with read-only visit history and prescriptions, including empty
+   and error states.
+4. Employee desk: today's appointments, code + mobile lookup, check-in, cash
+   recording at the fixed fee, and payment status badges. No amount input, no
+   gateway actions, and no clinical note text.
+5. Doctor workspace: today's and upcoming assigned appointments, patient file
+   with history, visit note form, and prescription form. Only the authoring
+   doctor may edit a visit.
+6. Admin doctors table, doctor form with weekly schedule editor, fee, optional
+   image reference, and account creation/link; appointments table with filters
+   and admin cancel, payment view, and amount correction. No clinical note
+   text is shown.
 
-All employee and admin pages are guarded and responsive. Add tests for login
-validation, route guards, employee fixed-fee recording, and schedule editor
-validation. Finish with the phase report.
+All patient, doctor, employee, and admin pages are guarded and responsive. Add
+tests for login validation, route guards, employee fixed-fee recording, doctor
+isolation, visit and prescription ownership, patient record isolation, and
+schedule editor validation. Finish with the phase report.
 ```
 
-**Exit gate:** an employee can check in a patient and record cash at the fixed fee; an admin can add a doctor with a schedule and correct a payment amount; a patient sees and cancels their own appointments with accurate badges.
+**Exit gate:** an employee can check in a patient and record cash at the fixed fee; a doctor can open only their assigned patients, write a visit note, and add a prescription; a patient sees and cancels their own appointments and reads their own history with accurate badges; an admin can add a doctor with a schedule and account and correct a payment amount.
 
 ---
 
@@ -215,15 +241,19 @@ validation. Finish with the phase report.
 Read AGENTS.md, requirements.md, architecture.md, and PHASES.md. Do Phase 6 on branch phase-6-polish.
 
 1. Audit every page for loading, error, empty, success, server-unreachable,
-   unpaid, paid, refund_pending, and slot-taken states. Fix gaps.
+   unpaid, paid, refund_pending, slot-taken, no-image, and no-records states.
+   Fix gaps.
 2. Audit at 390px, 768px, and 1280px: no horizontal scroll, no clipped chips,
    touch targets at least 44px.
-3. Update README.md with Atlas/local setup, Docker, seeding, Stripe test keys,
-   tests, structure, and links to requirements.md and architecture.md.
+3. Update README.md with local/Atlas setup, Docker, seeding, Stripe test keys,
+   DOCTOR_IMAGE_BASE_URL, tests, structure, and links to requirements.md,
+   architecture.md, PHASES.md, and docs/FUTURE-OPTIONS.md.
 4. Add docs/QA-CHECKLIST.md covering guest booking, logged-in booking,
    double-booking race, cancellation boundaries, wrong-phone lookup, offline
    cash recording, online checkout and webhook, refund flow, 15-minute expiry,
-   employee role guards, admin doctor/schedule/cancel, and mobile.
+   employee role guards, doctor isolation, visit and prescription ownership,
+   patient record isolation, doctor image fallback, admin doctor/schedule/
+   account/cancel, and mobile.
 5. Confirm docker compose up works from a clean clone after filling both
    .env files. Run all tests, lint, and format checks in both apps.
 6. Add the missing health failure test and any other uncovered required test.
