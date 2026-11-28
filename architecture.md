@@ -16,6 +16,7 @@ This document describes **how** ClinicFlow is built. Product behaviour is in [re
 | 08 | Cancellation and refund | `docs/diagrams/08-cancellation-sequence.puml` | [SVG](docs/diagrams/rendered/08-cancellation-sequence.svg) · [PNG](docs/diagrams/rendered/08-cancellation-sequence.png) |
 | 09 | Slot generation | `docs/diagrams/09-slot-generation-activity.puml` | [SVG](docs/diagrams/rendered/09-slot-generation-activity.svg) · [PNG](docs/diagrams/rendered/09-slot-generation-activity.png) |
 | 10 | Employee check-in and cash | `docs/diagrams/10-employee-checkin-payment-sequence.puml` | [SVG](docs/diagrams/rendered/10-employee-checkin-payment-sequence.svg) · [PNG](docs/diagrams/rendered/10-employee-checkin-payment-sequence.png) |
+| 11 | Doctor visit and patient history | `docs/diagrams/11-doctor-visit-sequence.puml` | [SVG](docs/diagrams/rendered/11-doctor-visit-sequence.svg) · [PNG](docs/diagrams/rendered/11-doctor-visit-sequence.png) |
 
 Regenerate the images after changing a `.puml` source. The public PlantUML renderer is used; only diagram text is sent, never credentials.
 
@@ -34,6 +35,7 @@ state "Cancelled" as cancelled
 confirmed --> confirmed : online checkout started\npayment status pending
 confirmed --> checked_in : employee check-in\npayment may still be unpaid
 checked_in --> checked_in : cash recorded by employee\nor Stripe webhook marks paid
+checked_in --> checked_in : doctor records visit\nafter check-in
 confirmed --> cancelled : guest / patient / admin cancel
 checked_in --> cancelled : admin cancel
 confirmed --> cancelled : checkout not completed\nwithin 15 minutes
@@ -45,16 +47,22 @@ note right of confirmed
   keeps the slot reserved while status is confirmed.
 end note
 
+note right of checked_in
+  Check-in does not require payment.
+  A Visit is a separate record written by the
+  doctor and read-only for the patient.
+end note
+
 note right of cancelled
   The slot becomes available again.
   Paid online payments are refunded through Stripe.
-  Paid cash refunds are recorded by an admin.
+  Paid cash refunds are recorded manually.
 end note
 
 @enduml
 ```
 
-A booking creates a `confirmed` appointment immediately so the unique partial index can reserve the slot. Payment is a separate concern: `pending` while the patient has not paid, `paid` after a cash recording or a verified Stripe webhook, and `refund_pending`/`refunded` after cancellation of a paid appointment. Check-in does not require payment; it records that the patient arrived.
+A booking creates a `confirmed` appointment immediately so the unique partial index can reserve the slot. Payment is a separate concern: `pending` while the patient has not paid, `paid` after a cash recording or a verified Stripe webhook, and `refund_pending`/`refunded` after cancellation of a paid appointment. Check-in does not require payment; it records that the patient arrived. After check-in, the doctor can write a `Visit`, which is a separate record and does not change the appointment status.
 
 ## 3. Domain class diagram (02)
 
@@ -65,6 +73,7 @@ skinparam classAttributeIconSize 0
 
 enum Role {
   PATIENT
+  DOCTOR
   EMPLOYEE
   ADMIN
 }
@@ -114,6 +123,7 @@ class ScheduleEntry {
 
 class Doctor {
   +id: ObjectId
+  +userId: ObjectId or null
   +nameAr: string
   +titleAr: string
   +specialtyId: ObjectId
@@ -124,6 +134,7 @@ class Doctor {
   +consultationFee: number
   +clinicName: string
   +clinicAddress: string
+  +imageReference: string or null
   +weeklySchedule: ScheduleEntry[]
   +isActive: boolean
 }
@@ -160,6 +171,31 @@ class Payment {
   +recordedBy: ObjectId or null
 }
 
+class Visit {
+  +id: ObjectId
+  +appointmentId: ObjectId
+  +patientId: ObjectId
+  +doctorId: ObjectId
+  +authorId: ObjectId
+  +symptomsAr: string
+  +diagnosisAr: string
+  +notesAr: string
+  +createdAt: Date
+  +updatedAt: Date
+}
+
+class Prescription {
+  +id: ObjectId
+  +visitId: ObjectId
+  +medicationAr: string
+  +doseAr: string
+  +frequencyAr: string
+  +durationDays: number
+  +notesAr: string or null
+  +createdAt: Date
+  +updatedAt: Date
+}
+
 User -- Role
 Payment -- PaymentStatus
 Payment -- PaymentMethod
@@ -167,10 +203,15 @@ Payment -- PaymentMethod
 Doctor "1" *-- "0..7" ScheduleEntry
 Specialty "1" --> "0..*" Doctor : specialty
 Area "1" --> "0..*" Doctor : area
+User "0..1" --> "0..1" Doctor : doctor account
 User "1" --> "0..*" Appointment : patient
 Doctor "1" --> "0..*" Appointment : doctor
 Appointment "1" --> "0..*" Payment : settled by
 User "1" --> "0..*" Payment : employee records cash
+Appointment "1" --> "0..*" Visit : clinical record
+Doctor "1" --> "0..*" Visit : writes
+User "1" --> "0..*" Visit : patient record
+Visit "1" *-- "0..*" Prescription
 
 note bottom of Appointment
   Unique partial index on {doctor, startsAt}
@@ -180,7 +221,7 @@ end note
 @enduml
 ```
 
-`User.role` is the single source of permission. `Payment` is a separate collection so gateway identifiers and refund state are not mixed into the appointment document; `Appointment.paymentStatus` mirrors it for cheap list rendering and is always written in the same service operation.
+`User.role` is the single source of permission and now includes `doctor`. `Doctor.userId` links a doctor profile to a login created only by an admin; `Doctor.imageReference` points to the approved external image database and is never sent to the browser. `Payment` is a separate collection so gateway identifiers and refund state are not mixed into the appointment document; `Appointment.paymentStatus` mirrors it for cheap list rendering and is always written in the same service operation. `Visit` and `Prescription` hold clinical data: a doctor writes them for a checked-in appointment they own, and a patient reads their own copies.
 
 ## 4. System context (03)
 
@@ -190,6 +231,7 @@ title 03 - System Context
 
 actor "Guest" as Guest
 actor "Registered patient" as Patient
+actor "Doctor" as Doctor
 actor "Front-desk employee" as Employee
 actor "Admin" as Admin
 
@@ -200,16 +242,24 @@ rectangle "ClinicFlow" as System {
 
 database "MongoDB\nlocal dev or Atlas" as DB
 cloud "Stripe test mode\nexternal payment gateway" as Stripe
+cloud "External image database\nallowlisted host" as Images
 
 Guest --> Client : browse and book
-Patient --> Client : book and manage appointments
+Patient --> Client : book, manage appointments, read records
+Doctor --> Client : patient history, visits, prescriptions
 Employee --> Client : check-in and record cash
-Admin --> Client : doctors, appointments, fees, refunds
+Admin --> Client : doctors, accounts, appointments, fees, refunds
 
 Client --> API : JSON /api/* with JWT cookie
 API --> DB : Mongoose
 API --> Stripe : create checkout and refunds
 Stripe --> API : signed webhooks
+API --> Images : fetch doctor image through proxy
+
+note right of Images
+  Only DOCTOR_IMAGE_BASE_URL is fetched.
+  The browser never calls the external host.
+end note
 
 note right of Stripe
   Test mode only in v1.
@@ -219,7 +269,7 @@ end note
 @enduml
 ```
 
-Stripe is the only external system. It is used in test mode with keys in `server/.env`. There is no email, SMS, map, or third-party identity provider. MongoDB is the only state store.
+Stripe and the external image database are the only external systems. Stripe is used in test mode with keys in `server/.env`. Doctor images are fetched server-side from the single allowlisted `DOCTOR_IMAGE_BASE_URL`; the browser never calls that host. There is no email, SMS, map, or third-party identity provider. MongoDB is the only application state store.
 
 ## 5. Container architecture (04)
 
@@ -228,6 +278,7 @@ Stripe is the only external system. It is used in test mode with keys in `server
 title 04 - Container Architecture
 
 actor User
+actor Doctor
 actor Employee
 actor Admin
 
@@ -237,14 +288,16 @@ node "Browser" {
 
 node "Application host" {
   component "Express API :4000\nroutes and middleware" as API
-  component "Services\nappointments, payments, doctors, slots" as Services
+  component "Services\nappointments, payments, doctors, slots,\nclinical, image proxy" as Services
   component "Mongoose models" as Models
 }
 
 database "MongoDB" as Mongo
 cloud "Stripe test mode" as Stripe
+cloud "External image database" as Images
 
 User --> SPA
+Doctor --> SPA
 Employee --> SPA
 Admin --> SPA
 
@@ -254,17 +307,20 @@ Services --> Models
 Models --> Mongo
 Services --> Stripe : checkout sessions and refunds
 Stripe --> API : POST /api/payments/webhook
+Services --> Images : GET allowlisted doctor image
 
 note right of API
   JWT in httpOnly cookie.
   helmet and CORS restricted to CLIENT_ORIGIN.
+  Doctor images are proxied; no direct browser call.
 end note
 
 @enduml
 ```
 
 - `client/` is a Vite SPA on port 5173 in development; it owns all Arabic UI strings and RTL presentation.
-- `server/` is an Express app on port 4000; all product rules are enforced here.
+- `server/` is an Express app on port 4000; all product rules, role checks, and clinical ownership checks are enforced here.
+- `GET /api/doctors/:id/image` proxies the doctor's image from the allowlisted external database; the client renders the local seeded SVG when the image is missing.
 - `POST /api/payments/checkout` returns a Stripe hosted-checkout URL; Stripe calls `POST /api/payments/webhook` with a signed event.
 - `docker-compose.yml` starts both containers from Node 20 Alpine images. No database container is defined because MongoDB is external to the app host.
 
@@ -279,8 +335,10 @@ package "server/src" {
   [middleware-auth-guards] as Middleware
   [controllers] as Controllers
   [services] as Services
+  [services-clinical] as Clinical
   [slotGenerator] as Slots
   [integrations-stripeClient] as StripeClient
+  [integrations-imageClient] as ImageClient
   [models] as Models
   [config-env-db] as Config
   [utils-validation] as Validation
@@ -291,37 +349,49 @@ package "server/src" {
 Routes --> Middleware : role checks
 Middleware --> Controllers
 Controllers --> Services
+Controllers --> Clinical
 Services --> Models
+Clinical --> Models
 Services --> Slots
 Services --> StripeClient
+Services --> ImageClient
 Routes --> Errors
 Controllers ..> Validation : input checks
 Controllers ..> Arabic : messages
 Errors ..> Arabic : messages
 Config --> Models : connection and environment
 
-note bottom of Services
-  Mongoose access lives only in services.
-  Controllers stay thin and never touch models directly.
+note bottom of Clinical
+  Clinical access lives only here.
+  requireDoctor plus appointment ownership checks.
+end note
+
+note bottom of ImageClient
+  Fetches only DOCTOR_IMAGE_BASE_URL.
+  Missing images fall back on the client.
 end note
 
 @enduml
 ```
 
-Dependency direction is one-way: routes → middleware → controllers → services → models. Cross-cutting helpers (validation, Arabic messages, configuration, error handling) are leaves. `integrations/stripeClient` is the only module that talks to Stripe, which keeps gateway failures out of controllers and models.
+Dependency direction is one-way: routes → middleware → controllers → services → models. Clinical access lives in a dedicated `services/clinical` module that combines `requireDoctor` with appointment/patient ownership checks. Cross-cutting helpers (validation, Arabic messages, configuration, error handling) are leaves. `integrations/stripeClient` is the only module that talks to Stripe, and `integrations/imageClient` is the only module that fetches the external image host, which keeps gateway and image failures out of controllers and models.
 
 ## 7. Client structure
 
 | Area | Responsibility |
 |---|---|
 | `src/main.tsx` | Bootstrap RTL, Cairo font, theme CSS, React root |
-| `src/App.tsx` | React Router routes; currently only `/` |
-| `src/pages/` | Route-level pages; placeholders until Phases 4 and 5 |
+| `src/App.tsx` | React Router routes for public, patient, doctor, employee, and admin pages |
+| `src/api/` | Typed fetch client with credentials and shared Arabic error parsing |
+| `src/auth/` | Auth context and route guards for patient, doctor, employee, and admin |
+| `src/components/` | Shared Button, Card, Chip, FormField, badges, Pagination, and EmptyState |
+| `src/pages/` | Route-level pages; doctor, records, employee, and admin pages are added in later phases |
 | `src/content/ar.ts` | All Arabic UI strings, including payment and check-in badges |
-| `src/styles/theme.css` | CSS variables sampled from `design/` screenshots |
+| `src/styles/theme.css` | Theme variables derived from the product contract and diagrams |
+| `public/images/doctor-default.svg` | Local fallback rendered when a doctor has no external image |
 | `src/test/setup.ts` | React Testing Library setup |
 
-Phase 3 adds the typed API client, auth context, route guards, layout, and shared components. Phases 4 and 5 fill the patient, employee, and admin pages.
+The client foundation adds the typed API client, auth context, route guards, layout, and shared components. Later slices fill the public booking pages, patient appointments and records, doctor workspace, employee desk, and admin area. Design screenshots are optional reference material and no longer block the client foundation.
 
 ## 8. Data model (06)
 
@@ -338,7 +408,7 @@ entity USER {
   *name : string
   *email : string <<unique>>
   *passwordHash : string
-  *role : patient | employee | admin
+  *role : patient | doctor | employee | admin
   createdAt : datetime
   updatedAt : datetime
 }
@@ -362,6 +432,7 @@ entity AREA {
 entity DOCTOR {
   *id : ObjectId <<PK>>
   --
+  userId : ObjectId <<FK, nullable>>
   *nameAr : string
   *titleAr : string
   *specialtyId : ObjectId <<FK>>
@@ -372,6 +443,7 @@ entity DOCTOR {
   *consultationFee : number
   clinicName : string
   clinicAddress : string
+  imageReference : string
   weeklySchedule : array of {dayOfWeek, startTime, endTime}
   isActive : boolean
   createdAt : datetime
@@ -416,12 +488,44 @@ entity PAYMENT {
   updatedAt : datetime
 }
 
+entity VISIT {
+  *id : ObjectId <<PK>>
+  --
+  *appointmentId : ObjectId <<FK>>
+  *patientId : ObjectId <<FK>>
+  *doctorId : ObjectId <<FK>>
+  *authorId : ObjectId <<FK>>
+  *symptomsAr : string
+  *diagnosisAr : string
+  *notesAr : string
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity PRESCRIPTION {
+  *id : ObjectId <<PK>>
+  --
+  *visitId : ObjectId <<FK>>
+  *medicationAr : string
+  *doseAr : string
+  *frequencyAr : string
+  *durationDays : number
+  notesAr : string
+  createdAt : datetime
+  updatedAt : datetime
+}
+
 SPECIALTY ||--o{ DOCTOR : specialty
 AREA ||--o{ DOCTOR : area
+USER |o--o| DOCTOR : doctor account
 DOCTOR ||--o{ APPOINTMENT : doctor
 USER |o--o{ APPOINTMENT : patient
 APPOINTMENT ||--o{ PAYMENT : settled by
 USER |o--o{ PAYMENT : cash recorded by
+APPOINTMENT ||--o{ VISIT : clinical record
+DOCTOR ||--o{ VISIT : writes
+USER ||--o{ VISIT : patient record
+VISIT ||--o{ PRESCRIPTION : contains
 
 note right of APPOINTMENT
   Unique partial index on {doctor: 1, startsAt: 1}
@@ -435,18 +539,26 @@ note bottom of PAYMENT
   an employee at the doctor's consultationFee.
 end note
 
+note bottom of VISIT
+  Created only for a checked-in appointment owned
+  by the doctor. Notes are read-only for the patient
+  and editable only by the authoring doctor.
+end note
+
 @enduml
 ```
 
 | Collection | Key constraints |
 |---|---|
-| `users` | Unique `email`; `role` is `patient`, `employee`, or `admin`; `passwordHash` never serialized |
+| `users` | Unique `email`; `role` is `patient`, `doctor`, `employee`, or `admin`; `passwordHash` never serialized |
 | `specialties`, `areas` | Unique `nameAr`; fixed seeded lists |
-| `doctors` | References specialty and area; `weeklySchedule` entries are `{dayOfWeek, startTime, endTime}`; `consultationFee` is admin-owned |
+| `doctors` | References specialty and area; nullable `userId` links an admin-created doctor account; `imageReference` is an allowlisted external image reference; `weeklySchedule` entries are `{dayOfWeek, startTime, endTime}`; `consultationFee` is admin-owned |
 | `appointments` | Unique `code`; unique partial index `{doctor: 1, startsAt: 1}` where `status: "confirmed"`; nullable `user`, `checkedInAt`, `checkedInBy`; mirrored `paymentStatus` |
 | `payments` | References appointment and optional recording user; `method`, `status`, `amount`, `currency: "EGP"`, Stripe session/payment-intent ids, `paidAt`, `refundedAt` |
+| `visits` | References appointment, patient, doctor, and author; stores Arabic symptoms, diagnosis, and notes; keeps `createdBy`/`updatedBy` audit fields |
+| `prescriptions` | References a visit; stores Arabic medication, dose, frequency, duration days, and optional notes |
 
-Model-level enforcement of one schedule entry per day, `startTime < endTime`, and 30-minute boundaries is scheduled for Phase 2; the slot generator currently skips malformed entries. A reserved appointment with `paymentStatus: "pending"` still blocks its slot until checkout succeeds, cancellation, or the 15-minute timeout.
+Model-level enforcement of one schedule entry per day, `startTime < endTime`, and 30-minute boundaries is scheduled for Phase 2; the slot generator currently skips malformed entries. A reserved appointment with `paymentStatus: "pending"` still blocks its slot until checkout succeeds, cancellation, or the 15-minute timeout. A `Visit` can only be created for a checked-in appointment owned by the doctor, and a `Prescription` can only be added to a visit that doctor owns.
 
 ## 9. Key flows
 
@@ -630,14 +742,83 @@ end
 
 note over UI, DB
   Employees cannot change the fee, charge a card, or refund.
+  After check-in, the doctor writes a Visit from
+  /doctor/patients/:patientId.
   The patient sees read-only check-in and payment badges
-  on /booking/:code and /my-appointments.
+  on /booking/:code and /my-appointments, plus history
+  on /my-records.
 end note
 
 @enduml
 ```
 
-The employee finds a patient by code + mobile, checks them in even when unpaid, and records cash at the doctor's current `consultationFee`. No amount field is exposed to the employee. Employees can view online payment status but cannot start checkout, charge a card, or trigger a Stripe refund. The patient later sees read-only badges on `/booking/:code` and `/my-appointments`.
+The employee finds a patient by code + mobile, checks them in even when unpaid, and records cash at the doctor's current `consultationFee`. No amount field is exposed to the employee. Employees can view online payment status but cannot start checkout, charge a card, or trigger a Stripe refund. After check-in, the doctor writes the clinical record described in 9.5. The patient later sees read-only badges on `/booking/:code` and `/my-appointments`, and their history on `/my-records`.
+
+### 9.5 Doctor visit and patient history (11)
+
+```plantuml
+@startuml 11-doctor-visit-sequence
+title 11 - Doctor Visit and Patient History
+
+actor Doctor
+participant "React client\n/doctor/patients/:patientId" as UI
+participant "GET /api/doctor/appointments" as List
+participant "GET /api/doctor/patients/:patientId/history" as History
+participant "POST /api/doctor/appointments/:code/visits" as Visit
+participant "POST /api/doctor/visits/:visitId/prescriptions" as Prescription
+database "MongoDB" as DB
+participant "GET /api/me/records" as Records
+
+Doctor -> UI : open doctor desk
+UI -> List : GET assigned appointments
+List -> DB : appointments where doctor = me
+DB --> List
+List --> UI : today and upcoming with badges
+
+Doctor -> UI : open a patient file
+UI -> History : GET patientId
+History -> DB : appointments with this doctor,\nvisits and prescriptions
+
+alt patient never assigned to this doctor
+  DB --> History : no match
+  History --> UI : 404 NOT_FOUND
+else assigned
+  DB --> History : history
+  History --> UI : past appointments, visits, prescriptions
+end
+
+Doctor -> UI : enter symptoms, diagnosis and notes
+UI -> Visit : POST for checked-in own appointment
+
+alt appointment not mine or not checked in
+  Visit --> UI : 403 or 422 with Arabic message
+else valid
+  Visit -> DB : create Visit with author and audit fields
+  DB --> Visit
+  Visit --> UI : visit saved
+end
+
+Doctor -> UI : add medication, dose, frequency, duration
+UI -> Prescription : POST for owned visit
+
+alt visit not owned by doctor
+  Prescription --> UI : 403 FORBIDDEN
+else valid
+  Prescription -> DB : attach Prescription to Visit
+  DB --> Prescription
+  Prescription --> UI : prescription saved
+end
+
+note over UI, Records
+  The patient later reads the same visits and prescriptions
+  through GET /api/me/records. Admin and employee are rejected
+  on all clinical endpoints.
+end note
+
+@enduml
+```
+
+A doctor sees only appointments assigned to them. Opening a patient file returns past appointments, visit notes, and prescriptions only when that patient has or had an appointment with the doctor. A visit can be written only for the doctor's own checked-in appointment; a prescription can be added only to a visit that doctor owns. The patient reads the same records through `/api/me/records`, while admin and employee are rejected on every clinical endpoint.
 
 ## 10. Cross-cutting design decisions
 
@@ -645,11 +826,13 @@ The employee finds a patient by code + mobile, checks them in even when unpaid, 
 |---|---|
 | Time | Luxon with `Africa/Cairo` for logic; UTC `Date` values in MongoDB; ISO UTC strings in API responses |
 | Errors | Single shape `{ error: { code, message, fields? } }`; English codes, Arabic messages, `fields` only for validation |
-| Auth and roles | JWT in httpOnly `sameSite=lax` cookie; role read from the verified token, never client input; admin includes employee permissions |
-| Validation | Shared rules in `server/src/utils/validation.ts`; client mirror added in Phase 3 with identical tests |
+| Auth and roles | JWT in httpOnly `sameSite=lax` cookie; role read from the verified token, never client input; roles are `patient`, `doctor`, `employee`, and `admin`; admin includes employee permissions but not clinical write access |
+| Validation | Shared rules in `server/src/utils/validation.ts`; client mirror added in the client foundation with identical tests |
 | Payments | Stripe npm SDK (approved exception), test mode only, hosted checkout, signed webhooks, idempotent by event id; no gateway logic in controllers |
+| Clinical access | `requireDoctor` plus appointment/patient ownership checks; patient reads only their own records; admin and employee are rejected on clinical endpoints |
+| Doctor images | `imageReference` is fetched only by `GET /api/doctors/:id/image` from `DOCTOR_IMAGE_BASE_URL`; client falls back to `doctor-default.svg`; no direct browser request to the external host |
 | Arabic text | Centralized per app; no inline user-facing strings in components or handlers |
-| Testing | Vitest + Supertest + mongodb-memory-server on the server; React Testing Library on the client; no test touches Atlas or live Stripe |
+| Testing | Vitest + Supertest + mongodb-memory-server on the server; React Testing Library on the client; no test touches Atlas, live Stripe, or the live image host |
 | Configuration | `.env.example` files are authoritative for variable names; secrets are never committed |
 
 ## 11. Current implementation status
@@ -658,8 +841,9 @@ The employee finds a patient by code + mobile, checks them in even when unpaid, 
 |---|---|
 | Server scaffold, health endpoint, error handler, env/db config | Implemented in Phase 0 |
 | Models, validation helpers, Luxon slot generator, seed, public read endpoints | Implemented in Phase 1 |
-| Auth, appointments, employee endpoints, Stripe payments/refunds, admin API | Planned in Phase 2 |
-| Client foundation and all pages | Only Phase 0 placeholder exists; planned in Phases 3–5 |
-| QA checklist and Docker end-to-end verification | Planned in Phase 6 |
+| Auth, doctor accounts, appointments, employee, Stripe payments/refunds, clinical records, admin API | Planned in Phase 2 |
+| Client foundation and public pages | Planned in the frontend slices |
+| Patient records, doctor workspace, employee desk, admin UI | Planned in the frontend slices |
+| QA checklist and Docker end-to-end verification | Planned in the final verification slice |
 
-Known gaps to resolve later: `design/` screenshots are not in the repository (Phase 3 prerequisite); the health endpoint has no failure test (Phase 6 coverage); schedule validators are not yet encoded in the `Doctor` model (Phase 2); Stripe keys are not present in this environment, so gateway tests must run with Stripe test fixtures (Phase 2).
+Known gaps to resolve later: the health endpoint has no failure test (final verification); schedule validators are not yet encoded in the `Doctor` model (Phase 2); Stripe keys and `DOCTOR_IMAGE_BASE_URL` are not present in this environment, so gateway and image tests must use fixtures. Optional future additions are tracked in [docs/FUTURE-OPTIONS.md](docs/FUTURE-OPTIONS.md).

@@ -4,6 +4,7 @@ skinparam classAttributeIconSize 0
 
 enum Role {
   PATIENT
+  DOCTOR
   EMPLOYEE
   ADMIN
 }
@@ -53,6 +54,7 @@ class ScheduleEntry {
 
 class Doctor {
   +id: ObjectId
+  +userId: ObjectId or null
   +nameAr: string
   +titleAr: string
   +specialtyId: ObjectId
@@ -63,6 +65,7 @@ class Doctor {
   +consultationFee: number
   +clinicName: string
   +clinicAddress: string
+  +imageReference: string or null
   +weeklySchedule: ScheduleEntry[]
   +isActive: boolean
 }
@@ -99,6 +102,31 @@ class Payment {
   +recordedBy: ObjectId or null
 }
 
+class Visit {
+  +id: ObjectId
+  +appointmentId: ObjectId
+  +patientId: ObjectId
+  +doctorId: ObjectId
+  +authorId: ObjectId
+  +symptomsAr: string
+  +diagnosisAr: string
+  +notesAr: string
+  +createdAt: Date
+  +updatedAt: Date
+}
+
+class Prescription {
+  +id: ObjectId
+  +visitId: ObjectId
+  +medicationAr: string
+  +doseAr: string
+  +frequencyAr: string
+  +durationDays: number
+  +notesAr: string or null
+  +createdAt: Date
+  +updatedAt: Date
+}
+
 User -- Role
 Payment -- PaymentStatus
 Payment -- PaymentMethod
@@ -106,10 +134,15 @@ Payment -- PaymentMethod
 Doctor "1" *-- "0..7" ScheduleEntry
 Specialty "1" --> "0..*" Doctor : specialty
 Area "1" --> "0..*" Doctor : area
+User "0..1" --> "0..1" Doctor : doctor account
 User "1" --> "0..*" Appointment : patient
 Doctor "1" --> "0..*" Appointment : doctor
 Appointment "1" --> "0..*" Payment : settled by
 User "1" --> "0..*" Payment : employee records cash
+Appointment "1" --> "0..*" Visit : clinical record
+Doctor "1" --> "0..*" Visit : writes
+User "1" --> "0..*" Visit : patient record
+Visit "1" *-- "0..*" Prescription
 
 note bottom of Appointment
   Unique partial index on {doctor, startsAt}

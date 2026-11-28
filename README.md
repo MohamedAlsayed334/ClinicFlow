@@ -3,7 +3,7 @@
 
 ## About
 
-**طبّي (Tabby)** is an Arabic, RTL clinic booking web application. Patients search for doctors by specialty and area, pick a 30-minute time slot, and book as guests or with an account. They pay online through Stripe test-mode checkout or offline at the clinic. Front-desk employees check patients in and record cash payments at the doctor's fixed fee. Admins manage doctors, schedules, fees, appointments, and refunds through a dashboard.
+**طبّي (Tabby)** is an Arabic, RTL clinic application built step by step. Patients search for doctors by specialty and area, pick a 30-minute slot, book as guests or with an account, and see their appointments and medical history. They pay online through Stripe test-mode checkout or offline at the clinic. Front-desk employees check patients in and record cash at the doctor's fixed fee. Doctors see their assigned patients, read patient history, and write visit notes and prescriptions. Admins manage doctors, accounts, schedules, fees, appointments, and refunds through a dashboard.
 
 ## Tech Stack
 
@@ -25,8 +25,9 @@
 - **MongoDB** — choose one:
   - **Local MongoDB**: Install [MongoDB Community Edition](https://www.mongodb.com/try/download/community) and ensure `mongod` is running on the default port (27017). The default connection string is `mongodb://127.0.0.1:27017/clinicflow`.
   - **MongoDB Atlas** (optional): Create a free cluster at [cloud.mongodb.com](https://cloud.mongodb.com), set up a database user, allow your IP, and copy the connection string.
+- **External image database host** (optional until image work): the approved host that stores doctor images, configured as `DOCTOR_IMAGE_BASE_URL`. When it is missing or unreachable, the client shows a local seeded SVG.
 - **Docker Desktop** (optional, for containerized running)
-- **Stripe test-mode keys** (needed from Phase 2 onward). Live keys and live charges are never used.
+- **Stripe test-mode keys** (needed from payment work onward). Live keys and live charges are never used.
 
 ## Environment Setup
 
@@ -41,6 +42,7 @@
    - `JWT_SECRET` — a random secret string for signing JWTs
    - `ADMIN_EMAIL`, `ADMIN_PASSWORD` — seeded admin credentials
    - `EMPLOYEE_EMAIL`, `EMPLOYEE_PASSWORD` — seeded front-desk credentials
+   - `DOCTOR_IMAGE_BASE_URL` — approved external image database host used by the server proxy
    - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` — **test-mode** Stripe keys
 
 ### Client
@@ -99,7 +101,7 @@ cd server
 npm run seed
 ```
 
-The seed is idempotent and recreates specialties, areas, doctors, appointments, payments, the admin user, and the employee user.
+The seed is idempotent and recreates specialties, areas, doctors, appointments, payments, the admin user, and the employee user. Doctor accounts are created later by an admin and are not seeded.
 
 ## Linting and Formatting
 
@@ -116,11 +118,12 @@ npm run format:check  # check formatting without fixing
 /
 ├── client/          React + TypeScript + Vite + Bootstrap RTL
 ├── server/          Node.js + Express + TypeScript + Mongoose
-├── design/          Reference screenshots (read-only, added before Phase 3)
+├── design/          Optional reference screenshots
 ├── docs/diagrams/   Numbered PlantUML sources plus rendered SVG and PNG images
+├── docs/FUTURE-OPTIONS.md  Parking lot for post-v1 options
 ├── docker-compose.yml
 ├── README.md
-├── requirements.md  Functional and non-functional requirements
+├── requirements.md  User stories and the technical contract
 ├── architecture.md  System structure, data model, and diagrams
 ├── PHASES.md        Build order, status, and gates
 └── AGENTS.md        Agent rules and constraints
@@ -128,10 +131,11 @@ npm run format:check  # check formatting without fixing
 
 ## API
 
-See [requirements.md](requirements.md) for the API contract and [architecture.md](architecture.md) for the data model and flows.
+See [requirements.md](requirements.md) for the user stories and API contract, [architecture.md](architecture.md) for the data model, flows, and embedded diagrams, and [docs/FUTURE-OPTIONS.md](docs/FUTURE-OPTIONS.md) for optional additions under review.
 
 ## Git Workflow
 
 - One branch per phase: `phase-0-setup`, `phase-1-api-core`, etc.
+- Work is tracked in GitHub issues #5–#16 with `frontend` and `backend` labels.
 - Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`
 - Merge into `main` only through reviewed pull requests; keep history linear with rebase-and-merge.

@@ -1,0 +1,59 @@
+@startuml 11-doctor-visit-sequence
+title 11 - Doctor Visit and Patient History
+
+actor Doctor
+participant "React client\n/doctor/patients/:patientId" as UI
+participant "GET /api/doctor/appointments" as List
+participant "GET /api/doctor/patients/:patientId/history" as History
+participant "POST /api/doctor/appointments/:code/visits" as Visit
+participant "POST /api/doctor/visits/:visitId/prescriptions" as Prescription
+database "MongoDB" as DB
+participant "GET /api/me/records" as Records
+
+Doctor -> UI : open doctor desk
+UI -> List : GET assigned appointments
+List -> DB : appointments where doctor = me
+DB --> List
+List --> UI : today and upcoming with badges
+
+Doctor -> UI : open a patient file
+UI -> History : GET patientId
+History -> DB : appointments with this doctor,\nvisits and prescriptions
+
+alt patient never assigned to this doctor
+  DB --> History : no match
+  History --> UI : 404 NOT_FOUND
+else assigned
+  DB --> History : history
+  History --> UI : past appointments, visits, prescriptions
+end
+
+Doctor -> UI : enter symptoms, diagnosis and notes
+UI -> Visit : POST for checked-in own appointment
+
+alt appointment not mine or not checked in
+  Visit --> UI : 403 or 422 with Arabic message
+else valid
+  Visit -> DB : create Visit with author and audit fields
+  DB --> Visit
+  Visit --> UI : visit saved
+end
+
+Doctor -> UI : add medication, dose, frequency, duration
+UI -> Prescription : POST for owned visit
+
+alt visit not owned by doctor
+  Prescription --> UI : 403 FORBIDDEN
+else valid
+  Prescription -> DB : attach Prescription to Visit
+  DB --> Prescription
+  Prescription --> UI : prescription saved
+end
+
+note over UI, Records
+  The patient later reads the same visits and prescriptions
+  through GET /api/me/records. Admin and employee are rejected
+  on all clinical endpoints.
+end note
+
+@enduml

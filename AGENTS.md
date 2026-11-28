@@ -66,7 +66,7 @@ Outside this list, stop and ask before adding a package or switching a tool.
 ## UI rules
 
 - Bootstrap 5 RTL build only, `<html lang="ar" dir="rtl">`, Cairo via `@fontsource/cairo`, and logical CSS properties such as `margin-inline-start`.
-- Colors come from the `design/` screenshots and are defined once in `client/src/styles/theme.css`. The screenshots are a Phase 3 prerequisite.
+- Theme colours are defined once in `client/src/styles/theme.css`. Optional `design/` screenshots are reference material and do not block any phase.
 - Mobile-first: no horizontal scroll at 390px, touch targets at least 44px, chips that wrap instead of clipping.
 - Every data-driven view has loading, error, empty, and success states. Forms show inline field errors.
 - Illustrations are hand-written inline SVG. Show Western digits (0-9).
