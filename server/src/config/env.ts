@@ -11,5 +11,8 @@ export const env = {
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN || "http://localhost:5173",
   ADMIN_EMAIL: process.env.ADMIN_EMAIL || "",
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || "",
+  EMPLOYEE_EMAIL: process.env.EMPLOYEE_EMAIL || "",
+  EMPLOYEE_PASSWORD: process.env.EMPLOYEE_PASSWORD || "",
+  DOCTOR_IMAGE_BASE_URL: process.env.DOCTOR_IMAGE_BASE_URL || "",
   NODE_ENV: process.env.NODE_ENV || "development",
 };

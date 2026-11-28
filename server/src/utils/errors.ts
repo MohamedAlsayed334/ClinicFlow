@@ -27,3 +27,12 @@ export function createValidationError(
 export function createNotFoundError(message: string = ar.notFound): AppError {
   return new AppError(404, "NOT_FOUND", message);
 }
+
+export function isDuplicateKeyError(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: unknown }).code === 11000
+  );
+}

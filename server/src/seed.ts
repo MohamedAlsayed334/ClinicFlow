@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import { DateTime } from "luxon";
 import { env } from "./config/env.js";
+import { ar } from "./content/ar.js";
 import { connectDb } from "./config/db.js";
 import { User } from "./models/User.js";
 import { Specialty } from "./models/Specialty.js";
@@ -75,6 +76,11 @@ export async function runSeed(): Promise<void> {
       "ADMIN_EMAIL and ADMIN_PASSWORD must be set in environment",
     );
   }
+  if (!env.EMPLOYEE_EMAIL || !env.EMPLOYEE_PASSWORD) {
+    throw new Error(
+      "EMPLOYEE_EMAIL and EMPLOYEE_PASSWORD must be set in environment",
+    );
+  }
 
   await connectDb();
 
@@ -92,6 +98,19 @@ export async function runSeed(): Promise<void> {
       email: normalizedAdminEmail,
       passwordHash,
       role: "admin",
+    },
+    { upsert: true, returnDocument: "after" },
+  );
+
+  const normalizedEmployeeEmail = env.EMPLOYEE_EMAIL.trim().toLowerCase();
+  const employeePasswordHash = await bcrypt.hash(env.EMPLOYEE_PASSWORD, 10);
+  await User.findOneAndUpdate(
+    { email: normalizedEmployeeEmail },
+    {
+      name: ar.employeeSeedName,
+      email: normalizedEmployeeEmail,
+      passwordHash: employeePasswordHash,
+      role: "employee",
     },
     { upsert: true, returnDocument: "after" },
   );

@@ -1,4 +1,6 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
+import { ar } from "../content/ar.js";
+import { resolveDoctorImageUrl } from "../utils/doctorImage.js";
 
 export interface IWeeklyScheduleEntry {
   dayOfWeek: number;
@@ -9,6 +11,7 @@ export interface IWeeklyScheduleEntry {
 export interface IDoctor extends Document {
   nameAr: string;
   titleAr: string;
+  userId?: Types.ObjectId;
   specialty: Types.ObjectId;
   area: Types.ObjectId;
   yearsOfExperience: number;
@@ -17,6 +20,7 @@ export interface IDoctor extends Document {
   consultationFee: number;
   clinicName: string;
   clinicAddress: string;
+  imageReference?: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
   isActive: boolean;
   createdAt: Date;
@@ -36,6 +40,11 @@ const doctorSchema = new Schema<IDoctor>(
   {
     nameAr: { type: String, required: true, trim: true },
     titleAr: { type: String, required: true, trim: true },
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: false,
+    },
     specialty: {
       type: Schema.Types.ObjectId,
       ref: "Specialty",
@@ -52,10 +61,22 @@ const doctorSchema = new Schema<IDoctor>(
     consultationFee: { type: Number, required: true, min: 0 },
     clinicName: { type: String, required: true, trim: true },
     clinicAddress: { type: String, required: true, trim: true },
+    imageReference: {
+      type: String,
+      required: false,
+      default: null,
+      validate: {
+        validator: (value: string | null) =>
+          value === null || resolveDoctorImageUrl(value) !== null,
+        message: ar.invalidImageReference,
+      },
+    },
     weeklySchedule: { type: [weeklyScheduleEntrySchema], default: [] },
     isActive: { type: Boolean, default: true, required: true },
   },
   { timestamps: true },
 );
+
+doctorSchema.index({ userId: 1 }, { unique: true, sparse: true });
 
 export const Doctor = mongoose.model<IDoctor>("Doctor", doctorSchema);

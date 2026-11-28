@@ -39,6 +39,7 @@ export interface DoctorListItemDto {
   clinicAddress: string;
   workingHoursLabel: string;
   nextAvailableSlot: string | null;
+  imageUrl: string | null;
 }
 
 export interface DoctorDetailDto extends DoctorListItemDto {
@@ -69,6 +70,7 @@ interface PopulatedDoctorLean {
   consultationFee: number;
   clinicName: string;
   clinicAddress: string;
+  imageReference?: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
 }
 
@@ -113,6 +115,9 @@ function mapDoctorToDto(
     clinicAddress: doc.clinicAddress,
     workingHoursLabel: buildWorkingHoursLabel(doc.weeklySchedule),
     nextAvailableSlot,
+    imageUrl: doc.imageReference
+      ? `/api/doctors/${String(doc._id)}/image`
+      : null,
   };
 }
 

@@ -1,4 +1,4 @@
-import express from "express";
+import express, { Express } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -6,22 +6,33 @@ import { env } from "./config/env.js";
 import { healthRouter } from "./routes/health.js";
 import { metadataRouter } from "./routes/metadata.js";
 import { doctorsRouter } from "./routes/doctors.js";
+import { createAuthRouter } from "./routes/auth.js";
+import { createAdminRouter } from "./routes/admin.js";
+import { optionalAuth } from "./middleware/auth.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
-export const app = express();
+export function createApp(): Express {
+  const instance = express();
 
-app.use(helmet());
-app.use(
-  cors({
-    origin: env.CLIENT_ORIGIN,
-    credentials: true,
-  }),
-);
-app.use(cookieParser());
-app.use(express.json());
+  instance.use(helmet());
+  instance.use(
+    cors({
+      origin: env.CLIENT_ORIGIN,
+      credentials: true,
+    }),
+  );
+  instance.use(cookieParser());
+  instance.use(express.json());
+  instance.use(optionalAuth);
 
-app.use("/api", healthRouter);
-app.use("/api", metadataRouter);
-app.use("/api", doctorsRouter);
+  instance.use("/api", healthRouter);
+  instance.use("/api", metadataRouter);
+  instance.use("/api", doctorsRouter);
+  instance.use("/api", createAuthRouter());
+  instance.use("/api", createAdminRouter());
 
-app.use(errorHandler);
+  instance.use(errorHandler);
+  return instance;
+}
+
+export const app = createApp();
