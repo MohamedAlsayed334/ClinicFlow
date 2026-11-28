@@ -1,0 +1,119 @@
+@startuml 02-class-diagram
+title 02 - Domain Class Diagram
+skinparam classAttributeIconSize 0
+
+enum Role {
+  PATIENT
+  EMPLOYEE
+  ADMIN
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  refund_pending
+  refunded
+  failed
+}
+
+enum PaymentMethod {
+  cash
+  online
+}
+
+class User {
+  +id: ObjectId
+  +name: string
+  +email: string
+  +passwordHash: string
+  +role: Role
+  +createdAt: Date
+  +updatedAt: Date
+}
+
+class Specialty {
+  +id: ObjectId
+  +nameAr: string
+  +createdAt: Date
+  +updatedAt: Date
+}
+
+class Area {
+  +id: ObjectId
+  +nameAr: string
+  +createdAt: Date
+  +updatedAt: Date
+}
+
+class ScheduleEntry {
+  +dayOfWeek: int
+  +startTime: string
+  +endTime: string
+}
+
+class Doctor {
+  +id: ObjectId
+  +nameAr: string
+  +titleAr: string
+  +specialtyId: ObjectId
+  +areaId: ObjectId
+  +yearsOfExperience: number
+  +rating: number
+  +reviewCount: number
+  +consultationFee: number
+  +clinicName: string
+  +clinicAddress: string
+  +weeklySchedule: ScheduleEntry[]
+  +isActive: boolean
+}
+
+class Appointment {
+  +id: ObjectId
+  +code: string
+  +doctorId: ObjectId
+  +userId: ObjectId or null
+  +patientName: string
+  +patientPhone: string
+  +startsAt: Date UTC
+  +endsAt: Date UTC
+  +status: confirmed or cancelled
+  +checkedInAt: Date or null
+  +checkedInBy: ObjectId or null
+  +paymentStatus: PaymentStatus
+  +canCancel: boolean
+  +cancelledAt: Date or null
+  +cancelledBy: string or null
+}
+
+class Payment {
+  +id: ObjectId
+  +appointmentId: ObjectId
+  +method: PaymentMethod
+  +status: PaymentStatus
+  +amount: number
+  +currency: string
+  +stripeSessionId: string or null
+  +stripePaymentIntentId: string or null
+  +paidAt: Date or null
+  +refundedAt: Date or null
+  +recordedBy: ObjectId or null
+}
+
+User -- Role
+Payment -- PaymentStatus
+Payment -- PaymentMethod
+
+Doctor "1" *-- "0..7" ScheduleEntry
+Specialty "1" --> "0..*" Doctor : specialty
+Area "1" --> "0..*" Doctor : area
+User "1" --> "0..*" Appointment : patient
+Doctor "1" --> "0..*" Appointment : doctor
+Appointment "1" --> "0..*" Payment : settled by
+User "1" --> "0..*" Payment : employee records cash
+
+note bottom of Appointment
+  Unique partial index on {doctor, startsAt}
+  where status = confirmed prevents double booking.
+end note
+
+@enduml
