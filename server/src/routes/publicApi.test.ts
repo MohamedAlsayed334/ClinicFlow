@@ -226,6 +226,7 @@ describe("GET /api/doctors", () => {
       clinicAddress: "شارع مكرم عبيد",
       workingHoursLabel: "10:00 - 12:00",
       nextAvailableSlot: expect.any(String),
+      imageUrl: null,
     });
   });
 
