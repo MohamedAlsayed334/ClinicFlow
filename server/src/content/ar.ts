@@ -29,6 +29,9 @@ export const ar = {
   invalidPageSize: "حجم الصفحة يجب أن يكون عدداً صحيحاً بين 1 و 20",
   doctorNotFound: "الطبيب غير موجود",
   imageNotFound: "صورة الطبيب غير متوفرة",
+  appointmentNotFound: "الحجز غير موجود",
+  invalidSlot: "الموعد المختار غير متاح، يرجى اختيار موعد من القائمة",
+  invalidPaymentMethod: "طريقة الدفع غير صحيحة",
   invalidImageReference: "مرجع الصورة يجب أن يكون ضمن مصادر الصور المعتمدة فقط",
   weekdays: [
     "الأحد",
