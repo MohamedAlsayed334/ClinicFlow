@@ -32,6 +32,7 @@ export const ar = {
   appointmentNotFound: "الحجز غير موجود",
   invalidSlot: "الموعد المختار غير متاح، يرجى اختيار موعد من القائمة",
   invalidPaymentMethod: "طريقة الدفع غير صحيحة",
+  codeGenerationFailed: "تعذر إنشاء رمز الحجز، يرجى المحاولة مرة أخرى",
   invalidImageReference: "مرجع الصورة يجب أن يكون ضمن مصادر الصور المعتمدة فقط",
   weekdays: [
     "الأحد",

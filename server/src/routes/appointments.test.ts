@@ -170,6 +170,21 @@ describe("POST /api/appointments", () => {
       1,
     );
   });
+
+  it("rejects authenticated staff who try to book", async () => {
+    const agent = await loginStaff("staff@example.com", "employee");
+
+    const res = await agent.post("/api/appointments").send({
+      doctorId,
+      startsAt: SLOT,
+      patientName: "مريض الحجز",
+      patientPhone: "01012345678",
+      paymentMethod: "cash",
+    });
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("FORBIDDEN");
+  });
 });
 
 async function bookFixture(): Promise<string> {
@@ -217,6 +232,23 @@ async function loginPatient(email = "patient@example.com") {
     name: "مريض الحساب",
     email,
     password: "StrongPass123",
+  });
+  const agent = request.agent(api);
+  await agent
+    .post("/api/auth/login")
+    .send({ email, password: "StrongPass123" });
+  return agent;
+}
+
+async function loginStaff(
+  email: string,
+  role: "doctor" | "employee" | "admin",
+) {
+  await User.create({
+    name: "موظف العيادة",
+    email,
+    role,
+    passwordHash: await bcrypt.hash("StrongPass123", 10),
   });
   const agent = request.agent(api);
   await agent
@@ -275,16 +307,7 @@ describe("GET /api/me/appointments", () => {
   it("rejects unauthenticated callers and non-patients", async () => {
     const missing = await request(api).get("/api/me/appointments");
 
-    await User.create({
-      name: "طبيب العيادة",
-      email: "doctor@example.com",
-      role: "doctor",
-      passwordHash: await bcrypt.hash("StrongPass123", 10),
-    });
-    const agent = request.agent(api);
-    await agent
-      .post("/api/auth/login")
-      .send({ email: "doctor@example.com", password: "StrongPass123" });
+    const agent = await loginStaff("doctor@example.com", "doctor");
     const forbidden = await agent.get("/api/me/appointments");
 
     expect(missing.status).toBe(401);
@@ -339,6 +362,20 @@ describe("POST /api/me/appointments/:code/cancel", () => {
     expect(tooLate.status).toBe(422);
     expect(tooLate.body.error.code).toBe("CANCEL_WINDOW_PASSED");
     expect(unauthenticated.status).toBe(401);
+  });
+
+  it("rejects non-patient roles", async () => {
+    const agent = await loginStaff("admin@example.com", "admin");
+    await appointmentForUser(
+      SLOT,
+      "LLLLLLLL",
+      String(new mongoose.Types.ObjectId()),
+    );
+
+    const res = await agent.post("/api/me/appointments/LLLLLLLL/cancel");
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe("FORBIDDEN");
   });
 });
 
@@ -406,11 +443,26 @@ describe("POST /api/appointments/cancel", () => {
     expect(wrongPhone.status).toBe(404);
     expect(wrongCode.body.error).toEqual(wrongPhone.body.error);
   });
+
+  it("validates the phone format before cancelling a booking", async () => {
+    await appointmentAt(SLOT, "MMMMMMMM");
+
+    const res = await request(api).post("/api/appointments/cancel").send({
+      code: "MMMMMMMM",
+      phone: "123",
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.fields).toHaveProperty("phone");
+  });
 });
 
 describe("GET /api/appointments/lookup", () => {
   it("returns the booking with cancellation, check-in and payment state", async () => {
     const code = await bookFixture();
+    const checkedInBy = new mongoose.Types.ObjectId();
+    await Appointment.updateOne({ code }, { checkedInAt: NOW, checkedInBy });
 
     const res = await request(api)
       .get("/api/appointments/lookup")
@@ -421,7 +473,8 @@ describe("GET /api/appointments/lookup", () => {
       code,
       status: "confirmed",
       paymentStatus: "pending",
-      checkedInAt: null,
+      checkedInAt: NOW.toISOString(),
+      checkedInBy: String(checkedInBy),
       canCancel: true,
     });
   });
@@ -439,5 +492,17 @@ describe("GET /api/appointments/lookup", () => {
     expect(wrongCode.status).toBe(404);
     expect(wrongPhone.status).toBe(404);
     expect(wrongCode.body.error).toEqual(wrongPhone.body.error);
+  });
+
+  it("validates the phone format before looking up a booking", async () => {
+    const code = await bookFixture();
+
+    const res = await request(api)
+      .get("/api/appointments/lookup")
+      .query({ code, phone: "123" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.fields).toHaveProperty("phone");
   });
 });

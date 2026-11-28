@@ -16,6 +16,9 @@ export async function bookAppointmentHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
+    if (req.authUser && req.authUser.role !== "patient") {
+      throw new AppError(403, "FORBIDDEN", ar.forbidden);
+    }
     const body = req.body as Record<string, unknown> | undefined;
     const result = await bookAppointment({
       doctorId: stringField(body?.doctorId),
@@ -37,10 +40,10 @@ export async function lookupAppointmentHandler(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const appointment = await lookupAppointment(
-      stringField(req.query.code),
-      stringField(req.query.phone),
-    );
+    const appointment = await lookupAppointment({
+      code: stringField(req.query.code),
+      phone: stringField(req.query.phone),
+    });
     res.json({ appointment });
   } catch (err) {
     next(err);
@@ -54,10 +57,10 @@ export async function cancelGuestAppointmentHandler(
 ): Promise<void> {
   try {
     const body = req.body as Record<string, unknown> | undefined;
-    const appointment = await cancelGuestAppointment(
-      stringField(body?.code),
-      stringField(body?.phone),
-    );
+    const appointment = await cancelGuestAppointment({
+      code: stringField(body?.code),
+      phone: stringField(body?.phone),
+    });
     res.json({ appointment });
   } catch (err) {
     next(err);
