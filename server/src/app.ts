@@ -10,7 +10,7 @@ import { createAuthRouter } from "./routes/auth.js";
 import { createAdminRouter } from "./routes/admin.js";
 import { optionalAuth } from "./middleware/auth.js";
 import { errorHandler } from "./middleware/errorHandler.js";
-import logger from "./utils/logger.js";
+import { logger } from "./utils/logger.js";
 
 export function createApp(): Express {
   const instance = express();
