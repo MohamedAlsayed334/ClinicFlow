@@ -1,19 +1,19 @@
-@startuml slot-generation-activity
-title Slot Generation (computed on request)
+@startuml 09-slot-generation-activity
+title 09 - Slot Generation
 
 start
-:Read Cairo "today" + next 6 days;
+:Read Cairo "today" plus the next 6 days;
 
-repeat for each date
-  :Find weeklySchedule entry for weekday;
+while (more Cairo dates?)
+  :Find weeklySchedule entry for the weekday;
   if (no entry?) then (yes)
     :No slots that day;
   else (no)
     :Split [startTime, endTime) into 30-minute slots;
     :Drop slots at or before now;
-    :Drop slots with confirmed appointments;
+    :Drop slots held by confirmed appointments;
   endif
-end repeat
+endwhile
 
 :Group remaining slots by Cairo date label;
 :nextAvailableSlot = first remaining slot or null;

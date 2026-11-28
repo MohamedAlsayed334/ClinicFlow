@@ -3,7 +3,7 @@
 
 ## About
 
-**طبّي (Tabby)** is an Arabic, RTL clinic booking web application. Patients search for doctors by specialty and area, pick a 30-minute time slot, and book an appointment. Patients can book as guests or with a registered account. Admins manage doctors, weekly schedules, and appointments through a dashboard.
+**طبّي (Tabby)** is an Arabic, RTL clinic booking web application. Patients search for doctors by specialty and area, pick a 30-minute time slot, and book as guests or with an account. They pay online through Stripe test-mode checkout or offline at the clinic. Front-desk employees check patients in and record cash payments at the doctor's fixed fee. Admins manage doctors, schedules, fees, appointments, and refunds through a dashboard.
 
 ## Tech Stack
 
@@ -12,6 +12,7 @@
 | Frontend | React, TypeScript, Vite, Bootstrap 5 RTL, React Router |
 | Backend | Node.js, Express, TypeScript |
 | Database | MongoDB (local or Atlas) |
+| Payments | Stripe hosted checkout in test mode (approved exception) |
 | Font | Cairo (via @fontsource/cairo) |
 | Testing | Vitest, Supertest, mongodb-memory-server, React Testing Library |
 | Containerization | Docker, Docker Compose |
@@ -25,6 +26,7 @@
   - **Local MongoDB**: Install [MongoDB Community Edition](https://www.mongodb.com/try/download/community) and ensure `mongod` is running on the default port (27017). The default connection string is `mongodb://127.0.0.1:27017/clinicflow`.
   - **MongoDB Atlas** (optional): Create a free cluster at [cloud.mongodb.com](https://cloud.mongodb.com), set up a database user, allow your IP, and copy the connection string.
 - **Docker Desktop** (optional, for containerized running)
+- **Stripe test-mode keys** (needed from Phase 2 onward). Live keys and live charges are never used.
 
 ## Environment Setup
 
@@ -37,8 +39,9 @@
 2. Fill in the values in `server/.env`:
    - `MONGODB_URI` — your MongoDB connection string (local: `mongodb://127.0.0.1:27017/clinicflow`, or your Atlas URI)
    - `JWT_SECRET` — a random secret string for signing JWTs
-   - `ADMIN_EMAIL` — email for the seeded admin account
-   - `ADMIN_PASSWORD` — password for the seeded admin account
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD` — seeded admin credentials
+   - `EMPLOYEE_EMAIL`, `EMPLOYEE_PASSWORD` — seeded front-desk credentials
+   - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` — **test-mode** Stripe keys
 
 ### Client
 
@@ -89,14 +92,14 @@ cd client && npm test
 
 ## Seeding the Database
 
-After setting `MONGODB_URI` and the admin credentials in `server/.env`:
+After setting `MONGODB_URI`, admin credentials, and employee credentials in `server/.env`:
 
 ```bash
 cd server
 npm run seed
 ```
 
-The seed is idempotent and recreates specialties, areas, doctors, appointments, and the admin user.
+The seed is idempotent and recreates specialties, areas, doctors, appointments, payments, the admin user, and the employee user.
 
 ## Linting and Formatting
 
@@ -114,7 +117,7 @@ npm run format:check  # check formatting without fixing
 ├── client/          React + TypeScript + Vite + Bootstrap RTL
 ├── server/          Node.js + Express + TypeScript + Mongoose
 ├── design/          Reference screenshots (read-only, added before Phase 3)
-├── docs/diagrams/   PlantUML sources for architecture and data diagrams
+├── docs/diagrams/   Numbered PlantUML sources plus rendered SVG and PNG images
 ├── docker-compose.yml
 ├── README.md
 ├── requirements.md  Functional and non-functional requirements

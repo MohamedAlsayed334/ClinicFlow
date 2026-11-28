@@ -1,0 +1,35 @@
+@startuml 05-server-components
+title 05 - Server Component Layers
+
+package "server/src" {
+  [routes] as Routes
+  [middleware-auth-guards] as Middleware
+  [controllers] as Controllers
+  [services] as Services
+  [slotGenerator] as Slots
+  [integrations-stripeClient] as StripeClient
+  [models] as Models
+  [config-env-db] as Config
+  [utils-validation] as Validation
+  [content-ar] as Arabic
+  [errorHandler] as Errors
+}
+
+Routes --> Middleware : role checks
+Middleware --> Controllers
+Controllers --> Services
+Services --> Models
+Services --> Slots
+Services --> StripeClient
+Routes --> Errors
+Controllers ..> Validation : input checks
+Controllers ..> Arabic : messages
+Errors ..> Arabic : messages
+Config --> Models : connection and environment
+
+note bottom of Services
+  Mongoose access lives only in services.
+  Controllers stay thin and never touch models directly.
+end note
+
+@enduml

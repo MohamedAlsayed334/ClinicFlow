@@ -1,0 +1,44 @@
+@startuml 10-employee-checkin-payment-sequence
+title 10 - Employee Check-in and Cash Payment
+
+actor Employee
+participant "React client\n/employee/appointments" as UI
+participant "GET /api/employee/appointments" as List
+participant "POST /api/employee/appointments/:code/check-in" as CheckIn
+participant "POST /api/employee/appointments/:code/payment" as Pay
+database "MongoDB" as DB
+
+Employee -> UI : open today's appointments
+UI -> List : GET appointments
+List -> DB : today and upcoming appointments
+DB --> List
+List --> UI : list with check-in and payment badges
+
+Employee -> UI : find patient by booking code and mobile
+UI -> UI : show appointment and consultation fee
+
+Employee -> UI : confirm check-in
+UI -> CheckIn : POST {code, phone}
+CheckIn -> DB : set checkedInAt and checkedInBy
+DB --> CheckIn
+CheckIn --> UI : appointment, payment may still be pending
+
+alt patient pays cash at the desk
+  Employee -> UI : click "record cash payment"
+  UI -> Pay : POST {code, phone}
+  Pay -> DB : read doctor.consultationFee
+  DB --> Pay : fixed fee
+  Pay -> DB : Payment{cash, paid, amount: fee, recordedBy: employee}
+  DB --> Pay
+  Pay --> UI : appointment.paymentStatus paid
+else patient pays online
+  UI -> UI : show online checkout link\nfrom the confirmation page
+end
+
+note over UI, DB
+  Employees cannot change the fee, charge a card, or refund.
+  The patient sees read-only check-in and payment badges
+  on /booking/:code and /my-appointments.
+end note
+
+@enduml

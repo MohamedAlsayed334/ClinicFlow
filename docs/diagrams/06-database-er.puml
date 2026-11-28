@@ -1,0 +1,110 @@
+@startuml 06-database-er
+title 06 - Database ER Diagram
+
+hide circle
+skinparam linetype ortho
+
+entity USER {
+  *id : ObjectId <<PK>>
+  --
+  *name : string
+  *email : string <<unique>>
+  *passwordHash : string
+  *role : patient | employee | admin
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity SPECIALTY {
+  *id : ObjectId <<PK>>
+  --
+  *nameAr : string <<unique>>
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity AREA {
+  *id : ObjectId <<PK>>
+  --
+  *nameAr : string <<unique>>
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity DOCTOR {
+  *id : ObjectId <<PK>>
+  --
+  *nameAr : string
+  *titleAr : string
+  *specialtyId : ObjectId <<FK>>
+  *areaId : ObjectId <<FK>>
+  yearsOfExperience : number
+  rating : number
+  reviewCount : number
+  *consultationFee : number
+  clinicName : string
+  clinicAddress : string
+  weeklySchedule : array of {dayOfWeek, startTime, endTime}
+  isActive : boolean
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity APPOINTMENT {
+  *id : ObjectId <<PK>>
+  --
+  *code : string <<unique>>
+  *doctorId : ObjectId <<FK>>
+  userId : ObjectId <<FK, nullable>>
+  *patientName : string
+  *patientPhone : string
+  *startsAt : datetime UTC
+  *endsAt : datetime UTC
+  status : confirmed | cancelled
+  checkedInAt : datetime
+  checkedInBy : ObjectId <<FK, nullable>>
+  paymentStatus : pending | paid | refund_pending | refunded | failed
+  canCancel : boolean
+  cancelledAt : datetime
+  cancelledBy : guest | patient | employee | admin | system
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+entity PAYMENT {
+  *id : ObjectId <<PK>>
+  --
+  *appointmentId : ObjectId <<FK>>
+  *method : cash | online
+  *status : pending | paid | refund_pending | refunded | failed
+  *amount : number
+  *currency : EGP
+  stripeSessionId : string
+  stripePaymentIntentId : string
+  paidAt : datetime
+  refundedAt : datetime
+  recordedBy : ObjectId <<FK, nullable>>
+  createdAt : datetime
+  updatedAt : datetime
+}
+
+SPECIALTY ||--o{ DOCTOR : specialty
+AREA ||--o{ DOCTOR : area
+DOCTOR ||--o{ APPOINTMENT : doctor
+USER |o--o{ APPOINTMENT : patient
+APPOINTMENT ||--o{ PAYMENT : settled by
+USER |o--o{ PAYMENT : cash recorded by
+
+note right of APPOINTMENT
+  Unique partial index on {doctor: 1, startsAt: 1}
+  where status = "confirmed" is the source of truth
+  for double-booking prevention and slot reservation.
+end note
+
+note bottom of PAYMENT
+  Online payments are confirmed only by signed
+  Stripe webhooks. Cash payments are recorded by
+  an employee at the doctor's consultationFee.
+end note
+
+@enduml
