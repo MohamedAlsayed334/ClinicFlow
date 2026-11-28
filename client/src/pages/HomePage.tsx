@@ -1,10 +1,251 @@
+import { type FormEvent, useCallback, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { fetchDoctors, fetchMetadata } from "../api/publicApi";
+import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { DoctorCard } from "../components/DoctorCard";
+import { EmptyState } from "../components/EmptyState";
+import { ErrorState } from "../components/ErrorState";
+import { HeroIllustration } from "../components/HeroIllustration";
+import { SearchIcon, SpecialtyIcon } from "../components/Icons";
+import { Layout } from "../components/Layout";
+import { Spinner } from "../components/Spinner";
 import { ar } from "../content/ar";
+import { useAsyncQuery } from "../hooks/useAsyncQuery";
 
 export default function HomePage() {
+  const navigate = useNavigate();
+  const [specialtyId, setSpecialtyId] = useState("");
+  const [areaId, setAreaId] = useState("");
+
+  const loadMetadata = useCallback(() => fetchMetadata(), []);
+  const loadSuggested = useCallback(
+    () => fetchDoctors({ sort: "rating", pageSize: 3 }),
+    [],
+  );
+
+  const metadataQuery = useAsyncQuery("home-metadata", loadMetadata);
+  const doctorsQuery = useAsyncQuery("home-suggested-doctors", loadSuggested);
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (specialtyId) {
+      params.set("specialtyId", specialtyId);
+    }
+    if (areaId) {
+      params.set("areaId", areaId);
+    }
+    const query = params.toString();
+    navigate(query ? `/doctors?${query}` : "/doctors");
+  }
+
+  const metadata = metadataQuery.data;
+  const hasMetadata =
+    metadata !== null &&
+    (metadata.specialties.length > 0 || metadata.areas.length > 0);
+  const suggestedDoctors = doctorsQuery.data?.items ?? [];
+
   return (
-    <div className="container py-5 text-center">
-      <h1>{ar.appName}</h1>
-      <p className="lead">{ar.placeholder}</p>
-    </div>
+    <Layout>
+      <section className="cf-hero-section py-4 py-lg-5">
+        <div className="container py-2 py-md-3">
+          <div className="row align-items-center g-4 g-lg-5">
+            <div className="col-12 col-lg-7">
+              <div className="cf-hero-badge mb-3">
+                <span>{ar.home.heroBadge}</span>
+              </div>
+              <h1 className="display-5 fw-bold mb-3">{ar.home.heroTitle}</h1>
+              <p
+                className="lead text-secondary mb-4"
+                style={{ maxWidth: "54ch" }}
+              >
+                {ar.home.heroSubtitle}
+              </p>
+
+              <div className="cf-search-panel p-3 p-md-4">
+                {metadataQuery.loading ? (
+                  <Spinner />
+                ) : metadataQuery.error ? (
+                  <ErrorState
+                    title={ar.home.metadataErrorTitle}
+                    message={metadataQuery.error.message}
+                    onRetry={metadataQuery.retry}
+                  />
+                ) : !hasMetadata ? (
+                  <EmptyState
+                    title={ar.home.metadataEmptyTitle}
+                    description={ar.home.metadataEmptyBody}
+                  />
+                ) : (
+                  <form onSubmit={handleSearchSubmit}>
+                    <div className="row g-3 align-items-end">
+                      <div className="col-12 col-md-5">
+                        <label
+                          htmlFor="home-specialty"
+                          className="form-label fw-semibold mb-1"
+                        >
+                          {ar.home.specialtyLabel}
+                        </label>
+                        <select
+                          id="home-specialty"
+                          className="form-select cf-form-control"
+                          value={specialtyId}
+                          onChange={(e) => setSpecialtyId(e.target.value)}
+                        >
+                          <option value="">{ar.home.allSpecialties}</option>
+                          {metadata.specialties.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.nameAr}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="col-12 col-md-4">
+                        <label
+                          htmlFor="home-area"
+                          className="form-label fw-semibold mb-1"
+                        >
+                          {ar.home.areaLabel}
+                        </label>
+                        <select
+                          id="home-area"
+                          className="form-select cf-form-control"
+                          value={areaId}
+                          onChange={(e) => setAreaId(e.target.value)}
+                        >
+                          <option value="">{ar.home.allAreas}</option>
+                          {metadata.areas.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.nameAr}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="col-12 col-md-3 d-grid">
+                        <Button type="submit" variant="primary">
+                          <SearchIcon size={18} />
+                          <span>{ar.home.searchButton}</span>
+                        </Button>
+                      </div>
+                    </div>
+                  </form>
+                )}
+              </div>
+            </div>
+
+            <div className="col-12 col-lg-5">
+              <div className="mx-auto" style={{ maxWidth: "430px" }}>
+                <HeroIllustration />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {hasMetadata && metadata.specialties.length > 0 && (
+        <section className="py-5">
+          <div className="container">
+            <div className="mb-4">
+              <h2 className="h3 fw-bold mb-1">
+                {ar.home.popularSpecialtiesTitle}
+              </h2>
+              <p className="text-secondary mb-0">
+                {ar.home.popularSpecialtiesSubtitle}
+              </p>
+            </div>
+            <div className="row g-3">
+              {metadata.specialties.map((spec) => (
+                <div key={spec.id} className="col-12 col-sm-6 col-lg-4">
+                  <Link
+                    to={`/doctors?specialtyId=${encodeURIComponent(spec.id)}`}
+                    className="cf-specialty-tile"
+                  >
+                    <div className="d-flex align-items-center gap-3">
+                      <span className="cf-specialty-icon-box">
+                        <SpecialtyIcon nameAr={spec.nameAr} />
+                      </span>
+                      <div>
+                        <div className="fw-bold fs-5">{spec.nameAr}</div>
+                        <div className="small text-secondary">
+                          {ar.home.browseSpecialty}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-primary fw-bold small">←</span>
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="py-4 py-md-5">
+        <div className="container">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <div>
+              <h2 className="h3 fw-bold mb-1">
+                {ar.home.suggestedDoctorsTitle}
+              </h2>
+              <p className="text-secondary mb-0">
+                {ar.home.suggestedDoctorsSubtitle}
+              </p>
+            </div>
+            <Link to="/doctors" className="btn cf-btn-outline">
+              {ar.home.viewAllDoctors}
+            </Link>
+          </div>
+
+          {doctorsQuery.loading ? (
+            <Spinner />
+          ) : doctorsQuery.error ? (
+            <ErrorState
+              title={ar.doctors.errorTitle}
+              message={doctorsQuery.error.message}
+              onRetry={doctorsQuery.retry}
+            />
+          ) : suggestedDoctors.length === 0 ? (
+            <EmptyState
+              title={ar.home.suggestedEmptyTitle}
+              description={ar.home.suggestedEmptyBody}
+            />
+          ) : (
+            <div className="row g-3 g-md-4">
+              {suggestedDoctors.map((doctor) => (
+                <div key={doctor.id} className="col-12 col-md-6 col-xl-4">
+                  <DoctorCard doctor={doctor} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="py-4 pb-5">
+        <div className="container">
+          <h2 className="h3 fw-bold mb-4 text-center">{ar.home.stepsTitle}</h2>
+          <div className="row g-3 g-md-4">
+            {ar.home.steps.map((step, index) => (
+              <div key={step.title} className="col-12 col-md-4">
+                <Card className="h-100">
+                  <div className="d-flex align-items-start gap-3">
+                    <span className="cf-step-badge">{index + 1}</span>
+                    <div>
+                      <h3 className="h5 fw-bold mb-2">{step.title}</h3>
+                      <p className="text-secondary mb-0 small">
+                        {step.description}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </Layout>
   );
 }
