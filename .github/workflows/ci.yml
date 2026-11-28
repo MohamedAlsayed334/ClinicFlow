@@ -21,8 +21,6 @@ jobs:
     defaults:
       run:
         working-directory: server
-    env:
-      TMPDIR: ${{ runner.temp }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -39,7 +37,7 @@ jobs:
       - name: Check formatting
         run: npm run format:check
       - name: Test
-        run: npm test
+        run: TMPDIR="$RUNNER_TEMP" npm test
       - name: Build
         run: npm run build
 
@@ -50,8 +48,6 @@ jobs:
     defaults:
       run:
         working-directory: client
-    env:
-      TMPDIR: ${{ runner.temp }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -68,6 +64,6 @@ jobs:
       - name: Check formatting
         run: npm run format:check
       - name: Test
-        run: npm test -- --run
+        run: TMPDIR="$RUNNER_TEMP" npm test -- --run
       - name: Build
         run: npm run build
