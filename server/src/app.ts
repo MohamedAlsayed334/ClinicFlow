@@ -10,6 +10,7 @@ import { createAuthRouter } from "./routes/auth.js";
 import { createAdminRouter } from "./routes/admin.js";
 import { optionalAuth } from "./middleware/auth.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import logger from "./utils/logger.js";
 
 export function createApp(): Express {
   const instance = express();
@@ -24,6 +25,7 @@ export function createApp(): Express {
   instance.use(cookieParser());
   instance.use(express.json());
   instance.use(optionalAuth);
+  instance.use(logger);
 
   instance.use("/api", healthRouter);
   instance.use("/api", metadataRouter);
