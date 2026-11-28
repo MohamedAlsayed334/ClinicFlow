@@ -8,9 +8,10 @@ import { metadataRouter } from "./routes/metadata.js";
 import { doctorsRouter } from "./routes/doctors.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createAdminRouter } from "./routes/admin.js";
+import { createAppointmentsRouter } from "./routes/appointments.js";
 import { optionalAuth } from "./middleware/auth.js";
 import { errorHandler } from "./middleware/errorHandler.js";
-import logger from "./utils/logger.js";
+import { logger } from "./utils/logger.js";
 
 export function createApp(): Express {
   const instance = express();
@@ -32,6 +33,7 @@ export function createApp(): Express {
   instance.use("/api", doctorsRouter);
   instance.use("/api", createAuthRouter());
   instance.use("/api", createAdminRouter());
+  instance.use("/api", createAppointmentsRouter());
 
   instance.use(errorHandler);
   return instance;

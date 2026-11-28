@@ -365,6 +365,8 @@ describe("GET /api/doctors/:id/slots", () => {
         startsAt: new Date(firstSlotIso),
         endsAt: new Date(new Date(firstSlotIso).getTime() + 30 * 60 * 1000),
         status: "confirmed",
+        paymentMethod: "cash",
+        paymentStatus: "pending",
       },
       {
         code: "EFGH6789",
@@ -374,6 +376,8 @@ describe("GET /api/doctors/:id/slots", () => {
         startsAt: new Date(secondSlotIso),
         endsAt: new Date(new Date(secondSlotIso).getTime() + 30 * 60 * 1000),
         status: "cancelled",
+        paymentMethod: "cash",
+        paymentStatus: "pending",
         cancelledAt: new Date(),
         cancelledBy: "patient",
       },

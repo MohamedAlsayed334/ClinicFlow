@@ -505,6 +505,8 @@ export async function runSeed(): Promise<void> {
       startsAt,
       endsAt,
       status: "confirmed" as const,
+      paymentMethod: "cash" as const,
+      paymentStatus: "pending" as const,
     });
   }
 

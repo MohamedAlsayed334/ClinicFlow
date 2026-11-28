@@ -1,21 +1,17 @@
-// logger function to the requests
-
 import { NextFunction, Request, Response } from "express";
 
-async function logger(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
+export function logger(req: Request, res: Response, next: NextFunction): void {
   const start = Date.now();
-  const { method, url } = req;
-  const userAgent = req.headers["user-agent"];
-  const ip = req.ip;
-  const { statusCode } = res;
-  const log = `${method} ${url} ${statusCode} ${Date.now() - start}ms - ${userAgent} - ${ip}`;
-  console.log(log);
+
+  res.once("finish", () => {
+    const { method, url } = req;
+    const userAgent = req.headers["user-agent"] ?? "-";
+    const ip = req.ip ?? "-";
+    const duration = Date.now() - start;
+    console.log(
+      `${method} ${url} ${res.statusCode} ${duration}ms - ${userAgent} - ${ip}`,
+    );
+  });
+
   next();
 }
-
-export { logger };
-export default logger;
