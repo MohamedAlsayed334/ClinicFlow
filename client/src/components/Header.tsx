@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { getRoleRedirectPath } from "../api/authApi";
+import type { UserRole } from "../api/types";
+import { useAuth } from "../context/useAuth";
 import { ar } from "../content/ar";
 import { CloseIcon, MedicalLogoSvg, MenuIcon } from "./Icons";
 
@@ -9,37 +12,88 @@ const PRIMARY_NAV_ITEMS = [
   { to: "/lookup", label: ar.nav.lookup },
 ];
 
+const ROLE_NAV_LINKS: Record<UserRole, { to: string; label: string }> = {
+  patient: {
+    to: getRoleRedirectPath("patient"),
+    label: ar.auth.myAppointmentsNav,
+  },
+  doctor: {
+    to: getRoleRedirectPath("doctor"),
+    label: ar.auth.doctorDashboardNav,
+  },
+  employee: {
+    to: getRoleRedirectPath("employee"),
+    label: ar.auth.employeeDeskNav,
+  },
+  admin: {
+    to: getRoleRedirectPath("admin"),
+    label: ar.auth.adminDashboardNav,
+  },
+};
+
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `cf-nav-link ${isActive ? "cf-nav-link-active" : ""}`.trim();
 
   const closeMenu = () => setMenuOpen(false);
 
-  const renderNavLinks = (onSelect?: () => void) =>
-    PRIMARY_NAV_ITEMS.map((item) => (
-      <NavLink
-        key={item.to}
-        to={item.to}
-        end={item.end}
-        className={navClass}
-        onClick={onSelect}
-      >
-        {item.label}
-      </NavLink>
-    ));
+  const handleLogout = async () => {
+    closeMenu();
+    await logout();
+    navigate("/");
+  };
 
-  const renderAuthLinks = (onSelect?: () => void) => (
+  const roleLink = user ? ROLE_NAV_LINKS[user.role] : null;
+
+  const renderNavLinks = (onSelect?: () => void) => (
     <>
-      <Link to="/login" className="btn cf-btn-outline" onClick={onSelect}>
-        {ar.nav.login}
-      </Link>
-      <Link to="/register" className="btn cf-btn-primary" onClick={onSelect}>
-        {ar.nav.register}
-      </Link>
+      {PRIMARY_NAV_ITEMS.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          end={item.end}
+          className={navClass}
+          onClick={onSelect}
+        >
+          {item.label}
+        </NavLink>
+      ))}
+      {roleLink && (
+        <NavLink to={roleLink.to} className={navClass} onClick={onSelect}>
+          {roleLink.label}
+        </NavLink>
+      )}
     </>
   );
+
+  const renderAuthLinks = (onSelect?: () => void) =>
+    user ? (
+      <>
+        <span className="small fw-semibold text-secondary px-2">
+          {user.name}
+        </span>
+        <button
+          type="button"
+          className="btn cf-btn-outline"
+          onClick={() => void handleLogout()}
+        >
+          {ar.auth.logoutButton}
+        </button>
+      </>
+    ) : (
+      <>
+        <Link to="/login" className="btn cf-btn-outline" onClick={onSelect}>
+          {ar.nav.login}
+        </Link>
+        <Link to="/register" className="btn cf-btn-primary" onClick={onSelect}>
+          {ar.nav.register}
+        </Link>
+      </>
+    );
 
   return (
     <header className="cf-header">

@@ -44,15 +44,45 @@ describe("App", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders placeholder pages for upcoming routes", () => {
+  it("renders placeholder pages for upcoming routes", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ user: null }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ) as typeof fetch;
+
     render(
-      <MemoryRouter initialEntries={["/lookup"]}>
+      <MemoryRouter initialEntries={["/my-records"]}>
         <AppRoutes />
       </MemoryRouter>,
     );
 
     expect(
-      screen.getByRole("heading", { name: "الاستعلام عن الحجز" }),
+      await screen.findByRole("heading", { name: "سجلي الطبي" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each<[string, string]>([
+    ["/login", "تسجيل الدخول"],
+    ["/register", "إنشاء حساب مريض جديد"],
+    ["/lookup", "الاستعلام عن الحجز"],
+  ])("renders %s page inside AppRoutes", async (path, heading) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ user: null }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ) as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: heading }),
     ).toBeInTheDocument();
   });
 });

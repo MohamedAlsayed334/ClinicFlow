@@ -75,3 +75,80 @@ export interface GeneratedDaySlots {
 export interface DoctorSlotsResponse {
   days: GeneratedDaySlots[];
 }
+
+export type UserRole = "patient" | "doctor" | "employee" | "admin";
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface AuthResponse {
+  user: AuthUser;
+}
+
+export interface RegisterPatientPayload {
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export type AppointmentStatus = "confirmed" | "cancelled";
+export type PaymentMethod = "cash" | "online";
+export type PaymentStatus =
+  "pending" | "paid" | "refund_pending" | "refunded" | "failed";
+export type CancelledBy = "patient" | "guest" | "employee" | "admin" | "system";
+
+export interface AppointmentDoctorSummary {
+  id: string;
+  nameAr: string;
+  clinicName: string;
+  clinicAddress: string;
+}
+
+export interface AppointmentDto {
+  id: string;
+  code: string;
+  doctor: AppointmentDoctorSummary;
+  patientName: string;
+  patientPhone: string;
+  startsAt: string;
+  endsAt: string;
+  status: AppointmentStatus;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  checkedInAt: string | null;
+  checkedInBy: string | null;
+  canCancel: boolean;
+  cancelledAt: string | null;
+  cancelledBy: CancelledBy | null;
+}
+
+export interface CreateAppointmentPayload {
+  doctorId: string;
+  startsAt: string;
+  patientName: string;
+  patientPhone: string;
+  paymentMethod: PaymentMethod;
+}
+
+export interface CreateAppointmentResponse {
+  appointment: AppointmentDto;
+  canCancel: boolean;
+}
+
+export interface GuestAppointmentCredentials {
+  code: string;
+  phone: string;
+}
+
+export interface AppointmentResponse {
+  appointment: AppointmentDto;
+}
