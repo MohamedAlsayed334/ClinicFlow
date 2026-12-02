@@ -17,6 +17,10 @@ import {
   createValidationError,
   isDuplicateKeyError,
 } from "../utils/errors.js";
+import {
+  expireOverdueOnlineAppointments,
+  initiateOnlineRefundForAppointment,
+} from "./paymentsService.js";
 import { generateDoctorSlots } from "./slotGenerator.js";
 import {
   isValidName,
@@ -151,14 +155,30 @@ async function cancelAppointment(
   cancelledBy: CancelledBy,
   now: Date,
 ): Promise<AppointmentDto> {
-  if (!canCancelAppointment(appointment, now)) {
+  if (cancelledBy !== "admin" && !canCancelAppointment(appointment, now)) {
     throw new AppError(422, "CANCEL_WINDOW_PASSED", ar.cancelWindowPassed);
+  }
+
+  if (appointment.status === "cancelled") {
+    throw new AppError(409, "ALREADY_CANCELLED", ar.alreadyCancelled);
   }
 
   appointment.status = "cancelled";
   appointment.cancelledAt = now;
   appointment.cancelledBy = cancelledBy;
-  await appointment.save();
+
+  if (
+    appointment.paymentMethod === "online" &&
+    appointment.paymentStatus === "paid"
+  ) {
+    appointment.paymentStatus = "refund_pending";
+    await appointment.save();
+    await initiateOnlineRefundForAppointment({
+      appointmentId: String(appointment._id),
+    });
+  } else {
+    await appointment.save();
+  }
 
   return toAppointmentDto(appointment, toDoctorDto(appointment.doctor), now);
 }
@@ -203,6 +223,7 @@ export async function bookAppointment(
   input: BookAppointmentInput,
 ): Promise<{ appointment: AppointmentDto; canCancel: boolean }> {
   const now = new Date();
+  await expireOverdueOnlineAppointments(now);
   const fields: Record<string, string> = {};
   if (!isValidObjectId(input.doctorId)) {
     fields.doctorId = ar.doctorNotFound;
@@ -277,25 +298,27 @@ export async function bookAppointment(
 export async function cancelGuestAppointment(
   credentials: GuestCredentials,
 ): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
   const appointment = await findGuestAppointment(credentials);
-  return cancelAppointment(appointment, "guest", new Date());
+  return cancelAppointment(appointment, "guest", now);
 }
 
 export async function lookupAppointment(
   credentials: GuestCredentials,
 ): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
   const appointment = await findGuestAppointment(credentials);
-  return toAppointmentDto(
-    appointment,
-    toDoctorDto(appointment.doctor),
-    new Date(),
-  );
+  return toAppointmentDto(appointment, toDoctorDto(appointment.doctor), now);
 }
 
 export async function cancelMyAppointment(
   code: string,
   userId: string,
 ): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
   const appointment = await Appointment.findOne({
     code: code.trim(),
   }).populate<{ doctor: DoctorSummary }>(
@@ -313,18 +336,18 @@ export async function cancelMyAppointment(
   return cancelAppointment(
     appointment as unknown as AppointmentWithDoctor,
     "patient",
-    new Date(),
+    now,
   );
 }
 
 export async function listMyAppointments(
   userId: string,
 ): Promise<{ upcoming: AppointmentDto[]; past: AppointmentDto[] }> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
   const appointments = await Appointment.find({ user: userId }).populate<{
     doctor: DoctorSummary;
   }>("doctor", "nameAr clinicName clinicAddress");
-
-  const now = new Date();
   const mapped = appointments.map((appointment) => {
     const record = appointment as unknown as AppointmentWithDoctor;
     return toAppointmentDto(record, toDoctorDto(record.doctor), now);

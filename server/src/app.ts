@@ -9,6 +9,10 @@ import { doctorsRouter } from "./routes/doctors.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createAdminRouter } from "./routes/admin.js";
 import { createAppointmentsRouter } from "./routes/appointments.js";
+import {
+  createPaymentsRouter,
+  createPaymentsWebhookRouter,
+} from "./routes/payments.js";
 import { optionalAuth } from "./middleware/auth.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { logger } from "./utils/logger.js";
@@ -24,7 +28,13 @@ export function createApp(): Express {
     }),
   );
   instance.use(cookieParser());
-  instance.use(express.json());
+  instance.use((req, res, next) => {
+    if (req.originalUrl.startsWith("/api/payments/webhook")) {
+      express.raw({ type: "application/json" })(req, res, next);
+      return;
+    }
+    express.json()(req, res, next);
+  });
   instance.use(optionalAuth);
   instance.use(logger);
 
@@ -34,6 +44,8 @@ export function createApp(): Express {
   instance.use("/api", createAuthRouter());
   instance.use("/api", createAdminRouter());
   instance.use("/api", createAppointmentsRouter());
+  instance.use("/api", createPaymentsWebhookRouter());
+  instance.use("/api", createPaymentsRouter());
 
   instance.use(errorHandler);
   return instance;
