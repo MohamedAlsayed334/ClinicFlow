@@ -4,6 +4,7 @@ import { ar } from "../content/ar.js";
 import { Appointment } from "../models/Appointment.js";
 import { Doctor, IWeeklyScheduleEntry } from "../models/Doctor.js";
 import { createNotFoundError } from "../utils/errors.js";
+import { expireOverdueOnlineAppointments } from "./paymentsService.js";
 import {
   GeneratedDaySlots,
   generateDoctorSlots,
@@ -162,6 +163,7 @@ export async function listDoctors(
   params: ListDoctorsParams,
   now: Date = new Date(),
 ): Promise<ListDoctorsResponseDto> {
+  await expireOverdueOnlineAppointments(now);
   const filter: Record<string, unknown> = { isActive: true };
 
   if (params.specialtyId) {
@@ -241,6 +243,7 @@ export async function getDoctorById(
   if (!Types.ObjectId.isValid(id)) {
     throw createNotFoundError(ar.doctorNotFound);
   }
+  await expireOverdueOnlineAppointments(now);
 
   const doctor = await Doctor.findOne({ _id: id, isActive: true })
     .populate<{ specialty: PopulatedRef }>("specialty", "nameAr")
@@ -281,6 +284,7 @@ export async function getDoctorSlots(
   if (!Types.ObjectId.isValid(id)) {
     throw createNotFoundError(ar.doctorNotFound);
   }
+  await expireOverdueOnlineAppointments(now);
 
   const doctor = await Doctor.findOne({ _id: id, isActive: true })
     .select("weeklySchedule")
