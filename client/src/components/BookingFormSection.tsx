@@ -10,7 +10,6 @@ import { FormField } from "./FormField";
 import { PhoneField } from "./PhoneField";
 import { ar } from "../content/ar";
 import { useAuth } from "../context/useAuth";
-import { saveRecentBooking } from "../utils/bookingStorage";
 import { formatCairoSlotSummary } from "../utils/dateTime";
 import {
   isValidName,
@@ -22,7 +21,9 @@ import {
 interface BookingFormSectionProps {
   doctor: DoctorDetail;
   selectedSlot: string | null;
-  onSlotTaken: () => void;
+  slotTakenMessage: string | null;
+  onSlotTaken: (message: string) => void;
+  onClearSlotTaken: () => void;
 }
 
 interface BookingFormErrors {
@@ -34,7 +35,9 @@ interface BookingFormErrors {
 export function BookingFormSection({
   doctor,
   selectedSlot,
+  slotTakenMessage,
   onSlotTaken,
+  onClearSlotTaken,
 }: BookingFormSectionProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -48,7 +51,6 @@ export function BookingFormSection({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [fieldErrors, setFieldErrors] = useState<BookingFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [slotTakenMessage, setSlotTakenMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const validate = (): BookingFormErrors => {
@@ -77,7 +79,7 @@ export function BookingFormSection({
     setSubmitting(true);
     setFieldErrors({});
     setFormError(null);
-    setSlotTakenMessage(null);
+    onClearSlotTaken();
 
     try {
       const response = await createAppointment({
@@ -87,15 +89,13 @@ export function BookingFormSection({
         patientPhone: normalizePhone(patientPhone),
         paymentMethod,
       });
-      saveRecentBooking(response.appointment);
       navigate(`/booking/${response.appointment.code}`, {
         state: { appointment: response.appointment },
       });
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.code === "SLOT_TAKEN" || err.status === 409) {
-          setSlotTakenMessage(ar.doctorDetail.slotTakenAlert);
-          onSlotTaken();
+        if (err.code === "SLOT_TAKEN") {
+          onSlotTaken(ar.doctorDetail.slotTakenAlert);
           return;
         }
         if (err.code === "FORBIDDEN" || err.status === 403) {

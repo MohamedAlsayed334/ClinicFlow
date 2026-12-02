@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
-import { getRoleRedirectPath } from "../api/authApi";
+import { getPostAuthRedirectPath } from "../api/authApi";
 import { AuthFormCard, PasswordField } from "../components/AuthFormCard";
 import { Button } from "../components/Button";
 import { FormField } from "../components/FormField";
@@ -24,6 +24,8 @@ interface RegisterErrors {
 export default function RegisterPage() {
   const { user, register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: unknown } | null)?.from;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -34,9 +36,9 @@ export default function RegisterPage() {
 
   useEffect(() => {
     if (user) {
-      navigate(getRoleRedirectPath(user.role), { replace: true });
+      navigate(getPostAuthRedirectPath(user.role, from), { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, navigate, from]);
 
   const validate = (): RegisterErrors => {
     const errors: RegisterErrors = {};
@@ -71,7 +73,9 @@ export default function RegisterPage() {
         email: normalizeEmail(email),
         password,
       });
-      navigate(getRoleRedirectPath(createdUser.role), { replace: true });
+      navigate(getPostAuthRedirectPath(createdUser.role, from), {
+        replace: true,
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.fields) {
@@ -99,7 +103,7 @@ export default function RegisterPage() {
       footer={
         <>
           <span>{`${ar.auth.hasAccountPrompt} `}</span>
-          <Link to="/login" className="fw-bold text-primary">
+          <Link to="/login" state={{ from }} className="fw-bold text-primary">
             {ar.auth.loginLink}
           </Link>
         </>

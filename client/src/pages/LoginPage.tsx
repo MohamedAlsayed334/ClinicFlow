@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
-import { getRoleRedirectPath } from "../api/authApi";
+import { getPostAuthRedirectPath } from "../api/authApi";
 import { AuthFormCard, PasswordField } from "../components/AuthFormCard";
 import { Button } from "../components/Button";
 import { FormField } from "../components/FormField";
@@ -17,6 +17,8 @@ interface LoginErrors {
 export default function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: unknown } | null)?.from;
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,9 +28,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (user) {
-      navigate(getRoleRedirectPath(user.role), { replace: true });
+      navigate(getPostAuthRedirectPath(user.role, from), { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, navigate, from]);
 
   const validate = (): LoginErrors => {
     const errors: LoginErrors = {};
@@ -59,7 +61,9 @@ export default function LoginPage() {
         email: normalizeEmail(email),
         password,
       });
-      navigate(getRoleRedirectPath(authenticatedUser.role), { replace: true });
+      navigate(getPostAuthRedirectPath(authenticatedUser.role, from), {
+        replace: true,
+      });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.fields) {
@@ -86,7 +90,11 @@ export default function LoginPage() {
       footer={
         <>
           <span>{`${ar.auth.noAccountPrompt} `}</span>
-          <Link to="/register" className="fw-bold text-primary">
+          <Link
+            to="/register"
+            state={{ from }}
+            className="fw-bold text-primary"
+          >
             {ar.auth.createAccountLink}
           </Link>
         </>

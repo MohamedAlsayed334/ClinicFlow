@@ -32,6 +32,7 @@ export default function DoctorDetailPage() {
     date: null,
     slot: null,
   });
+  const [slotTakenMessage, setSlotTakenMessage] = useState<string | null>(null);
 
   const loadDoctor = useCallback(() => fetchDoctorById(id), [id]);
   const loadSlots = useCallback(() => fetchDoctorSlots(id), [id]);
@@ -237,6 +238,7 @@ export default function DoctorDetailPage() {
                                     isActiveDay ? "cf-day-chip-active" : ""
                                   }`.trim()}
                                   onClick={() => {
+                                    setSlotTakenMessage(null);
                                     setSelection({
                                       doctorId: id,
                                       date: day.date,
@@ -291,13 +293,14 @@ export default function DoctorDetailPage() {
                                     className={`cf-time-chip cf-ltr-inline ${
                                       isChosen ? "cf-time-chip-active" : ""
                                     }`.trim()}
-                                    onClick={() =>
+                                    onClick={() => {
+                                      setSlotTakenMessage(null);
                                       setSelection({
                                         doctorId: id,
                                         date: activeDate,
                                         slot: slot.startsAt,
-                                      })
-                                    }
+                                      });
+                                    }}
                                   >
                                     {formatCairoSlotTime(slot.startsAt)}
                                   </button>
@@ -313,7 +316,9 @@ export default function DoctorDetailPage() {
                   <BookingFormSection
                     doctor={doctor}
                     selectedSlot={selectedSlot}
-                    onSlotTaken={() => {
+                    slotTakenMessage={slotTakenMessage}
+                    onSlotTaken={(message) => {
+                      setSlotTakenMessage(message);
                       setSelection({
                         doctorId: id,
                         date: activeDate,
@@ -321,6 +326,7 @@ export default function DoctorDetailPage() {
                       });
                       slotsQuery.retry();
                     }}
+                    onClearSlotTaken={() => setSlotTakenMessage(null)}
                   />
                 </div>
               </div>

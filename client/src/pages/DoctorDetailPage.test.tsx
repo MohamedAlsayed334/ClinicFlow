@@ -441,6 +441,186 @@ describe("DoctorDetailPage", () => {
     expect(slotRequestCount).toBe(2);
     expect(screen.getByRole("button", { name: "تأكيد الحجز" })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /10:00/ })).toBeNull();
+
+    const refreshedSlotButton = await screen.findByRole("button", {
+      name: /10:30/,
+    });
+    fireEvent.click(refreshedSlotButton);
+
+    expect(screen.queryByText(/عذراً، تم حجز هذا الموعد للتو/)).toBeNull();
+    expect(screen.getByRole("button", { name: "تأكيد الحجز" })).toBeEnabled();
+  });
+
+  it("shows inline validation errors for empty and invalid patient details", async () => {
+    const sevenDays = buildSevenCairoDays();
+    const dayOne = sevenDays[1];
+    const slotDayOne = `${dayOne.date}T08:00:00.000Z`;
+    let appointmentRequestCount = 0;
+
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/slots")) {
+        return Promise.resolve(
+          jsonResponse({
+            days: [
+              {
+                date: dayOne.date,
+                label: dayOne.label,
+                slots: [{ startsAt: slotDayOne }],
+              },
+            ],
+          }),
+        );
+      }
+      if (url.endsWith("/appointments")) {
+        appointmentRequestCount += 1;
+        return Promise.resolve(
+          jsonResponse(
+            {
+              error: {
+                code: "VALIDATION_ERROR",
+                message: "بيانات غير مكتملة",
+              },
+            },
+            400,
+          ),
+        );
+      }
+      return Promise.resolve(
+        jsonResponse({
+          id: "doc-1",
+          nameAr: "د. مريم أحمد",
+          titleAr: "استشاري طب الأطفال",
+          specialty: { id: "spec-1", nameAr: "أطفال" },
+          area: { id: "area-1", nameAr: "مدينة نصر" },
+          yearsOfExperience: 10,
+          rating: 4.8,
+          reviewCount: 124,
+          consultationFee: 350,
+          clinicName: "عيادة الشفاء",
+          clinicAddress: "شارع مكرم عبيد",
+          workingHoursLabel: "10:00 - 18:00",
+          nextAvailableSlot: slotDayOne,
+          imageUrl: null,
+          weeklySchedule: [],
+        }),
+      );
+    }) as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={["/doctors/doc-1"]}>
+        <Routes>
+          <Route path="/doctors/:id" element={<DoctorDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const timeButton = await screen.findByRole("button", { name: /10:00/ });
+    fireEvent.click(timeButton);
+
+    const confirmButton = screen.getByRole("button", { name: "تأكيد الحجز" });
+    fireEvent.click(confirmButton);
+
+    expect(
+      await screen.findByText("الاسم يجب أن يكون بين 3 و60 حرفاً"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/رقم الهاتف غير صحيح/)).toBeInTheDocument();
+    expect(appointmentRequestCount).toBe(0);
+
+    fireEvent.change(screen.getByLabelText("اسم المريض بالكامل"), {
+      target: { value: "أحمد محمد" },
+    });
+    fireEvent.change(screen.getByLabelText("رقم الهاتف المحمول"), {
+      target: { value: "12345" },
+    });
+    fireEvent.click(confirmButton);
+
+    expect(await screen.findByText(/رقم الهاتف غير صحيح/)).toBeInTheDocument();
+    expect(screen.queryByText("الاسم يجب أن يكون بين 3 و60 حرفاً")).toBeNull();
+    expect(appointmentRequestCount).toBe(0);
+  });
+
+  it("shows the generic booking error for a non-slot-taken conflict", async () => {
+    const sevenDays = buildSevenCairoDays();
+    const dayOne = sevenDays[1];
+    const slotDayOne = `${dayOne.date}T08:00:00.000Z`;
+    let slotRequestCount = 0;
+
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/slots")) {
+        slotRequestCount += 1;
+        return Promise.resolve(
+          jsonResponse({
+            days: [
+              {
+                date: dayOne.date,
+                label: dayOne.label,
+                slots: [{ startsAt: slotDayOne }],
+              },
+            ],
+          }),
+        );
+      }
+      if (url.endsWith("/appointments")) {
+        return Promise.resolve(
+          jsonResponse(
+            {
+              error: {
+                code: "OTHER_CONFLICT",
+                message: "تعذر إتمام الحجز بسبب تعارض آخر",
+              },
+            },
+            409,
+          ),
+        );
+      }
+      return Promise.resolve(
+        jsonResponse({
+          id: "doc-1",
+          nameAr: "د. مريم أحمد",
+          titleAr: "استشاري طب الأطفال",
+          specialty: { id: "spec-1", nameAr: "أطفال" },
+          area: { id: "area-1", nameAr: "مدينة نصر" },
+          yearsOfExperience: 10,
+          rating: 4.8,
+          reviewCount: 124,
+          consultationFee: 350,
+          clinicName: "عيادة الشفاء",
+          clinicAddress: "شارع مكرم عبيد",
+          workingHoursLabel: "10:00 - 18:00",
+          nextAvailableSlot: slotDayOne,
+          imageUrl: null,
+          weeklySchedule: [],
+        }),
+      );
+    }) as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={["/doctors/doc-1"]}>
+        <Routes>
+          <Route path="/doctors/:id" element={<DoctorDetailPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const timeButton = await screen.findByRole("button", { name: /10:00/ });
+    fireEvent.click(timeButton);
+
+    fireEvent.change(screen.getByLabelText("اسم المريض بالكامل"), {
+      target: { value: "أحمد محمد" },
+    });
+    fireEvent.change(screen.getByLabelText("رقم الهاتف المحمول"), {
+      target: { value: "01012345678" },
+    });
+
+    const confirmButton = screen.getByRole("button", { name: "تأكيد الحجز" });
+    fireEvent.click(confirmButton);
+
+    expect(await screen.findByText("تعذر إتمام الحجز")).toBeInTheDocument();
+    expect(screen.queryByText(/عذراً، تم حجز هذا الموعد للتو/)).toBeNull();
+    expect(slotRequestCount).toBe(1);
+    expect(screen.getByRole("button", { name: "تأكيد الحجز" })).toBeEnabled();
   });
 
   it("prefills patient name after cold auth hydration on /doctors/:id", async () => {

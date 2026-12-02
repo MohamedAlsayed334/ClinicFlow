@@ -129,4 +129,23 @@ describe("BookingConfirmationPage", () => {
 
     expect(await screen.findByText("د. مريم أحمد")).toBeInTheDocument();
   });
+
+  it("does not trust a cached appointment without navigation state", () => {
+    sessionStorage.setItem(
+      "cf_booking_K7M9P2X4",
+      JSON.stringify(SAMPLE_APPOINTMENT),
+    );
+
+    render(
+      <MemoryRouter initialEntries={["/booking/K7M9P2X4"]}>
+        <Routes>
+          <Route path="/booking/:code" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("أدخل رقم الهاتف لعرض الحجز")).toBeInTheDocument();
+    expect(screen.queryByText(SAMPLE_APPOINTMENT.patientName)).toBeNull();
+    expect(screen.queryByText(SAMPLE_APPOINTMENT.patientPhone)).toBeNull();
+  });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
   cancelGuestAppointment,
@@ -17,7 +17,6 @@ import { Spinner } from "../components/Spinner";
 import { ar } from "../content/ar";
 import { useAuth } from "../context/useAuth";
 import { normalizeBookingCode } from "../utils/appointmentFormat";
-import { loadRecentBooking, saveRecentBooking } from "../utils/bookingStorage";
 import { isValidPhone, normalizePhone } from "../utils/validation";
 
 interface BookingLocationState {
@@ -38,14 +37,8 @@ function BookingConfirmationContent({
     if (stateAppointment && stateAppointment.code === normalizedCode) {
       return stateAppointment;
     }
-    return normalizedCode ? loadRecentBooking(normalizedCode) : null;
+    return null;
   });
-
-  useEffect(() => {
-    if (appointment) {
-      saveRecentBooking(appointment);
-    }
-  }, [appointment]);
 
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState<string | undefined>();
