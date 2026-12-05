@@ -72,15 +72,27 @@ interface PopulatedDoctorLean {
   weeklySchedule: IWeeklyScheduleEntry[];
 }
 
-function buildWorkingHoursLabel(
+export function buildWorkingHoursLabel(
   weeklySchedule: ReadonlyArray<IWeeklyScheduleEntry>,
 ): string {
-  if (weeklySchedule.length === 0) {
-    return "";
+  const counts = new Map<string, number>();
+
+  for (const entry of weeklySchedule) {
+    const label = `${entry.startTime} - ${entry.endTime}`;
+    counts.set(label, (counts.get(label) ?? 0) + 1);
   }
-  const starts = weeklySchedule.map((entry) => entry.startTime).sort();
-  const ends = weeklySchedule.map((entry) => entry.endTime).sort();
-  return `${starts[0]} - ${ends[ends.length - 1]}`;
+
+  let mostCommonLabel = "";
+  let mostCommonCount = 0;
+
+  for (const [label, count] of counts) {
+    if (count > mostCommonCount) {
+      mostCommonLabel = label;
+      mostCommonCount = count;
+    }
+  }
+
+  return mostCommonLabel;
 }
 
 function getHorizonBounds(now: Date): { start: Date; end: Date } {
