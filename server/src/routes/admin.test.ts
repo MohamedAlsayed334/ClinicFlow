@@ -585,6 +585,41 @@ describe("Admin doctor management", () => {
     expect(deleted.status).toBe(200);
     expect(deleted.body.doctor.isActive).toBe(false);
   });
+
+  it("blocks deactivating a doctor through PUT while a future confirmed appointment exists", async () => {
+    const doctor = await createDoctor();
+    const appointment = await bookFirstAvailableSlot(doctor.id);
+
+    const blocked = await request(app)
+      .put(`/api/admin/doctors/${doctor.id}`)
+      .set("Cookie", adminCookie)
+      .send({ isActive: false });
+
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error).toEqual({
+      code: "HAS_FUTURE_APPOINTMENTS",
+      message: ar.hasFutureAppointments,
+    });
+
+    const stillPublic = await request(app).get(`/api/doctors/${doctor.id}`);
+    expect(stillPublic.status).toBe(200);
+
+    const cancelled = await request(app)
+      .post(`/api/admin/appointments/${appointment.code}/cancel`)
+      .set("Cookie", adminCookie);
+    expect(cancelled.status).toBe(200);
+
+    const deactivated = await request(app)
+      .put(`/api/admin/doctors/${doctor.id}`)
+      .set("Cookie", adminCookie)
+      .send({ isActive: false });
+    expect(deactivated.status).toBe(200);
+    expect(deactivated.body.doctor.isActive).toBe(false);
+
+    const publicDetail = await request(app).get(`/api/doctors/${doctor.id}`);
+    expect(publicDetail.status).toBe(404);
+    expect(publicDetail.body.error.code).toBe("NOT_FOUND");
+  });
 });
 
 describe("Admin appointments", () => {
@@ -810,6 +845,52 @@ describe("Seed admin", () => {
         .set("Cookie", cookie);
       expect(adminList.status).toBe(200);
       expect(adminList.body.total).toBe(24);
+
+      const confirmed = await Appointment.find({
+        status: "confirmed",
+      }).lean();
+      expect(confirmed).toHaveLength(3);
+      expect(confirmed.map((appointment) => appointment.code).sort()).toEqual([
+        "SEEDAAAA",
+        "SEEDBBBB",
+        "SEEDCCCC",
+      ]);
+      for (const appointment of confirmed) {
+        expect(appointment.startsAt.getTime()).toBeGreaterThan(Date.now());
+      }
+    } finally {
+      env.ADMIN_EMAIL = originalEmail;
+      env.ADMIN_PASSWORD = originalPassword;
+    }
+  });
+
+  it("creates exactly three sample appointments regardless of the weekday", async () => {
+    const originalEmail = env.ADMIN_EMAIL;
+    const originalPassword = env.ADMIN_PASSWORD;
+    env.ADMIN_EMAIL = "seed-admin@example.com";
+    env.ADMIN_PASSWORD = "SeedAdmin123";
+
+    try {
+      const friday = DateTime.fromISO("2026-12-04T12:00:00", {
+        zone: "Africa/Cairo",
+      }).toJSDate();
+
+      await seedDatabase(friday);
+
+      const confirmed = await Appointment.find({
+        status: "confirmed",
+      }).lean();
+      expect(confirmed).toHaveLength(3);
+      expect(confirmed.map((appointment) => appointment.code).sort()).toEqual([
+        "SEEDAAAA",
+        "SEEDBBBB",
+        "SEEDCCCC",
+      ]);
+      for (const appointment of confirmed) {
+        expect(appointment.startsAt.getTime()).toBeGreaterThan(
+          friday.getTime(),
+        );
+      }
     } finally {
       env.ADMIN_EMAIL = originalEmail;
       env.ADMIN_PASSWORD = originalPassword;

@@ -103,6 +103,24 @@ async function loadAdminDoctor(id: string): Promise<AdminDoctorDto> {
   return mapDoctorToDto(doctor);
 }
 
+async function assertNoFutureAppointments(
+  doctorId: Types.ObjectId,
+  now: Date,
+): Promise<void> {
+  const futureAppointments = await Appointment.countDocuments({
+    doctor: doctorId,
+    status: "confirmed",
+    startsAt: { $gte: now },
+  });
+
+  if (futureAppointments > 0) {
+    throw createConflictError(
+      "HAS_FUTURE_APPOINTMENTS",
+      ar.hasFutureAppointments,
+    );
+  }
+}
+
 async function assertReferencesExist(
   specialtyId?: string,
   areaId?: string,
@@ -181,6 +199,10 @@ export async function updateAdminDoctor(
 
   await assertReferencesExist(input.specialty, input.area);
 
+  if (input.isActive === false) {
+    await assertNoFutureAppointments(existing._id, new Date());
+  }
+
   const update: Record<string, unknown> = { ...input };
   if (input.rating !== undefined) {
     update.rating = roundRating(input.rating);
@@ -225,18 +247,7 @@ export async function softDeleteAdminDoctor(
     throw createNotFoundError(ar.doctorNotFound);
   }
 
-  const futureAppointments = await Appointment.countDocuments({
-    doctor: doctor._id,
-    status: "confirmed",
-    startsAt: { $gte: now },
-  });
-
-  if (futureAppointments > 0) {
-    throw createConflictError(
-      "HAS_FUTURE_APPOINTMENTS",
-      ar.hasFutureAppointments,
-    );
-  }
+  await assertNoFutureAppointments(doctor._id, now);
 
   await Doctor.findByIdAndUpdate(id, { $set: { isActive: false } });
 
