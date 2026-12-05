@@ -10,6 +10,7 @@ export const loginRateLimiterStore = new MemoryStore();
 export const loginRateLimiter = rateLimit({
   windowMs: FIFTEEN_MINUTES_MS,
   limit: MAX_LOGIN_ATTEMPTS,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   store: loginRateLimiterStore,

@@ -247,7 +247,7 @@ describe("Auth endpoints", () => {
     expect(badToken.body.error.code).toBe("UNAUTHENTICATED");
   });
 
-  it("rate limits login after 10 attempts per 15 minutes", async () => {
+  it("rate limits only failed login attempts after 10 failures per 15 minutes", async () => {
     for (let i = 0; i < 10; i += 1) {
       const attempt = await request(app).post("/api/auth/login").send({
         email: "missing@example.com",
@@ -265,6 +265,29 @@ describe("Auth endpoints", () => {
       code: "RATE_LIMITED",
       message: ar.rateLimited,
     });
+  });
+
+  it("does not count successful logins toward the login rate limit", async () => {
+    await request(app).post("/api/auth/register").send({
+      name: "سعيد حسن",
+      email: "saeed@example.com",
+      password: "Password123",
+    });
+
+    for (let i = 0; i < 10; i += 1) {
+      const success = await request(app).post("/api/auth/login").send({
+        email: "saeed@example.com",
+        password: "Password123",
+      });
+      expect(success.status).toBe(200);
+    }
+
+    const failed = await request(app).post("/api/auth/login").send({
+      email: "saeed@example.com",
+      password: "WrongPassword",
+    });
+    expect(failed.status).toBe(401);
+    expect(failed.body.error.code).toBe("INVALID_CREDENTIALS");
   });
 });
 
