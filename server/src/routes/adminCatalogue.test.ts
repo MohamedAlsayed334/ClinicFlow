@@ -13,6 +13,7 @@ import bcrypt from "bcrypt";
 import mongoose, { Types } from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { createApp } from "../app.js";
+import { env } from "../config/env.js";
 import { Appointment } from "../models/Appointment.js";
 import { Doctor } from "../models/Doctor.js";
 import { Payment } from "../models/Payment.js";
@@ -24,6 +25,8 @@ import { setStripeGateway } from "../integrations/stripeClient.js";
 const PASSWORD = "StrongPass123";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+const IMAGE_BASE_URL = "https://images.example.com/library/";
+const originalImageBaseUrl = env.DOCTOR_IMAGE_BASE_URL;
 
 let mongoServer: MongoMemoryServer;
 let api: ReturnType<typeof createApp>;
@@ -104,11 +107,13 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  env.DOCTOR_IMAGE_BASE_URL = originalImageBaseUrl;
   await mongoose.disconnect();
   await mongoServer.stop();
 });
 
 beforeEach(async () => {
+  env.DOCTOR_IMAGE_BASE_URL = IMAGE_BASE_URL;
   await User.deleteMany({});
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
@@ -211,6 +216,66 @@ describe("admin doctor catalogue", () => {
       .send({ yearsOfExperience: 99 });
     expect(invalid.status).toBe(400);
     expect(invalid.body.error.fields.yearsOfExperience).toBeTruthy();
+  });
+
+  it("sets, replaces and clears an allowlisted image reference", async () => {
+    await seedDoctor();
+    const admin = await loginAs("admin", "admin@example.com");
+
+    const created = await admin.post("/api/admin/doctors").send({
+      nameAr: "د. ليلى حسن",
+      titleAr: "أخصائية جلدية",
+      specialtyId,
+      areaId,
+      yearsOfExperience: 4,
+      consultationFee: 200,
+      clinicName: "عيادة الجلد",
+      clinicAddress: "شارع النصر",
+      imageReference: "doctor-1.png",
+    });
+
+    expect(created.status).toBe(201);
+    expect(created.body.doctor.imageUrl).toBe(
+      `/api/doctors/${created.body.doctor.id}/image`,
+    );
+    const doctorId = created.body.doctor.id as string;
+    expect((await Doctor.findById(doctorId))?.imageReference).toBe(
+      "doctor-1.png",
+    );
+
+    const replaced = await admin.patch(`/api/admin/doctors/${doctorId}`).send({
+      imageReference: "https://images.example.com/library/doctor-2.png",
+    });
+    expect(replaced.status).toBe(200);
+    expect((await Doctor.findById(doctorId))?.imageReference).toBe(
+      "https://images.example.com/library/doctor-2.png",
+    );
+
+    const cleared = await admin
+      .patch(`/api/admin/doctors/${doctorId}`)
+      .send({ imageReference: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body.doctor.imageUrl).toBeNull();
+    expect((await Doctor.findById(doctorId))?.imageReference).toBeNull();
+  });
+
+  it("rejects image references outside the allowlist", async () => {
+    await seedDoctor();
+    const admin = await loginAs("admin", "admin@example.com");
+
+    for (const imageReference of [
+      "https://evil.example.com/doctor.png",
+      "//evil.example.com/doctor.png",
+      42,
+    ]) {
+      const res = await admin
+        .patch(`/api/admin/doctors/${doctorId}`)
+        .send({ imageReference });
+      expect(res.status).toBe(400);
+      expect(res.body.error.fields.imageReference).toBeTruthy();
+    }
+
+    expect((await Doctor.findById(doctorId))?.imageReference).toBeNull();
   });
 
   it("replaces the weekly schedule and rejects invalid entries", async () => {

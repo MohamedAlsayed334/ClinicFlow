@@ -4,6 +4,7 @@ import { Appointment } from "../models/Appointment.js";
 import { Doctor, IDoctor, IWeeklyScheduleEntry } from "../models/Doctor.js";
 import { Area } from "../models/Area.js";
 import { Specialty } from "../models/Specialty.js";
+import { resolveDoctorImageUrl } from "../utils/doctorImage.js";
 import {
   AppError,
   createNotFoundError,
@@ -89,6 +90,31 @@ function readNumberInRange(
     return undefined;
   }
   return value;
+}
+
+function readImageReference(
+  value: unknown,
+  fields: Record<string, string>,
+): string | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null) {
+    return null;
+  }
+  if (typeof value !== "string") {
+    fields.imageReference = ar.invalidImageReference;
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (!resolveDoctorImageUrl(trimmed)) {
+    fields.imageReference = ar.invalidImageReference;
+    return undefined;
+  }
+  return trimmed;
 }
 
 function sortSchedule(
@@ -325,6 +351,7 @@ export async function createAdminDoctor(
   const specialtyId = await assertSpecialty(body?.specialtyId, fields);
   const areaId = await assertArea(body?.areaId, fields);
   const weeklySchedule = parseWeeklySchedule(body?.weeklySchedule, fields);
+  const imageReference = readImageReference(body?.imageReference, fields);
 
   if (Object.keys(fields).length > 0) {
     throw createValidationError(fields);
@@ -341,6 +368,7 @@ export async function createAdminDoctor(
     consultationFee: consultationFee ?? 0,
     clinicName: clinicName ?? "",
     clinicAddress: clinicAddress ?? "",
+    imageReference: imageReference ?? null,
     weeklySchedule,
     isActive: true,
   });
@@ -443,6 +471,12 @@ export async function updateAdminDoctor(
       fields.areaId = ar.invalidArea;
     } else {
       doctor.area = new Types.ObjectId(body.areaId);
+    }
+  }
+  if (body?.imageReference !== undefined) {
+    const imageReference = readImageReference(body.imageReference, fields);
+    if (imageReference !== undefined) {
+      doctor.imageReference = imageReference;
     }
   }
 
