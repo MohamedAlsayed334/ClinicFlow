@@ -1,6 +1,7 @@
 export const ar = {
   serverHealthy: "الخادم يعمل",
   unexpectedError: "حدث خطأ غير متوقع",
+  internalError: "حدث خطأ غير متوقع",
   validationError: "يرجى التحقق من البيانات المدخلة",
   unauthenticated: "يرجى تسجيل الدخول أولاً",
   invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
