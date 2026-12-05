@@ -9,6 +9,8 @@ import { doctorsRouter } from "./routes/doctors.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createAdminRouter } from "./routes/admin.js";
 import { createAppointmentsRouter } from "./routes/appointments.js";
+import { createEmployeeRouter } from "./routes/employee.js";
+import { createClinicalRouter } from "./routes/clinical.js";
 import {
   createPaymentsRouter,
   createPaymentsWebhookRouter,
@@ -44,6 +46,8 @@ export function createApp(): Express {
   instance.use("/api", createAuthRouter());
   instance.use("/api", createAdminRouter());
   instance.use("/api", createAppointmentsRouter());
+  instance.use("/api", createEmployeeRouter());
+  instance.use("/api", createClinicalRouter());
   instance.use("/api", createPaymentsWebhookRouter());
   instance.use("/api", createPaymentsRouter());
 
