@@ -1,6 +1,5 @@
-import crypto from "crypto";
 import bcrypt from "bcrypt";
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { DateTime } from "luxon";
 import { env } from "./config/env.js";
 import { connectDb } from "./config/db.js";
@@ -10,17 +9,6 @@ import { Area } from "./models/Area.js";
 import { Doctor, IWeeklyScheduleEntry } from "./models/Doctor.js";
 import { Appointment } from "./models/Appointment.js";
 import { generateDoctorSlots } from "./services/slotGenerator.js";
-
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-function generateBookingCode(): string {
-  const bytes = crypto.randomBytes(8);
-  let code = "";
-  for (let i = 0; i < 8; i += 1) {
-    code += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
-  }
-  return code;
-}
 
 const STANDARD_SCHEDULE: IWeeklyScheduleEntry[] = [
   { dayOfWeek: 0, startTime: "10:00", endTime: "18:00" },
@@ -44,8 +32,11 @@ const EVENING_SCHEDULE: IWeeklyScheduleEntry[] = [
   { dayOfWeek: 6, startTime: "14:00", endTime: "19:00" },
 ];
 
-function buildScheduleExcludingToday(): IWeeklyScheduleEntry[] {
-  const todayWeekday = DateTime.now().setZone("Africa/Cairo").weekday % 7;
+function buildScheduleExcludingToday(now: Date): IWeeklyScheduleEntry[] {
+  const todayWeekday =
+    DateTime.fromJSDate(now, {
+      zone: "Africa/Cairo",
+    }).weekday % 7;
   return [0, 1, 2, 3, 4, 6]
     .filter((day) => day !== todayWeekday)
     .map((dayOfWeek) => ({
@@ -53,6 +44,16 @@ function buildScheduleExcludingToday(): IWeeklyScheduleEntry[] {
       startTime: "10:00",
       endTime: "16:00",
     }));
+}
+
+interface SampleAppointment {
+  code: string;
+  doctor: Types.ObjectId;
+  patientName: string;
+  patientPhone: string;
+  startsAt: Date;
+  endsAt: Date;
+  status: "confirmed";
 }
 
 interface SeedDoctorInput {
@@ -69,7 +70,7 @@ interface SeedDoctorInput {
   weeklySchedule: IWeeklyScheduleEntry[];
 }
 
-export async function seedDatabase(): Promise<void> {
+export async function seedDatabase(now: Date = new Date()): Promise<void> {
   if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) {
     throw new Error(
       "ADMIN_EMAIL and ADMIN_PASSWORD must be set in environment",
@@ -115,7 +116,7 @@ export async function seedDatabase(): Promise<void> {
   );
   const areaMap = new Map(areaDocs.map((doc) => [doc.nameAr, doc._id]));
 
-  const scheduleWithoutToday = buildScheduleExcludingToday();
+  const scheduleWithoutToday = buildScheduleExcludingToday(now);
 
   const doctorsData: SeedDoctorInput[] = [
     {
@@ -457,27 +458,29 @@ export async function seedDatabase(): Promise<void> {
   const insertedDoctors = await Doctor.insertMany(doctorsToInsert);
 
   const samplePatients = [
-    { name: "أحمد محمد علي", phone: "01012345678" },
-    { name: "سارة محمود حسن", phone: "01198765432" },
-    { name: "خالد إبراهيم", phone: "01234567890" },
+    { name: "أحمد محمد علي", phone: "01012345678", code: "SEEDAAAA" },
+    { name: "سارة محمود حسن", phone: "01198765432", code: "SEEDBBBB" },
+    { name: "خالد إبراهيم", phone: "01234567890", code: "SEEDCCCC" },
   ];
 
-  const appointmentsToInsert = [];
-  for (let i = 0; i < 3; i += 1) {
-    const doctor = insertedDoctors[i];
-    if (!doctor) {
-      continue;
+  const appointmentsToInsert: SampleAppointment[] = [];
+  for (const doctor of insertedDoctors) {
+    if (appointmentsToInsert.length >= samplePatients.length) {
+      break;
     }
-    const daySlots = generateDoctorSlots(doctor.weeklySchedule, []);
+    const daySlots = generateDoctorSlots(doctor.weeklySchedule, [], now);
     const firstSlot = daySlots[0]?.slots[0];
     if (!firstSlot) {
       continue;
     }
+    const patient = samplePatients[appointmentsToInsert.length];
+    if (!patient) {
+      continue;
+    }
     const startsAt = new Date(firstSlot.startsAt);
     const endsAt = new Date(startsAt.getTime() + 30 * 60 * 1000);
-    const patient = samplePatients[i];
     appointmentsToInsert.push({
-      code: generateBookingCode(),
+      code: patient.code,
       doctor: doctor._id,
       patientName: patient.name,
       patientPhone: patient.phone,
@@ -487,9 +490,11 @@ export async function seedDatabase(): Promise<void> {
     });
   }
 
-  if (appointmentsToInsert.length > 0) {
-    await Appointment.insertMany(appointmentsToInsert);
+  if (appointmentsToInsert.length !== samplePatients.length) {
+    throw new Error("Failed to create three sample confirmed appointments");
   }
+
+  await Appointment.insertMany(appointmentsToInsert);
 }
 
 export async function runSeed(): Promise<void> {
