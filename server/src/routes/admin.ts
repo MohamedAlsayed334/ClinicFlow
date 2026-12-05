@@ -1,6 +1,17 @@
 import { Router } from "express";
 import { createDoctorAccountHandler } from "../controllers/adminController.js";
 import {
+  createAdminDoctorHandler,
+  deleteAdminDoctorHandler,
+  listAdminDoctorsHandler,
+  replaceAdminDoctorScheduleHandler,
+  updateAdminDoctorHandler,
+} from "../controllers/adminDoctorsController.js";
+import {
+  cancelAdminAppointmentHandler,
+  listAdminAppointmentsHandler,
+} from "../controllers/adminAppointmentsController.js";
+import {
   correctPaymentHandler,
   getPaymentHandler,
   listPaymentsHandler,
@@ -10,10 +21,25 @@ import { requireAdmin } from "../middleware/auth.js";
 
 export function createAdminRouter(): Router {
   const router = Router();
+  router.get("/admin/doctors", requireAdmin, listAdminDoctorsHandler);
+  router.post("/admin/doctors", requireAdmin, createAdminDoctorHandler);
+  router.patch("/admin/doctors/:id", requireAdmin, updateAdminDoctorHandler);
+  router.put(
+    "/admin/doctors/:id/schedule",
+    requireAdmin,
+    replaceAdminDoctorScheduleHandler,
+  );
+  router.delete("/admin/doctors/:id", requireAdmin, deleteAdminDoctorHandler);
   router.post(
     "/admin/doctors/:id/account",
     requireAdmin,
     createDoctorAccountHandler,
+  );
+  router.get("/admin/appointments", requireAdmin, listAdminAppointmentsHandler);
+  router.post(
+    "/admin/appointments/:id/cancel",
+    requireAdmin,
+    cancelAdminAppointmentHandler,
   );
   router.get("/admin/payments", requireAdmin, listPaymentsHandler);
   router.get("/admin/payments/:id", requireAdmin, getPaymentHandler);
