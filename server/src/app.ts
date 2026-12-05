@@ -8,6 +8,7 @@ import { metadataRouter } from "./routes/metadata.js";
 import { doctorsRouter } from "./routes/doctors.js";
 import { authRouter } from "./routes/auth.js";
 import { appointmentsRouter } from "./routes/appointments.js";
+import { adminRouter } from "./routes/admin.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 
 export const app = express();
@@ -27,5 +28,6 @@ app.use("/api", metadataRouter);
 app.use("/api", doctorsRouter);
 app.use("/api", authRouter);
 app.use("/api", appointmentsRouter);
+app.use("/api", adminRouter);
 
 app.use(errorHandler);

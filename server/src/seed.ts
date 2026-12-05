@@ -69,14 +69,12 @@ interface SeedDoctorInput {
   weeklySchedule: IWeeklyScheduleEntry[];
 }
 
-export async function runSeed(): Promise<void> {
+export async function seedDatabase(): Promise<void> {
   if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) {
     throw new Error(
       "ADMIN_EMAIL and ADMIN_PASSWORD must be set in environment",
     );
   }
-
-  await connectDb();
 
   await Appointment.deleteMany({});
   await Doctor.deleteMany({});
@@ -492,6 +490,11 @@ export async function runSeed(): Promise<void> {
   if (appointmentsToInsert.length > 0) {
     await Appointment.insertMany(appointmentsToInsert);
   }
+}
+
+export async function runSeed(): Promise<void> {
+  await connectDb();
+  await seedDatabase();
 }
 
 async function main(): Promise<void> {
