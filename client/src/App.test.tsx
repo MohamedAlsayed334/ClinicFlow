@@ -20,7 +20,7 @@ describe("App", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the home placeholder inside the layout with header and footer", async () => {
+  it("renders the home page inside the layout with header and footer", async () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <AuthProvider>
@@ -30,7 +30,7 @@ describe("App", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "الصفحة الرئيسية" }),
+      screen.getByRole("heading", { name: "رعايتك الصحية، أقرب وأسهل" }),
     ).toBeInTheDocument();
     expect(screen.getByText("طبّي")).toBeInTheDocument();
     expect(
@@ -44,7 +44,7 @@ describe("App", () => {
     });
   });
 
-  it("renders the lookup placeholder route", async () => {
+  it("renders the lookup page route", async () => {
     render(
       <MemoryRouter initialEntries={["/lookup"]}>
         <AuthProvider>
