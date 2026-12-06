@@ -868,3 +868,234 @@ button.cf-chip:hover:not(:disabled):not(.cf-chip--selected) {
     top: 5.5rem;
   }
 }
+
+.cf-auth-wrap {
+  max-width: 30rem;
+  margin-inline: auto;
+}
+
+.cf-eyebrow {
+  color: var(--color-primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.cf-admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.cf-admin-tab {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 1rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.cf-admin-tab:hover {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-primary);
+}
+
+.cf-admin-tab--active {
+  background-color: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.cf-search-field {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.cf-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.cf-table {
+  min-width: 760px;
+  margin: 0;
+}
+
+.cf-table > :not(caption) > * > * {
+  padding: 0.875rem 0.75rem;
+  border-bottom-color: var(--color-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.cf-table thead th {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-navy);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.cf-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cf-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cf-status-pill--success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+}
+
+.cf-status-pill--danger {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+
+.cf-status-pill--neutral {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-border);
+  color: var(--color-muted);
+}
+
+.cf-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background-color: rgba(20, 50, 74, 0.48);
+}
+
+.cf-modal {
+  width: min(100%, 28rem);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-dropdown);
+  text-align: start;
+}
+
+.cf-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.cf-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cf-schedule-row {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.cf-schedule-row--open {
+  background-color: var(--color-surface);
+}
+
+.cf-schedule-day {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+}
+
+.cf-schedule-day .form-check-input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.cf-schedule-day label {
+  margin: 0;
+  cursor: pointer;
+}
+
+.cf-schedule-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cf-schedule-times .form-select {
+  width: auto;
+  min-width: 7.5rem;
+}
+
+.cf-schedule-closed {
+  color: var(--color-subtle);
+  font-size: 0.875rem;
+}
+
+.cf-schedule-separator {
+  color: var(--color-subtle);
+}
+
+.cf-schedule-error {
+  grid-column: 1 / -1;
+}
+
+.cf-card-note {
+  max-width: 16rem;
+  text-align: start;
+}
+
+@media (max-width: 575.98px) {
+  .cf-schedule-row {
+    grid-template-columns: 1fr;
+  }
+
+  .cf-schedule-times {
+    width: 100%;
+  }
+
+  .cf-schedule-times .form-select {
+    flex: 1 1 7rem;
+  }
+
+  .cf-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .cf-modal-actions .cf-btn {
+    width: 100%;
+  }
+}
