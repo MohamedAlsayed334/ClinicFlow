@@ -19,6 +19,8 @@ export {
   deleteAdminDoctor,
   fetchAdminAppointments,
   fetchAdminDoctors,
+  fetchAllAdminDoctors,
+  findAdminDoctorById,
   replaceAdminDoctorSchedule,
   updateAdminDoctor,
 } from "./adminApi";
