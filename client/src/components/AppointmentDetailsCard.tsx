@@ -5,6 +5,9 @@ import {
   formatAppointmentStatus,
   formatCheckInBadgeLabel,
   formatPaymentBadgeLabel,
+  getCheckInBadgeClass,
+  getPaymentBadgeClass,
+  getStatusBadgeClass,
 } from "../utils/appointmentFormat";
 import { formatCairoSlotSummary } from "../utils/dateTime";
 import { Alert } from "./Alert";
@@ -12,34 +15,12 @@ import { Button } from "./Button";
 import { Card } from "./Card";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { CalendarIcon, MapPinIcon } from "./Icons";
+import { OnlinePaymentAction } from "./OnlinePaymentAction";
 
 interface AppointmentDetailsCardProps {
   appointment: AppointmentDto;
   showKeepCodeReminder?: boolean;
   onCancelAppointment: (code: string, phone: string) => Promise<void>;
-}
-
-function getStatusBadgeClass(status: AppointmentDto["status"]): string {
-  return status === "confirmed" ? "cf-badge-success" : "cf-badge-danger";
-}
-
-function getPaymentBadgeClass(
-  paymentStatus: AppointmentDto["paymentStatus"],
-): string {
-  if (paymentStatus === "paid") {
-    return "cf-badge-success";
-  }
-  if (paymentStatus === "failed") {
-    return "cf-badge-danger";
-  }
-  if (paymentStatus === "pending" || paymentStatus === "refund_pending") {
-    return "cf-badge-warning";
-  }
-  return "cf-badge-neutral";
-}
-
-function getCheckInBadgeClass(checkedInAt: string | null): string {
-  return checkedInAt ? "cf-badge-success" : "cf-badge-neutral";
 }
 
 export function AppointmentDetailsCard({
@@ -188,6 +169,7 @@ export function AppointmentDetailsCard({
         </div>
 
         <div className="border-top pt-3">
+          <OnlinePaymentAction appointment={appointment} className="mb-3" />
           {appointment.status === "cancelled" ? (
             <Alert variant="danger" title={ar.booking.cancelledBannerTitle}>
               {appointment.cancelledBy

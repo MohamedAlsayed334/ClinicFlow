@@ -275,6 +275,17 @@ export const ar = {
     browseMoreDoctors: "استعراض أطباء آخرين",
     goToLookup: "الاستعلام عن حجز آخر",
     goToMyAppointments: "الانتقال إلى مواعيدي",
+    checkoutAction: "إتمام الدفع الإلكتروني",
+    checkoutRetryAction: "إعادة محاولة الدفع",
+    checkoutStarting: "جاري تجهيز الدفع...",
+    checkoutWindowHint: "أكمل الدفع خلال 15 دقيقة حتى لا يُلغى الحجز تلقائياً.",
+    checkoutErrorTitle: "تعذر بدء الدفع الإلكتروني",
+    checkoutSuccessTitle: "تم استلام الدفع",
+    checkoutSuccessBody:
+      "سيتم تأكيد حالة الدفع تلقائياً بعد إشعار بوابة الدفع. حدّث الصفحة بعد لحظات إن ظلت الحالة معلقة.",
+    checkoutCancelTitle: "لم يكتمل الدفع",
+    checkoutCancelBody:
+      "لم يتم خصم أي مبلغ. يمكنك إعادة محاولة الدفع قبل انتهاء المهلة.",
   },
   lookup: {
     pageTitle: "الاستعلام عن الحجز",
@@ -295,6 +306,44 @@ export const ar = {
     notFoundBody:
       "تأكد من صحة رقم الحجز ورقم الهاتف المحمول المسجّل ثم أعد المحاولة.",
     errorTitle: "تعذر الاستعلام عن الحجز",
+  },
+  myAppointments: {
+    pageTitle: "مواعيدي",
+    pageSubtitle:
+      "تابع مواعيدك القادمة والسابقة، وحالة الدفع وتسجيل الحضور لكل زيارة.",
+    upcomingTitle: "المواعيد القادمة",
+    pastTitle: "المواعيد السابقة",
+    emptyTitle: "لا توجد لديك مواعيد بعد",
+    emptyBody:
+      "احجز موعدك الأول مع أحد الأطباء وستظهر تفاصيله هنا لمتابعته وإدارته.",
+    emptyAction: "ابحث عن طبيب",
+    loadingLabel: "جاري تحميل مواعيدك...",
+    errorTitle: "تعذر تحميل مواعيدك",
+    cancelWindowClosed: "لا يمكن إلغاء الحجز قبل موعد الكشف بأقل من 3 ساعات.",
+    viewRecordsLink: "عرض سجلي الطبي",
+  },
+  myRecords: {
+    pageTitle: "سجلي الطبي",
+    pageSubtitle:
+      "زياراتك السابقة وتشخيصاتها والروشتات الموصوفة لك، مرتبة من الأحدث للأقدم.",
+    loadingLabel: "جاري تحميل سجلك الطبي...",
+    errorTitle: "تعذر تحميل سجلك الطبي",
+    emptyTitle: "لا توجد زيارات سابقة",
+    emptyBody:
+      "سيظهر هنا سجل زياراتك وتشخيصاتك والروشتات بعد أول زيارة مكتملة في العيادة.",
+    backToAppointments: "العودة إلى مواعيدي",
+    visitDateLabel: "تاريخ الزيارة",
+    symptomsLabel: "الأعراض",
+    diagnosisLabel: "التشخيص",
+    notesLabel: "ملاحظات الطبيب",
+    prescriptionsTitle: "الروشتة",
+    noPrescriptions: "لا توجد أدوية موصوفة في هذه الزيارة.",
+    medicationLabel: "الدواء",
+    doseLabel: "الجرعة",
+    frequencyLabel: "التكرار",
+    durationLabel: "المدة",
+    durationSuffix: "يوم",
+    prescriptionNotesLabel: "ملاحظات",
   },
   routes: {
     bookingTitle: "تأكيد الحجز",

@@ -1,11 +1,17 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import {
   cancelGuestAppointment,
   lookupAppointment,
 } from "../api/appointmentsApi";
 import { ApiError } from "../api/client";
 import type { AppointmentDto } from "../api/types";
+import { Alert } from "../components/Alert";
 import { AppointmentDetailsCard } from "../components/AppointmentDetailsCard";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
@@ -29,6 +35,8 @@ function BookingConfirmationContent({
   normalizedCode: string;
 }) {
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const checkoutStatus = searchParams.get("checkout");
   const { user } = useAuth();
   const stateAppointment = (location.state as BookingLocationState | null)
     ?.appointment;
@@ -106,6 +114,26 @@ function BookingConfirmationContent({
                   </p>
                 )}
               </div>
+
+              {checkoutStatus === "success" && (
+                <Alert
+                  variant="success"
+                  title={ar.booking.checkoutSuccessTitle}
+                  className="mb-4"
+                >
+                  {ar.booking.checkoutSuccessBody}
+                </Alert>
+              )}
+
+              {checkoutStatus === "cancel" && (
+                <Alert
+                  variant="warning"
+                  title={ar.booking.checkoutCancelTitle}
+                  className="mb-4"
+                >
+                  {ar.booking.checkoutCancelBody}
+                </Alert>
+              )}
 
               {appointment ? (
                 <>
