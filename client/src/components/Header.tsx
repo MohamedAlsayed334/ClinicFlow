@@ -1,35 +1,10 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { getRoleRedirectPath } from "../api/authApi";
-import type { UserRole } from "../api/types";
 import { useAuth } from "../context/useAuth";
 import { ar } from "../content/ar";
 import { CloseIcon, MedicalLogoSvg, MenuIcon } from "./Icons";
-
-const PRIMARY_NAV_ITEMS = [
-  { to: "/", label: ar.nav.home, end: true },
-  { to: "/doctors", label: ar.nav.doctors },
-  { to: "/lookup", label: ar.nav.lookup },
-];
-
-const ROLE_NAV_LINKS: Record<UserRole, { to: string; label: string }> = {
-  patient: {
-    to: getRoleRedirectPath("patient"),
-    label: ar.auth.myAppointmentsNav,
-  },
-  doctor: {
-    to: getRoleRedirectPath("doctor"),
-    label: ar.auth.doctorDashboardNav,
-  },
-  employee: {
-    to: getRoleRedirectPath("employee"),
-    label: ar.auth.employeeDeskNav,
-  },
-  admin: {
-    to: getRoleRedirectPath("admin"),
-    label: ar.auth.adminDashboardNav,
-  },
-};
+import { getNavItemsForRole } from "./navItems";
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -47,11 +22,13 @@ export function Header() {
     navigate("/");
   };
 
-  const roleLink = user ? ROLE_NAV_LINKS[user.role] : null;
+  const navItems = getNavItemsForRole(user?.role ?? null);
+  const brandTarget =
+    user && user.role !== "patient" ? getRoleRedirectPath(user.role) : "/";
 
   const renderNavLinks = (onSelect?: () => void) => (
     <>
-      {PRIMARY_NAV_ITEMS.map((item) => (
+      {navItems.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
@@ -62,11 +39,6 @@ export function Header() {
           {item.label}
         </NavLink>
       ))}
-      {roleLink && (
-        <NavLink to={roleLink.to} className={navClass} onClick={onSelect}>
-          {roleLink.label}
-        </NavLink>
-      )}
     </>
   );
 
@@ -99,7 +71,7 @@ export function Header() {
     <header className="cf-header">
       <div className="container py-2">
         <div className="d-flex align-items-center justify-content-between gap-2">
-          <Link to="/" className="cf-brand-link" onClick={closeMenu}>
+          <Link to={brandTarget} className="cf-brand-link" onClick={closeMenu}>
             <MedicalLogoSvg size={36} />
             <span>{ar.appName}</span>
           </Link>

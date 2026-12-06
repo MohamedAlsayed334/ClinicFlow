@@ -128,4 +128,27 @@ describe("App", () => {
       await screen.findByRole("heading", { name: heading }),
     ).toBeInTheDocument();
   });
+
+  it("scrolls to top on route navigation", async () => {
+    const scrollSpy = vi.spyOn(window, "scrollTo");
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ user: null }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      }),
+    ) as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={["/doctors?specialtyId=spec-1"]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(scrollSpy).toHaveBeenCalledWith({
+      top: 0,
+      left: 0,
+      behavior: "auto",
+    });
+    scrollSpy.mockRestore();
+  });
 });

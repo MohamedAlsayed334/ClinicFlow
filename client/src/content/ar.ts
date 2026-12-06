@@ -210,9 +210,12 @@ export const ar = {
     invalidPhone: "رقم الهاتف غير صحيح (يجب أن يبدأ بـ 01 ومكون من 11 رقماً)",
     logoutButton: "تسجيل الخروج",
     myAppointmentsNav: "مواعيدي",
+    myRecordsNav: "سجلي الطبي",
     doctorDashboardNav: "جدول الطبيب",
     employeeDeskNav: "مكتب الاستقبال",
     adminDashboardNav: "لوحة الإدارة",
+    adminDoctorsNav: "إدارة الأطباء",
+    adminAppointmentsNav: "جميع المواعيد",
   },
   booking: {
     confirmedBadge: "تم تأكيد الحجز بنجاح",

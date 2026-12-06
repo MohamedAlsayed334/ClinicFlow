@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ar } from "./content/ar";
 import { RequireRole } from "./components/RequireRole";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { AuthProvider } from "./context/AuthContext";
 import BookingConfirmationPage from "./pages/BookingConfirmationPage";
 import DoctorDetailPage from "./pages/DoctorDetailPage";
@@ -17,6 +18,7 @@ import RegisterPage from "./pages/RegisterPage";
 export function AppRoutes() {
   return (
     <AuthProvider>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/doctors" element={<DoctorsPage />} />

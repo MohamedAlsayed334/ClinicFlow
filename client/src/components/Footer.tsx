@@ -1,8 +1,13 @@
 import { Link } from "react-router-dom";
 import { ar } from "../content/ar";
+import { useAuth } from "../context/useAuth";
 import { MedicalLogoSvg } from "./Icons";
+import { getNavItemsForRole } from "./navItems";
 
 export function Footer() {
+  const { user } = useAuth();
+  const quickLinks = getNavItemsForRole(user?.role ?? null);
+
   return (
     <footer className="cf-footer mt-5">
       <div className="container py-4 py-md-5">
@@ -23,34 +28,28 @@ export function Footer() {
               {ar.footer.quickLinks}
             </h2>
             <ul className="list-unstyled d-flex flex-column gap-1 mb-0">
-              <li>
-                <Link to="/" className="cf-footer-link">
-                  {ar.nav.home}
-                </Link>
-              </li>
-              <li>
-                <Link to="/doctors" className="cf-footer-link">
-                  {ar.nav.doctors}
-                </Link>
-              </li>
-              <li>
-                <Link to="/lookup" className="cf-footer-link">
-                  {ar.nav.lookup}
-                </Link>
-              </li>
+              {quickLinks.map((item) => (
+                <li key={item.to}>
+                  <Link to={item.to} className="cf-footer-link">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          <div className="col-12 col-sm-6 col-md-3">
-            <div className="d-flex flex-column gap-1">
-              <Link to="/login" className="cf-footer-link">
-                {ar.nav.login}
-              </Link>
-              <Link to="/register" className="cf-footer-link">
-                {ar.nav.register}
-              </Link>
+          {!user && (
+            <div className="col-12 col-sm-6 col-md-3">
+              <div className="d-flex flex-column gap-1">
+                <Link to="/login" className="cf-footer-link">
+                  {ar.nav.login}
+                </Link>
+                <Link to="/register" className="cf-footer-link">
+                  {ar.nav.register}
+                </Link>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         <hr className="border-secondary opacity-25 my-3" />
