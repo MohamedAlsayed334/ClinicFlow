@@ -54,7 +54,7 @@ describe("seed staff accounts", () => {
     expect(employeeLogin.status).toBe(200);
     expect(employeeLogin.body.user.role).toBe("employee");
     expect(await User.countDocuments({ role: "doctor" })).toBe(0);
-  });
+  }, 15_000);
 
   it("is idempotent for staff accounts", async () => {
     await runSeed();

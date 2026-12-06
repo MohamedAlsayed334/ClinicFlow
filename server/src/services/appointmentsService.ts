@@ -340,6 +340,27 @@ export async function cancelMyAppointment(
   );
 }
 
+export async function cancelAppointmentAsAdmin(
+  appointmentId: string,
+): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
+  if (!isValidObjectId(appointmentId)) {
+    throw createNotFoundError(ar.appointmentNotFound);
+  }
+  const appointment = await Appointment.findById(appointmentId).populate<{
+    doctor: DoctorSummary;
+  }>("doctor", "nameAr clinicName clinicAddress");
+  if (!appointment) {
+    throw createNotFoundError(ar.appointmentNotFound);
+  }
+  return cancelAppointment(
+    appointment as unknown as AppointmentWithDoctor,
+    "admin",
+    now,
+  );
+}
+
 export async function listMyAppointments(
   userId: string,
 ): Promise<{ upcoming: AppointmentDto[]; past: AppointmentDto[] }> {
