@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ar } from "./content/ar";
+import { RequireRole } from "./components/RequireRole";
 import { AuthProvider } from "./context/AuthContext";
 import BookingConfirmationPage from "./pages/BookingConfirmationPage";
 import DoctorDetailPage from "./pages/DoctorDetailPage";
@@ -7,6 +8,8 @@ import DoctorsPage from "./pages/DoctorsPage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import LookupPage from "./pages/LookupPage";
+import MyAppointmentsPage from "./pages/MyAppointmentsPage";
+import MyRecordsPage from "./pages/MyRecordsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -24,11 +27,19 @@ export function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
         <Route
           path="/my-appointments"
-          element={<PlaceholderPage title={ar.routes.myAppointmentsTitle} />}
+          element={
+            <RequireRole allowed={["patient"]}>
+              <MyAppointmentsPage />
+            </RequireRole>
+          }
         />
         <Route
           path="/my-records"
-          element={<PlaceholderPage title={ar.routes.myRecordsTitle} />}
+          element={
+            <RequireRole allowed={["patient"]}>
+              <MyRecordsPage />
+            </RequireRole>
+          }
         />
         <Route
           path="/doctor/appointments"

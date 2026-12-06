@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { AppointmentDto } from "../api/types";
+import { redirectToExternal } from "../utils/navigation";
 import BookingConfirmationPage from "./BookingConfirmationPage";
+
+vi.mock("../utils/navigation", () => ({
+  redirectToExternal: vi.fn(),
+}));
 
 const SAMPLE_APPOINTMENT: AppointmentDto = {
   id: "appt-1",
@@ -39,6 +44,7 @@ describe("BookingConfirmationPage", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.mocked(redirectToExternal).mockReset();
     sessionStorage.clear();
   });
 
@@ -147,5 +153,97 @@ describe("BookingConfirmationPage", () => {
     expect(screen.getByText("أدخل رقم الهاتف لعرض الحجز")).toBeInTheDocument();
     expect(screen.queryByText(SAMPLE_APPOINTMENT.patientName)).toBeNull();
     expect(screen.queryByText(SAMPLE_APPOINTMENT.patientPhone)).toBeNull();
+  });
+
+  it("shows an explicit success state when returning from hosted checkout", () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/booking/K7M9P2X4",
+            search: "?checkout=success",
+            state: {
+              appointment: {
+                ...SAMPLE_APPOINTMENT,
+                paymentMethod: "online",
+                paymentStatus: "paid",
+              },
+            },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/booking/:code" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("تم استلام الدفع")).toBeInTheDocument();
+    expect(
+      screen.getByText(/سيتم تأكيد حالة الدفع تلقائياً/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "إتمام الدفع الإلكتروني" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows an explicit cancel state and restarts checkout for a pending online payment", async () => {
+    const checkoutBodies: string[] = [];
+    globalThis.fetch = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/payments/checkout")) {
+        if (typeof init?.body === "string") {
+          checkoutBodies.push(init.body);
+        }
+        return Promise.resolve(
+          jsonResponse({
+            url: "https://checkout.stripe.test/session",
+            sessionId: "cs_test_1",
+            paymentId: "payment-1",
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({ appointment: SAMPLE_APPOINTMENT }));
+    }) as typeof fetch;
+
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/booking/K7M9P2X4",
+            search: "?checkout=cancel",
+            state: {
+              appointment: {
+                ...SAMPLE_APPOINTMENT,
+                paymentMethod: "online",
+                paymentStatus: "pending",
+              },
+            },
+          },
+        ]}
+      >
+        <Routes>
+          <Route path="/booking/:code" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("لم يكتمل الدفع")).toBeInTheDocument();
+    expect(screen.getByText(/لم يتم خصم أي مبلغ/)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "إتمام الدفع الإلكتروني" }),
+    );
+
+    await waitFor(() => {
+      expect(redirectToExternal).toHaveBeenCalledWith(
+        "https://checkout.stripe.test/session",
+      );
+    });
+    expect(checkoutBodies).toHaveLength(1);
+    expect(JSON.parse(checkoutBodies[0])).toEqual({
+      appointmentId: "appt-1",
+      code: "K7M9P2X4",
+    });
   });
 });

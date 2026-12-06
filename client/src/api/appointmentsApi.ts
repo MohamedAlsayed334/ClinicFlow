@@ -5,6 +5,7 @@ import type {
   CreateAppointmentPayload,
   CreateAppointmentResponse,
   GuestAppointmentCredentials,
+  MyAppointmentsResponse,
 } from "./types";
 
 export async function createAppointment(
@@ -36,5 +37,19 @@ export async function cancelGuestAppointment(
     method: "POST",
     body: JSON.stringify(credentials),
   });
+  return response.appointment;
+}
+
+export async function listMyAppointments(): Promise<MyAppointmentsResponse> {
+  return apiFetch<MyAppointmentsResponse>("/me/appointments");
+}
+
+export async function cancelMyAppointment(
+  code: string,
+): Promise<AppointmentDto> {
+  const response = await apiFetch<AppointmentResponse>(
+    `/me/appointments/${encodeURIComponent(code)}/cancel`,
+    { method: "POST" },
+  );
   return response.appointment;
 }

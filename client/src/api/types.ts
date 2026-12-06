@@ -152,3 +152,57 @@ export interface GuestAppointmentCredentials {
 export interface AppointmentResponse {
   appointment: AppointmentDto;
 }
+
+export interface MyAppointmentsResponse {
+  upcoming: AppointmentDto[];
+  past: AppointmentDto[];
+}
+
+export interface CheckoutSessionResponse {
+  url: string;
+  sessionId: string;
+  paymentId: string;
+}
+
+export interface VisitRecord {
+  id: string;
+  appointmentId: string;
+  symptomsAr: string;
+  diagnosisAr: string;
+  notesAr: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PrescriptionRecord {
+  id: string;
+  visitId: string;
+  medicationAr: string;
+  doseAr: string;
+  frequencyAr: string;
+  durationDays: number;
+  notesAr: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PatientRecord {
+  appointment: {
+    id: string;
+    code: string;
+    startsAt: string;
+    endsAt: string;
+    doctor: {
+      id: string;
+      nameAr: string;
+      titleAr: string;
+      clinicName: string;
+    };
+  };
+  visit: VisitRecord;
+  prescriptions: PrescriptionRecord[];
+}
+
+export interface MyRecordsResponse {
+  records: PatientRecord[];
+}
