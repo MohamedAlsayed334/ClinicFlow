@@ -80,7 +80,7 @@ export default function HomePage() {
                 ) : (
                   <form onSubmit={handleSearchSubmit}>
                     <div className="row g-3 align-items-end">
-                      <div className="col-12 col-md-5">
+                      <div className="col-12 col-md-4">
                         <label
                           htmlFor="home-specialty"
                           className="form-label fw-semibold mb-1"
@@ -124,8 +124,12 @@ export default function HomePage() {
                         </select>
                       </div>
 
-                      <div className="col-12 col-md-3 d-grid">
-                        <Button type="submit" variant="primary">
+                      <div className="col-12 col-md-4 d-grid">
+                        <Button
+                          type="submit"
+                          variant="primary"
+                          className="text-nowrap"
+                        >
                           <SearchIcon size={18} />
                           <span>{ar.home.searchButton}</span>
                         </Button>

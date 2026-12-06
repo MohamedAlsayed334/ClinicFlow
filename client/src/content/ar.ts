@@ -11,11 +11,16 @@ export const ar = {
     closeMenu: "إغلاق القائمة",
     primaryNavLabel: "التنقل الرئيسي",
     mobileNavLabel: "قائمة الجوال",
+    switchToDark: "التبديل إلى الوضع الداكن",
+    switchToLight: "التبديل إلى الوضع الفاتح",
   },
   footer: {
     about:
       "منصة طبية عربية لحجز مواعيد العيادات بسهولة في القاهرة، مع عرض المواعيد المتاحة لحظياً.",
     quickLinks: "روابط سريعة",
+    accountSectionTitle: "الحساب والوصول السريع",
+    signedInAs: "مسجّل الدخول باسم",
+    bookNewAppointment: "احجز موعداً جديداً",
     timezoneNote: "جميع المواعيد معروضة بتوقيت القاهرة",
     copyright: "طبّي — جميع الحقوق محفوظة",
   },
@@ -216,6 +221,12 @@ export const ar = {
     adminDashboardNav: "لوحة الإدارة",
     adminDoctorsNav: "إدارة الأطباء",
     adminAppointmentsNav: "جميع المواعيد",
+    roleLabels: {
+      patient: "مريض",
+      doctor: "طبيب",
+      employee: "موظف استقبال",
+      admin: "مدير النظام",
+    },
   },
   booking: {
     confirmedBadge: "تم تأكيد الحجز بنجاح",

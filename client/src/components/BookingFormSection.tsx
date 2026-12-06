@@ -278,7 +278,7 @@ export function BookingFormSection({
           </Alert>
         )}
 
-        <div className="border rounded-3 p-3 mb-4 bg-light">
+        <div className="cf-muted-box p-3 mb-4">
           <div className="d-flex justify-content-between gap-2 py-1">
             <span className="text-secondary">
               {ar.doctorDetail.summaryDoctorLabel}

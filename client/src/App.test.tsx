@@ -147,7 +147,7 @@ describe("App", () => {
     expect(scrollSpy).toHaveBeenCalledWith({
       top: 0,
       left: 0,
-      behavior: "auto",
+      behavior: "instant",
     });
     scrollSpy.mockRestore();
   });

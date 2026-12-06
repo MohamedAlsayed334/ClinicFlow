@@ -118,7 +118,7 @@ export function AppointmentDetailsCard({
 
         <div className="row g-3 mb-4">
           <div className="col-12 col-md-6">
-            <div className="p-3 rounded-3 bg-light h-100">
+            <div className="p-3 cf-muted-box h-100">
               <div className="small text-secondary mb-1">
                 {ar.booking.doctorLabel}
               </div>
@@ -127,7 +127,7 @@ export function AppointmentDetailsCard({
           </div>
 
           <div className="col-12 col-md-6">
-            <div className="p-3 rounded-3 bg-light h-100">
+            <div className="p-3 cf-muted-box h-100">
               <div className="small text-secondary mb-1">
                 {ar.booking.clinicLabel}
               </div>
@@ -141,7 +141,7 @@ export function AppointmentDetailsCard({
           </div>
 
           <div className="col-12 col-md-6">
-            <div className="p-3 rounded-3 bg-light h-100">
+            <div className="p-3 cf-muted-box h-100">
               <div className="small text-secondary mb-1">
                 {ar.booking.dateTimeLabel}
               </div>
@@ -153,14 +153,14 @@ export function AppointmentDetailsCard({
           </div>
 
           <div className="col-12 col-md-6">
-            <div className="p-3 rounded-3 bg-light h-100">
+            <div className="p-3 cf-muted-box h-100">
               <div className="small text-secondary mb-1">
                 {ar.booking.patientNameLabel}
               </div>
               <div className="fw-bold">{appointment.patientName}</div>
               <div className="small text-secondary mt-1">
                 {`${ar.booking.patientPhoneLabel}: `}
-                <span className="cf-ltr-inline fw-semibold text-dark">
+                <span className="cf-ltr-inline fw-semibold">
                   {appointment.patientPhone}
                 </span>
               </div>

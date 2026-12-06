@@ -147,15 +147,16 @@ function BookingConfirmationContent({
                     <Link to="/doctors" className="btn cf-btn-primary">
                       {ar.booking.browseMoreDoctors}
                     </Link>
-                    <Link to="/lookup" className="btn cf-btn-outline">
-                      {ar.booking.goToLookup}
-                    </Link>
-                    {user?.role === "patient" && (
+                    {user?.role === "patient" ? (
                       <Link
                         to="/my-appointments"
                         className="btn cf-btn-outline"
                       >
                         {ar.booking.goToMyAppointments}
+                      </Link>
+                    ) : (
+                      <Link to="/lookup" className="btn cf-btn-outline">
+                        {ar.booking.goToLookup}
                       </Link>
                     )}
                   </div>

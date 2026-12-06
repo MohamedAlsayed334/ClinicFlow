@@ -8,6 +8,7 @@ import { DoctorCard } from "./DoctorCard";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { AuthContext, type AuthContextValue } from "../context/useAuth";
+import { ThemeProvider } from "../context/ThemeContext";
 import type { AuthUser } from "../api/types";
 import { Pagination } from "./Pagination";
 import type { DoctorListItem } from "../api/types";
@@ -193,6 +194,25 @@ describe("Header", () => {
     expect(
       screen.queryByRole("link", { name: "إدارة الأطباء" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("toggles light and dark theme attribute on documentElement", () => {
+    localStorage.removeItem("clinicflow-theme");
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(document.documentElement).toHaveAttribute("data-bs-theme", "light");
+    const toggleButtons = screen.getAllByRole("button", {
+      name: /التبديل إلى الوضع الداكن/,
+    });
+    fireEvent.click(toggleButtons[0]);
+    expect(document.documentElement).toHaveAttribute("data-bs-theme", "dark");
+    expect(localStorage.getItem("clinicflow-theme")).toBe("dark");
   });
 });
 
