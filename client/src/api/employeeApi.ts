@@ -1,0 +1,37 @@
+import { apiFetch } from "./client";
+import type {
+  EmployeeQueueResponse,
+  QueueAppointmentDto,
+  RecordCashPaymentResponse,
+} from "./types";
+
+export function listEmployeeAppointments(): Promise<EmployeeQueueResponse> {
+  return apiFetch<EmployeeQueueResponse>("/employee/appointments");
+}
+
+export async function checkInEmployeeAppointment(
+  code: string,
+  phone: string,
+): Promise<QueueAppointmentDto> {
+  const data = await apiFetch<{ appointment: QueueAppointmentDto }>(
+    `/employee/appointments/${encodeURIComponent(code)}/check-in`,
+    {
+      method: "POST",
+      body: JSON.stringify({ code, phone }),
+    },
+  );
+  return data.appointment;
+}
+
+export function recordEmployeeCashPayment(
+  code: string,
+  phone: string,
+): Promise<RecordCashPaymentResponse> {
+  return apiFetch<RecordCashPaymentResponse>(
+    `/employee/appointments/${encodeURIComponent(code)}/payment`,
+    {
+      method: "POST",
+      body: JSON.stringify({ code, phone }),
+    },
+  );
+}
