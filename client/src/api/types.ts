@@ -271,3 +271,24 @@ export interface AddPrescriptionPayload {
   durationDays: number;
   notesAr?: string;
 }
+
+export interface EmployeeQueueResponse {
+  today: QueueAppointmentDto[];
+  upcoming: QueueAppointmentDto[];
+}
+
+export interface CashPaymentDto {
+  id: string;
+  appointmentId: string;
+  method: "cash";
+  status: "paid";
+  amount: number;
+  currency: string;
+  paidAt: string | null;
+  recordedBy: string | null;
+}
+
+export interface RecordCashPaymentResponse {
+  appointment: QueueAppointmentDto;
+  payment: CashPaymentDto;
+}

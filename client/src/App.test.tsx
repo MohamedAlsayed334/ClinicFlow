@@ -290,4 +290,87 @@ describe("App", () => {
       ).toBeInTheDocument();
     },
   );
+
+  it.each(["employee", "admin"] as const)(
+    "allows %s role to access /employee/appointments",
+    async (role) => {
+      globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/auth/me")) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                user: {
+                  id: "staff-1",
+                  name: "موظف",
+                  email: "staff@example.com",
+                  role,
+                },
+              }),
+              {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+              },
+            ),
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ today: [], upcoming: [] }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }) as typeof fetch;
+
+      render(
+        <MemoryRouter initialEntries={["/employee/appointments"]}>
+          <AppRoutes />
+        </MemoryRouter>,
+      );
+
+      expect(
+        await screen.findByRole("heading", { name: "مكتب الاستقبال" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("redirects patient away from /employee/appointments", async () => {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              user: {
+                id: "patient-1",
+                name: "منى",
+                email: "mona@example.com",
+                role: "patient",
+              },
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ upcoming: [], past: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }) as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={["/employee/appointments"]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "مواعيدي" }),
+    ).toBeInTheDocument();
+  });
 });

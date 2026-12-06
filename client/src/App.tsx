@@ -9,6 +9,7 @@ import DoctorAppointmentsPage from "./pages/DoctorAppointmentsPage";
 import DoctorDetailPage from "./pages/DoctorDetailPage";
 import DoctorPatientFilePage from "./pages/DoctorPatientFilePage";
 import DoctorsPage from "./pages/DoctorsPage";
+import EmployeeAppointmentsPage from "./pages/EmployeeAppointmentsPage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import LookupPage from "./pages/LookupPage";
@@ -66,7 +67,9 @@ export function AppRoutes() {
           <Route
             path="/employee/appointments"
             element={
-              <PlaceholderPage title={ar.routes.employeeAppointmentsTitle} />
+              <RequireRole allowed={["employee", "admin"]}>
+                <EmployeeAppointmentsPage />
+              </RequireRole>
             }
           />
           <Route
