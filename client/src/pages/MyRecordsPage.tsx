@@ -55,7 +55,7 @@ function RecordCard({ record }: { record: PatientRecord }) {
         ) : (
           <ul className="list-unstyled d-flex flex-column gap-2 mb-0">
             {prescriptions.map((prescription) => (
-              <li key={prescription.id} className="rounded-3 bg-light p-3">
+              <li key={prescription.id} className="cf-muted-box p-3">
                 <div className="fw-bold mb-1">{prescription.medicationAr}</div>
                 <div className="small text-secondary d-flex flex-wrap gap-3">
                   <span>

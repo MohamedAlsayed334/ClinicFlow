@@ -6,6 +6,10 @@ import { FormField } from "./FormField";
 import { DoctorImage, DEFAULT_DOCTOR_IMAGE } from "./DoctorImage";
 import { DoctorCard } from "./DoctorCard";
 import { Header } from "./Header";
+import { Footer } from "./Footer";
+import { AuthContext, type AuthContextValue } from "../context/useAuth";
+import { ThemeProvider } from "../context/ThemeContext";
+import type { AuthUser } from "../api/types";
 import { Pagination } from "./Pagination";
 import type { DoctorListItem } from "../api/types";
 
@@ -117,6 +121,98 @@ describe("Header", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  function makeAuthValue(user: AuthUser): AuthContextValue {
+    return {
+      user,
+      loading: false,
+      login: async () => user,
+      register: async () => user,
+      logout: async () => undefined,
+      setUser: vi.fn(),
+    };
+  }
+
+  it("shows patient links including records and hides guest lookup for patients", () => {
+    const authValue = makeAuthValue({
+      id: "u1",
+      name: "سارة",
+      email: "s@example.com",
+      role: "patient",
+    });
+
+    render(
+      <AuthContext.Provider value={authValue}>
+        <MemoryRouter>
+          <Header />
+          <Footer />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(
+      screen.getAllByRole("link", { name: "مواعيدي" }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("link", { name: "سجلي الطبي" }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("link", { name: "استعلام عن حجز" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "تسجيل الدخول" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("isolates doctor navigation from public and admin links", () => {
+    const authValue = makeAuthValue({
+      id: "u2",
+      name: "د. أحمد",
+      email: "d@example.com",
+      role: "doctor",
+    });
+
+    render(
+      <AuthContext.Provider value={authValue}>
+        <MemoryRouter>
+          <Header />
+          <Footer />
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    );
+
+    expect(
+      screen.getAllByRole("link", { name: "جدول الطبيب" }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("link", { name: "الأطباء" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "استعلام عن حجز" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "إدارة الأطباء" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("toggles light and dark theme attribute on documentElement", () => {
+    localStorage.removeItem("clinicflow-theme");
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(document.documentElement).toHaveAttribute("data-bs-theme", "light");
+    const toggleButtons = screen.getAllByRole("button", {
+      name: /التبديل إلى الوضع الداكن/,
+    });
+    fireEvent.click(toggleButtons[0]);
+    expect(document.documentElement).toHaveAttribute("data-bs-theme", "dark");
+    expect(localStorage.getItem("clinicflow-theme")).toBe("dark");
   });
 });
 

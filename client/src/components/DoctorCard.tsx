@@ -64,7 +64,7 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
         </div>
       </div>
 
-      <div className="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-between gap-2 pt-2 border-top">
+      <div className="d-flex flex-column gap-2 pt-3 border-top">
         <div
           className={`cf-slot-pill ${
             doctor.nextAvailableSlot ? "" : "cf-slot-pill-muted"
@@ -76,7 +76,7 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
 
         <Link
           to={`/doctors/${doctor.id}`}
-          className="btn cf-btn-primary text-nowrap"
+          className="btn cf-btn-primary w-100 text-nowrap"
         >
           {ar.doctors.bookAction}
         </Link>

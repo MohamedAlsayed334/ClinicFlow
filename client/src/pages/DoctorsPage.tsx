@@ -146,22 +146,29 @@ export default function DoctorsPage() {
             >
               <FilterIcon size={18} />
               <span>{ar.doctors.toggleFilters}</span>
+              {activeFilters.length > 0 && (
+                <span className="badge rounded-pill bg-primary text-white">
+                  {activeFilters.length}
+                </span>
+              )}
             </Button>
           </div>
 
           <div className="row g-4 align-items-start">
             <aside
-              className={`col-12 col-lg-3 ${
+              className={`col-12 col-lg-3 cf-sticky-sidebar ${
                 filtersOpen ? "d-block" : "d-none d-lg-block"
               }`}
             >
               <Card>
-                <div className="d-flex align-items-center justify-content-between mb-3">
-                  <h2 className="h5 fw-bold mb-0">{ar.doctors.filtersTitle}</h2>
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                  <h2 className="h5 fw-bold mb-0 text-nowrap">
+                    {ar.doctors.filtersTitle}
+                  </h2>
                   {activeFilters.length > 0 && (
                     <button
                       type="button"
-                      className="btn btn-link btn-sm text-decoration-none p-0 cf-touch-target"
+                      className="btn btn-link btn-sm text-decoration-none px-1 cf-touch-target text-nowrap"
                       onClick={clearAllFilters}
                     >
                       {ar.common.resetFilters}

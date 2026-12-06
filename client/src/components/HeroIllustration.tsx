@@ -37,7 +37,7 @@ export function HeroIllustration() {
         width="256"
         height="218"
         rx="24"
-        fill="var(--color-white)"
+        fill="var(--color-surface-elevated)"
         stroke="var(--color-border)"
         strokeWidth="2"
       />
@@ -91,7 +91,7 @@ export function HeroIllustration() {
         stroke="var(--color-primary-light)"
         strokeWidth="3"
       />
-      <circle cx="136" cy="156" r="11" fill="var(--color-navy)" />
+      <circle cx="136" cy="156" r="11" fill="var(--color-ink)" />
       <path
         d="M115 190c3-13 11-19 21-19s18 6 21 19"
         fill="var(--color-primary)"
@@ -110,7 +110,7 @@ export function HeroIllustration() {
         width="112"
         height="12"
         rx="6"
-        fill="var(--color-navy)"
+        fill="var(--color-ink)"
         opacity="0.88"
       />
       <rect
@@ -178,7 +178,7 @@ export function HeroIllustration() {
         width="42"
         height="6"
         rx="3"
-        fill="var(--color-primary-dark)"
+        fill="var(--color-primary-text)"
         opacity="0.75"
       />
       <rect
@@ -195,7 +195,7 @@ export function HeroIllustration() {
         width="30"
         height="6"
         rx="3"
-        fill="var(--color-primary-dark)"
+        fill="var(--color-primary-text)"
         opacity="0.75"
       />
 
@@ -205,7 +205,9 @@ export function HeroIllustration() {
         width="126"
         height="96"
         rx="18"
-        fill="var(--color-navy)"
+        fill="#0f172a"
+        stroke="var(--color-border)"
+        strokeWidth="1.5"
       />
       <circle cx="300" cy="208" r="15" fill="var(--color-primary)" />
       <path
@@ -234,14 +236,7 @@ export function HeroIllustration() {
         fill="var(--color-mint)"
         opacity="0.85"
       />
-      <rect
-        x="284"
-        y="238"
-        width="90"
-        height="14"
-        rx="7"
-        fill="var(--color-navy-light)"
-      />
+      <rect x="284" y="238" width="90" height="14" rx="7" fill="#1e293b" />
       <rect
         x="298"
         y="243"

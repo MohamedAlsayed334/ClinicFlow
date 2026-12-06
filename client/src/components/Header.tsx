@@ -1,39 +1,22 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { getRoleRedirectPath } from "../api/authApi";
-import type { UserRole } from "../api/types";
 import { useAuth } from "../context/useAuth";
+import { useTheme } from "../context/useTheme";
 import { ar } from "../content/ar";
-import { CloseIcon, MedicalLogoSvg, MenuIcon } from "./Icons";
-
-const PRIMARY_NAV_ITEMS = [
-  { to: "/", label: ar.nav.home, end: true },
-  { to: "/doctors", label: ar.nav.doctors },
-  { to: "/lookup", label: ar.nav.lookup },
-];
-
-const ROLE_NAV_LINKS: Record<UserRole, { to: string; label: string }> = {
-  patient: {
-    to: getRoleRedirectPath("patient"),
-    label: ar.auth.myAppointmentsNav,
-  },
-  doctor: {
-    to: getRoleRedirectPath("doctor"),
-    label: ar.auth.doctorDashboardNav,
-  },
-  employee: {
-    to: getRoleRedirectPath("employee"),
-    label: ar.auth.employeeDeskNav,
-  },
-  admin: {
-    to: getRoleRedirectPath("admin"),
-    label: ar.auth.adminDashboardNav,
-  },
-};
+import {
+  CloseIcon,
+  MedicalLogoSvg,
+  MenuIcon,
+  MoonIcon,
+  SunIcon,
+} from "./Icons";
+import { getNavItemsForRole } from "./navItems";
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -47,11 +30,27 @@ export function Header() {
     navigate("/");
   };
 
-  const roleLink = user ? ROLE_NAV_LINKS[user.role] : null;
+  const navItems = getNavItemsForRole(user?.role ?? null);
+  const brandTarget =
+    user && user.role !== "patient" ? getRoleRedirectPath(user.role) : "/";
+  const themeLabel =
+    theme === "dark" ? ar.nav.switchToLight : ar.nav.switchToDark;
+
+  const renderThemeToggle = () => (
+    <button
+      type="button"
+      className="btn cf-btn-outline cf-touch-target px-2"
+      aria-label={themeLabel}
+      title={themeLabel}
+      onClick={toggleTheme}
+    >
+      {theme === "dark" ? <SunIcon size={18} /> : <MoonIcon size={18} />}
+    </button>
+  );
 
   const renderNavLinks = (onSelect?: () => void) => (
     <>
-      {PRIMARY_NAV_ITEMS.map((item) => (
+      {navItems.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}
@@ -62,20 +61,20 @@ export function Header() {
           {item.label}
         </NavLink>
       ))}
-      {roleLink && (
-        <NavLink to={roleLink.to} className={navClass} onClick={onSelect}>
-          {roleLink.label}
-        </NavLink>
-      )}
     </>
   );
 
   const renderAuthLinks = (onSelect?: () => void) =>
     user ? (
       <>
-        <span className="small fw-semibold text-secondary px-2">
-          {user.name}
-        </span>
+        <div className="cf-user-pill">
+          <span className="text-truncate" style={{ maxWidth: "14ch" }}>
+            {user.name}
+          </span>
+          <span className="cf-user-role-tag">
+            {ar.auth.roleLabels[user.role]}
+          </span>
+        </div>
         <button
           type="button"
           className="btn cf-btn-outline"
@@ -99,7 +98,7 @@ export function Header() {
     <header className="cf-header">
       <div className="container py-2">
         <div className="d-flex align-items-center justify-content-between gap-2">
-          <Link to="/" className="cf-brand-link" onClick={closeMenu}>
+          <Link to={brandTarget} className="cf-brand-link" onClick={closeMenu}>
             <MedicalLogoSvg size={36} />
             <span>{ar.appName}</span>
           </Link>
@@ -112,19 +111,23 @@ export function Header() {
           </nav>
 
           <div className="d-none d-lg-flex align-items-center gap-2">
+            {renderThemeToggle()}
             {renderAuthLinks()}
           </div>
 
-          <button
-            type="button"
-            className="btn cf-btn-outline d-lg-none cf-touch-target px-2"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-primary-nav"
-            aria-label={menuOpen ? ar.nav.closeMenu : ar.nav.openMenu}
-            onClick={() => setMenuOpen((prev) => !prev)}
-          >
-            {menuOpen ? <CloseIcon size={20} /> : <MenuIcon size={22} />}
-          </button>
+          <div className="d-flex d-lg-none align-items-center gap-2">
+            {renderThemeToggle()}
+            <button
+              type="button"
+              className="btn cf-btn-outline cf-touch-target px-2"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-primary-nav"
+              aria-label={menuOpen ? ar.nav.closeMenu : ar.nav.openMenu}
+              onClick={() => setMenuOpen((prev) => !prev)}
+            >
+              {menuOpen ? <CloseIcon size={20} /> : <MenuIcon size={22} />}
+            </button>
+          </div>
         </div>
 
         {menuOpen && (

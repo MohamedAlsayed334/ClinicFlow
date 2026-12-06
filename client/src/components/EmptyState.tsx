@@ -10,7 +10,7 @@ interface EmptyStateProps {
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
     <Card className="text-center py-5">
-      <div className="mb-3 d-inline-flex align-items-center justify-content-center rounded-circle p-3 bg-light text-primary">
+      <div className="mb-3 d-inline-flex align-items-center justify-content-center rounded-circle p-3 cf-icon-circle">
         <svg
           width="36"
           height="36"

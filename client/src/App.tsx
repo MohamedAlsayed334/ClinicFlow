@@ -1,7 +1,9 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ar } from "./content/ar";
 import { RequireRole } from "./components/RequireRole";
+import { ScrollToTop } from "./components/ScrollToTop";
 import { AuthProvider } from "./context/AuthContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import BookingConfirmationPage from "./pages/BookingConfirmationPage";
 import DoctorDetailPage from "./pages/DoctorDetailPage";
 import DoctorsPage from "./pages/DoctorsPage";
@@ -16,70 +18,77 @@ import RegisterPage from "./pages/RegisterPage";
 
 export function AppRoutes() {
   return (
-    <AuthProvider>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/doctors" element={<DoctorsPage />} />
-        <Route path="/doctors/:id" element={<DoctorDetailPage />} />
-        <Route path="/booking/:code" element={<BookingConfirmationPage />} />
-        <Route path="/lookup" element={<LookupPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="/my-appointments"
-          element={
-            <RequireRole allowed={["patient"]}>
-              <MyAppointmentsPage />
-            </RequireRole>
-          }
-        />
-        <Route
-          path="/my-records"
-          element={
-            <RequireRole allowed={["patient"]}>
-              <MyRecordsPage />
-            </RequireRole>
-          }
-        />
-        <Route
-          path="/doctor/appointments"
-          element={
-            <PlaceholderPage title={ar.routes.doctorAppointmentsTitle} />
-          }
-        />
-        <Route
-          path="/doctor/patients/:patientId"
-          element={<PlaceholderPage title={ar.routes.doctorPatientFileTitle} />}
-        />
-        <Route
-          path="/employee/appointments"
-          element={
-            <PlaceholderPage title={ar.routes.employeeAppointmentsTitle} />
-          }
-        />
-        <Route
-          path="/admin"
-          element={<Navigate to="/admin/doctors" replace />}
-        />
-        <Route
-          path="/admin/doctors"
-          element={<PlaceholderPage title={ar.routes.adminDoctorsTitle} />}
-        />
-        <Route
-          path="/admin/doctors/new"
-          element={<PlaceholderPage title={ar.routes.adminDoctorNewTitle} />}
-        />
-        <Route
-          path="/admin/doctors/:id/edit"
-          element={<PlaceholderPage title={ar.routes.adminDoctorEditTitle} />}
-        />
-        <Route
-          path="/admin/appointments"
-          element={<PlaceholderPage title={ar.routes.adminAppointmentsTitle} />}
-        />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/doctors" element={<DoctorsPage />} />
+          <Route path="/doctors/:id" element={<DoctorDetailPage />} />
+          <Route path="/booking/:code" element={<BookingConfirmationPage />} />
+          <Route path="/lookup" element={<LookupPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/my-appointments"
+            element={
+              <RequireRole allowed={["patient"]}>
+                <MyAppointmentsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/my-records"
+            element={
+              <RequireRole allowed={["patient"]}>
+                <MyRecordsPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/doctor/appointments"
+            element={
+              <PlaceholderPage title={ar.routes.doctorAppointmentsTitle} />
+            }
+          />
+          <Route
+            path="/doctor/patients/:patientId"
+            element={
+              <PlaceholderPage title={ar.routes.doctorPatientFileTitle} />
+            }
+          />
+          <Route
+            path="/employee/appointments"
+            element={
+              <PlaceholderPage title={ar.routes.employeeAppointmentsTitle} />
+            }
+          />
+          <Route
+            path="/admin"
+            element={<Navigate to="/admin/doctors" replace />}
+          />
+          <Route
+            path="/admin/doctors"
+            element={<PlaceholderPage title={ar.routes.adminDoctorsTitle} />}
+          />
+          <Route
+            path="/admin/doctors/new"
+            element={<PlaceholderPage title={ar.routes.adminDoctorNewTitle} />}
+          />
+          <Route
+            path="/admin/doctors/:id/edit"
+            element={<PlaceholderPage title={ar.routes.adminDoctorEditTitle} />}
+          />
+          <Route
+            path="/admin/appointments"
+            element={
+              <PlaceholderPage title={ar.routes.adminAppointmentsTitle} />
+            }
+          />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 
