@@ -9,6 +9,7 @@ import {
 } from "../models/Appointment.js";
 import { Doctor } from "../models/Doctor.js";
 import {
+  AppError,
   createConflictError,
   createForbiddenError,
   createNotFoundError,
@@ -249,14 +250,17 @@ export async function createAppointment(
       if (isSlotDuplicateError(dupInfo)) {
         throw createConflictError("SLOT_TAKEN", ar.slotTaken);
       }
-      if (isCodeDuplicateError(dupInfo) && attempt < MAX_CODE_RETRIES - 1) {
-        continue;
+      if (isCodeDuplicateError(dupInfo)) {
+        if (attempt < MAX_CODE_RETRIES - 1) {
+          continue;
+        }
+        break;
       }
       throw err;
     }
   }
 
-  throw new Error("Failed to generate unique booking code");
+  throw new AppError(500, "INTERNAL_ERROR", ar.internalError);
 }
 
 export async function lookupAppointment(

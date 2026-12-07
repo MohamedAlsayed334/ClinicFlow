@@ -7,6 +7,7 @@ import {
   lookupAppointmentHandler,
 } from "../controllers/appointmentsController.js";
 import { optionalAuth, requireAuth } from "../middleware/authMiddleware.js";
+import { guestAppointmentsRateLimiter } from "../middleware/rateLimitMiddleware.js";
 
 export const appointmentsRouter = Router();
 
@@ -15,8 +16,16 @@ appointmentsRouter.post(
   optionalAuth,
   createAppointmentHandler,
 );
-appointmentsRouter.get("/appointments/lookup", lookupAppointmentHandler);
-appointmentsRouter.post("/appointments/cancel", cancelGuestAppointmentHandler);
+appointmentsRouter.get(
+  "/appointments/lookup",
+  guestAppointmentsRateLimiter,
+  lookupAppointmentHandler,
+);
+appointmentsRouter.post(
+  "/appointments/cancel",
+  guestAppointmentsRateLimiter,
+  cancelGuestAppointmentHandler,
+);
 appointmentsRouter.get(
   "/me/appointments",
   requireAuth,

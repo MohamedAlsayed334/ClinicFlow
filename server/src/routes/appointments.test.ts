@@ -14,6 +14,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { DateTime } from "luxon";
 import { app } from "../app.js";
 import { ar } from "../content/ar.js";
+import { guestAppointmentsRateLimiterStore } from "../middleware/rateLimitMiddleware.js";
 import { Appointment } from "../models/Appointment.js";
 import { Area } from "../models/Area.js";
 import { Doctor } from "../models/Doctor.js";
@@ -31,6 +32,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  guestAppointmentsRateLimiterStore.shutdown();
   await mongoose.disconnect();
   if (mongoServer) {
     await mongoServer.stop();
@@ -43,6 +45,7 @@ beforeEach(async () => {
   await Specialty.deleteMany({});
   await Area.deleteMany({});
   await User.deleteMany({});
+  await guestAppointmentsRateLimiterStore.resetAll();
 });
 
 afterEach(() => {
@@ -318,6 +321,37 @@ describe("POST /api/appointments", () => {
     });
     expect(confirmedCount).toBe(1);
   });
+
+  it("returns 500 INTERNAL_ERROR when the booking code retry limit is exhausted", async () => {
+    const { doctor, firstSlotIso } = await seedDoctor();
+    const duplicateCodeError = Object.assign(new Error("duplicate code"), {
+      code: 11000,
+      keyPattern: { code: 1 },
+    });
+    const createSpy = vi.spyOn(Appointment, "create").mockImplementation(() => {
+      throw duplicateCodeError;
+    });
+
+    try {
+      const res = await request(app)
+        .post("/api/appointments")
+        .send({
+          doctorId: String(doctor._id),
+          startsAt: firstSlotIso,
+          patientName: "أحمد علي",
+          patientPhone: "01012345678",
+        });
+
+      expect(res.status).toBe(500);
+      expect(res.body.error).toEqual({
+        code: "INTERNAL_ERROR",
+        message: ar.internalError,
+      });
+      expect(createSpy).toHaveBeenCalledTimes(5);
+    } finally {
+      createSpy.mockRestore();
+    }
+  });
 });
 
 describe("Lookup and guest cancellation", () => {
@@ -350,6 +384,41 @@ describe("Lookup and guest cancellation", () => {
     expect(wrongCode.status).toBe(404);
     expect(wrongPhone.body).toEqual(wrongCode.body);
     expect(wrongPhone.body.error.code).toBe("NOT_FOUND");
+  });
+
+  it("rate limits guest lookup and cancel after 30 requests per IP without affecting booking or /api/me", async () => {
+    for (let i = 0; i < 30; i += 1) {
+      const res = await request(app)
+        .get("/api/appointments/lookup")
+        .query({ code: "", phone: "" });
+      expect(res.status).toBe(400);
+    }
+
+    const limitedLookup = await request(app)
+      .get("/api/appointments/lookup")
+      .query({ code: "ZZZZ9999", phone: "01012345678" });
+    expect(limitedLookup.status).toBe(429);
+    expect(limitedLookup.body.error).toEqual({
+      code: "RATE_LIMITED",
+      message: ar.rateLimited,
+    });
+
+    const limitedCancel = await request(app)
+      .post("/api/appointments/cancel")
+      .send({ code: "ZZZZ9999", phone: "01012345678" });
+    expect(limitedCancel.status).toBe(429);
+    expect(limitedCancel.body.error).toEqual({
+      code: "RATE_LIMITED",
+      message: ar.rateLimited,
+    });
+
+    const booking = await request(app).post("/api/appointments").send({});
+    expect(booking.status).toBe(400);
+    expect(booking.body.error.code).toBe("VALIDATION_ERROR");
+
+    const myAppointments = await request(app).get("/api/me/appointments");
+    expect(myAppointments.status).toBe(401);
+    expect(myAppointments.body.error.code).toBe("UNAUTHENTICATED");
   });
 
   it("cancels as guest, rejects cancelling twice, and frees the slot for rebooking", async () => {
