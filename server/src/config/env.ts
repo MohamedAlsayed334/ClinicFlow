@@ -15,6 +15,10 @@ export function readJwtSecret(value: string | undefined): string {
   return secret;
 }
 
+export function readTrustProxy(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() === "true";
+}
+
 export const env = {
   PORT: parseInt(process.env.PORT || "4000", 10),
   MONGODB_URI:
@@ -24,4 +28,5 @@ export const env = {
   ADMIN_EMAIL: process.env.ADMIN_EMAIL || "",
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || "",
   NODE_ENV: process.env.NODE_ENV || "development",
+  TRUST_PROXY: readTrustProxy(process.env.TRUST_PROXY),
 };

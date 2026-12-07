@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { readJwtSecret } from "./env.js";
+import { describe, expect, it, vi } from "vitest";
+import { readJwtSecret, readTrustProxy } from "./env.js";
 
 describe("JWT secret startup validation", () => {
   it("rejects a missing, empty, whitespace-only, or too short secret", () => {
@@ -14,5 +14,28 @@ describe("JWT secret startup validation", () => {
 
     expect(readJwtSecret(secret)).toBe(secret);
     expect(readJwtSecret(`  ${secret}  `)).toBe(secret);
+  });
+});
+
+describe("TRUST_PROXY setting", () => {
+  it("treats the value as false unless it is explicitly true", () => {
+    expect(readTrustProxy(undefined)).toBe(false);
+    expect(readTrustProxy("")).toBe(false);
+    expect(readTrustProxy("false")).toBe(false);
+    expect(readTrustProxy("TRUE")).toBe(true);
+    expect(readTrustProxy(" true ")).toBe(true);
+  });
+
+  it("trusts one proxy hop when TRUST_PROXY is true", async () => {
+    vi.stubEnv("TRUST_PROXY", "true");
+    vi.resetModules();
+
+    try {
+      const { app } = await import("../app.js");
+      expect(app.get("trust proxy")).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 });
