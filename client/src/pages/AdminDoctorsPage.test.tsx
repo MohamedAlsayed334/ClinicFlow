@@ -85,6 +85,41 @@ describe("AdminDoctorsPage", () => {
     expect(deleteAdminDoctor).toHaveBeenCalledWith(DOCTOR.id);
   });
 
+  it("updates the deleted doctor row to show the inactive badge instead of removing it", async () => {
+    vi.mocked(fetchAllAdminDoctors).mockResolvedValue([DOCTOR]);
+    vi.mocked(deleteAdminDoctor).mockResolvedValue({
+      doctor: { ...DOCTOR, isActive: false },
+    });
+
+    renderPage();
+
+    await screen.findByText(DOCTOR.nameAr);
+    expect(screen.getByText(ar.admin.doctors.activeBadge)).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `${ar.admin.doctors.deleteAction} ${DOCTOR.nameAr}`,
+      }),
+    );
+
+    const dialog = screen.getByRole("dialog", {
+      name: ar.admin.doctors.deleteConfirmTitle,
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: ar.admin.doctors.deleteConfirmYes,
+      }),
+    );
+
+    expect(
+      await screen.findByText(ar.admin.doctors.deleteSuccess),
+    ).toBeInTheDocument();
+    expect(screen.getByText(DOCTOR.nameAr)).toBeInTheDocument();
+    expect(
+      screen.getByText(ar.admin.doctors.inactiveBadge),
+    ).toBeInTheDocument();
+  });
+
   it("filters the doctor table with the search field", async () => {
     vi.mocked(fetchAllAdminDoctors).mockResolvedValue([DOCTOR]);
     renderPage();

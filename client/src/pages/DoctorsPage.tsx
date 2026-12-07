@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { fetchDoctors, fetchMetadata, isApiError } from "../api";
+import {
+  fetchDoctors,
+  fetchMetadata,
+  isApiError,
+  isUnauthorizedError,
+} from "../api";
 import type {
   DoctorListItem,
   DoctorSort,
@@ -49,11 +54,22 @@ function parseSort(raw: string | null): DoctorSort {
 }
 
 function parsePositiveNumber(raw: string | null): number | undefined {
-  if (!raw) {
+  if (!raw || raw.trim().length === 0) {
     return undefined;
   }
   const num = Number(raw);
   return Number.isFinite(num) && num > 0 ? num : undefined;
+}
+
+function parseMinRating(raw: string | null): number | undefined {
+  if (!raw || raw.trim().length === 0) {
+    return undefined;
+  }
+  const num = Number(raw);
+  if (!Number.isFinite(num)) {
+    return undefined;
+  }
+  return Math.min(5, Math.max(0, num));
 }
 
 function parsePage(raw: string | null): number {
@@ -69,7 +85,7 @@ export default function DoctorsPage() {
 
   const specialtyId = searchParams.get("specialtyId") ?? "";
   const areaId = searchParams.get("areaId") ?? "";
-  const minRating = parsePositiveNumber(searchParams.get("minRating"));
+  const minRating = parseMinRating(searchParams.get("minRating"));
   const maxFee = parsePositiveNumber(searchParams.get("maxFee"));
   const sort = parseSort(searchParams.get("sort"));
   const page = parsePage(searchParams.get("page"));
@@ -77,14 +93,35 @@ export default function DoctorsPage() {
   const [metadata, setMetadata] = useState<MetadataResponse | null>(null);
   const [items, setItems] = useState<DoctorListItem[]>([]);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorCanRetry, setErrorCanRetry] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
+  const [metadataError, setMetadataError] = useState<string | null>(null);
+  const [metadataCanRetry, setMetadataCanRetry] = useState(true);
+  const [metadataReloadKey, setMetadataReloadKey] = useState(0);
+
+  const requestKey = [
+    specialtyId,
+    areaId,
+    minRating,
+    maxFee,
+    sort,
+    page,
+    reloadKey,
+  ].join("|");
+  const loading = loadedKey !== requestKey;
 
   const retryLoadDoctors = useCallback(() => {
-    setLoading(true);
     setError(null);
+    setErrorCanRetry(true);
     setReloadKey((prev) => prev + 1);
+  }, []);
+
+  const retryLoadMetadata = useCallback(() => {
+    setMetadataError(null);
+    setMetadataCanRetry(true);
+    setMetadataReloadKey((prev) => prev + 1);
   }, []);
 
   useEffect(() => {
@@ -94,10 +131,15 @@ export default function DoctorsPage() {
         const data = await fetchMetadata();
         if (active) {
           setMetadata(data);
+          setMetadataError(null);
         }
-      } catch {
+      } catch (err) {
         if (active) {
           setMetadata(null);
+          setMetadataError(
+            isApiError(err) ? err.message : ar.doctors.metadataError,
+          );
+          setMetadataCanRetry(!isUnauthorizedError(err));
         }
       }
     }
@@ -105,7 +147,7 @@ export default function DoctorsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [metadataReloadKey]);
 
   useEffect(() => {
     let active = true;
@@ -128,10 +170,11 @@ export default function DoctorsPage() {
       } catch (err) {
         if (active) {
           setError(isApiError(err) ? err.message : ar.errors.generic);
+          setErrorCanRetry(!isUnauthorizedError(err));
         }
       } finally {
         if (active) {
-          setLoading(false);
+          setLoadedKey(requestKey);
         }
       }
     }
@@ -139,7 +182,16 @@ export default function DoctorsPage() {
     return () => {
       active = false;
     };
-  }, [specialtyId, areaId, minRating, maxFee, sort, page, reloadKey]);
+  }, [
+    specialtyId,
+    areaId,
+    minRating,
+    maxFee,
+    sort,
+    page,
+    reloadKey,
+    requestKey,
+  ]);
 
   function updateQuery(
     updates: Record<string, string | number | undefined>,
@@ -159,7 +211,6 @@ export default function DoctorsPage() {
     if (next.toString() === searchParams.toString()) {
       return;
     }
-    setLoading(true);
     setSearchParams(next);
   }
 
@@ -171,7 +222,6 @@ export default function DoctorsPage() {
     if (next.toString() === searchParams.toString()) {
       return;
     }
-    setLoading(true);
     setSearchParams(next);
   }
 
@@ -291,46 +341,59 @@ export default function DoctorsPage() {
             </div>
 
             <div className="d-flex flex-column gap-3">
-              <FormField
-                id="filter-specialty"
-                label={ar.doctors.specialtyFilterLabel}
-              >
-                <select
-                  id="filter-specialty"
-                  className="form-select"
-                  value={specialtyId}
-                  onChange={(event) =>
-                    updateQuery({
-                      specialtyId: event.target.value || undefined,
-                    })
-                  }
-                >
-                  <option value="">{ar.home.specialtyPlaceholder}</option>
-                  {metadata?.specialties.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.nameAr}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
+              {metadataError ? (
+                <ErrorState
+                  title={ar.doctors.metadataError}
+                  message={metadataError}
+                  onRetry={metadataCanRetry ? retryLoadMetadata : undefined}
+                />
+              ) : (
+                <>
+                  <FormField
+                    id="filter-specialty"
+                    label={ar.doctors.specialtyFilterLabel}
+                  >
+                    <select
+                      id="filter-specialty"
+                      className="form-select"
+                      value={specialtyId}
+                      onChange={(event) =>
+                        updateQuery({
+                          specialtyId: event.target.value || undefined,
+                        })
+                      }
+                    >
+                      <option value="">{ar.home.specialtyPlaceholder}</option>
+                      {metadata?.specialties.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.nameAr}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
 
-              <FormField id="filter-area" label={ar.doctors.areaFilterLabel}>
-                <select
-                  id="filter-area"
-                  className="form-select"
-                  value={areaId}
-                  onChange={(event) =>
-                    updateQuery({ areaId: event.target.value || undefined })
-                  }
-                >
-                  <option value="">{ar.home.areaPlaceholder}</option>
-                  {metadata?.areas.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.nameAr}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
+                  <FormField
+                    id="filter-area"
+                    label={ar.doctors.areaFilterLabel}
+                  >
+                    <select
+                      id="filter-area"
+                      className="form-select"
+                      value={areaId}
+                      onChange={(event) =>
+                        updateQuery({ areaId: event.target.value || undefined })
+                      }
+                    >
+                      <option value="">{ar.home.areaPlaceholder}</option>
+                      {metadata?.areas.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.nameAr}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                </>
+              )}
 
               <div>
                 <p className="cf-form-label mb-2">
@@ -387,7 +450,10 @@ export default function DoctorsPage() {
               <Spinner />
             </Card>
           ) : error ? (
-            <ErrorState message={error} onRetry={retryLoadDoctors} />
+            <ErrorState
+              message={error}
+              onRetry={errorCanRetry ? retryLoadDoctors : undefined}
+            />
           ) : items.length === 0 ? (
             <EmptyState
               title={ar.doctors.emptyTitle}

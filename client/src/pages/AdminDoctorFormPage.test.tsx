@@ -91,18 +91,10 @@ describe("AdminDoctorFormPage schedule editor", () => {
     vi.mocked(fetchMetadata).mockResolvedValue(METADATA);
   });
 
-  it("rejects an empty schedule and a schedule with an invalid time range", async () => {
+  it("rejects a schedule with an invalid time range and ratings with more than one decimal place", async () => {
     await renderReadyForm();
     fillRequiredFields();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: ar.admin.doctorForm.saveButton }),
-    );
-
-    expect(
-      screen.getByText(ar.admin.doctorForm.atLeastOneDay),
-    ).toBeInTheDocument();
-    expect(createAdminDoctor).not.toHaveBeenCalled();
+    fireEvent.change(field(/^التقييم/), { target: { value: "4.55" } });
 
     fireEvent.click(screen.getByLabelText(ar.weekdays[0]));
     fireEvent.change(
@@ -117,9 +109,30 @@ describe("AdminDoctorFormPage schedule editor", () => {
     );
 
     expect(
+      screen.getByText(ar.admin.doctorForm.invalidRating),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(ar.admin.doctorForm.invalidTimeRange),
     ).toBeInTheDocument();
     expect(createAdminDoctor).not.toHaveBeenCalled();
+  });
+
+  it("allows creating a doctor with an empty schedule", async () => {
+    vi.mocked(createAdminDoctor).mockResolvedValue({
+      doctor: { ...CREATED_DOCTOR, weeklySchedule: [] },
+    });
+    await renderReadyForm();
+    fillRequiredFields();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: ar.admin.doctorForm.saveButton }),
+    );
+
+    await waitFor(() => {
+      expect(createAdminDoctor).toHaveBeenCalledWith(
+        expect.objectContaining({ weeklySchedule: [] }),
+      );
+    });
   });
 
   it("creates a doctor with the selected weekly schedule", async () => {

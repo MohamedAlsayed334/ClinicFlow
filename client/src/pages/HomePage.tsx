@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { fetchDoctors, fetchMetadata, isApiError } from "../api";
+import {
+  fetchDoctors,
+  fetchMetadata,
+  isApiError,
+  isUnauthorizedError,
+} from "../api";
 import type { DoctorListItem, MetadataResponse } from "../api/types";
 import {
   Alert,
@@ -110,6 +115,7 @@ export default function HomePage() {
   const [metadata, setMetadata] = useState<MetadataResponse | null>(null);
   const [metadataLoading, setMetadataLoading] = useState(true);
   const [metadataError, setMetadataError] = useState<string | null>(null);
+  const [metadataCanRetry, setMetadataCanRetry] = useState(true);
   const [metadataReloadKey, setMetadataReloadKey] = useState(0);
 
   const [specialtyId, setSpecialtyId] = useState("");
@@ -118,17 +124,20 @@ export default function HomePage() {
   const [doctors, setDoctors] = useState<DoctorListItem[]>([]);
   const [doctorsLoading, setDoctorsLoading] = useState(true);
   const [doctorsError, setDoctorsError] = useState<string | null>(null);
+  const [doctorsCanRetry, setDoctorsCanRetry] = useState(true);
   const [doctorsReloadKey, setDoctorsReloadKey] = useState(0);
 
   const reloadMetadata = useCallback(() => {
     setMetadataLoading(true);
     setMetadataError(null);
+    setMetadataCanRetry(true);
     setMetadataReloadKey((prev) => prev + 1);
   }, []);
 
   const reloadSuggestedDoctors = useCallback(() => {
     setDoctorsLoading(true);
     setDoctorsError(null);
+    setDoctorsCanRetry(true);
     setDoctorsReloadKey((prev) => prev + 1);
   }, []);
 
@@ -146,6 +155,7 @@ export default function HomePage() {
           setMetadataError(
             isApiError(error) ? error.message : ar.errors.generic,
           );
+          setMetadataCanRetry(!isUnauthorizedError(error));
         }
       } finally {
         if (active) {
@@ -177,6 +187,7 @@ export default function HomePage() {
           setDoctorsError(
             isApiError(error) ? error.message : ar.errors.generic,
           );
+          setDoctorsCanRetry(!isUnauthorizedError(error));
         }
       } finally {
         if (active) {
@@ -241,9 +252,11 @@ export default function HomePage() {
             <Alert variant="danger" className="mb-3">
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <span>{metadataError}</span>
-                <Button variant="outline" size="sm" onClick={reloadMetadata}>
-                  {ar.common.retry}
-                </Button>
+                {metadataCanRetry ? (
+                  <Button variant="outline" size="sm" onClick={reloadMetadata}>
+                    {ar.common.retry}
+                  </Button>
+                ) : null}
               </div>
             </Alert>
           ) : null}
@@ -251,38 +264,73 @@ export default function HomePage() {
             <div className="row g-3 align-items-end">
               <div className="col-12 col-md-5">
                 <FormField id="home-specialty" label={ar.home.specialtyLabel}>
-                  <select
-                    id="home-specialty"
-                    className="form-select"
-                    value={specialtyId}
-                    disabled={metadataLoading}
-                    onChange={(event) => setSpecialtyId(event.target.value)}
-                  >
-                    <option value="">{ar.home.specialtyPlaceholder}</option>
-                    {metadata?.specialties.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.nameAr}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="cf-select-wrap">
+                    <svg
+                      className="cf-select-icon"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M6 3v6a4 4 0 0 0 8 0V3" />
+                      <path d="M10 13v2a5 5 0 0 0 10 0v-1" />
+                      <circle cx="20" cy="12" r="2" />
+                    </svg>
+                    <select
+                      id="home-specialty"
+                      className="form-select"
+                      value={specialtyId}
+                      disabled={metadataLoading}
+                      onChange={(event) => setSpecialtyId(event.target.value)}
+                    >
+                      <option value="">{ar.home.specialtyPlaceholder}</option>
+                      {metadata?.specialties.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.nameAr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </FormField>
               </div>
               <div className="col-12 col-md-5">
                 <FormField id="home-area" label={ar.home.areaLabel}>
-                  <select
-                    id="home-area"
-                    className="form-select"
-                    value={areaId}
-                    disabled={metadataLoading}
-                    onChange={(event) => setAreaId(event.target.value)}
-                  >
-                    <option value="">{ar.home.areaPlaceholder}</option>
-                    {metadata?.areas.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.nameAr}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="cf-select-wrap">
+                    <svg
+                      className="cf-select-icon"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+                      <circle cx="12" cy="9.5" r="2.5" />
+                    </svg>
+                    <select
+                      id="home-area"
+                      className="form-select"
+                      value={areaId}
+                      disabled={metadataLoading}
+                      onChange={(event) => setAreaId(event.target.value)}
+                    >
+                      <option value="">{ar.home.areaPlaceholder}</option>
+                      {metadata?.areas.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.nameAr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </FormField>
               </div>
               <div className="col-12 col-md-2">
@@ -333,7 +381,10 @@ export default function HomePage() {
             <Spinner />
           </div>
         ) : doctorsError ? (
-          <ErrorState message={doctorsError} onRetry={reloadSuggestedDoctors} />
+          <ErrorState
+            message={doctorsError}
+            onRetry={doctorsCanRetry ? reloadSuggestedDoctors : undefined}
+          />
         ) : doctors.length === 0 ? (
           <EmptyState title={ar.home.suggestedEmpty} />
         ) : (

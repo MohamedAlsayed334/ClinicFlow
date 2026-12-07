@@ -3,9 +3,8 @@ import { ar } from "../content/ar";
 import { formatScheduleTime, validateSchedule } from "./schedule";
 
 describe("validateSchedule", () => {
-  it("requires at least one working day", () => {
+  it("accepts an empty schedule", () => {
     expect(validateSchedule([])).toEqual({
-      generalError: ar.admin.doctorForm.atLeastOneDay,
       dayErrors: {},
     });
   });

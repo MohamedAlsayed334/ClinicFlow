@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { deleteAdminDoctor, fetchAllAdminDoctors, isApiError } from "../api";
+import {
+  deleteAdminDoctor,
+  fetchAllAdminDoctors,
+  isApiError,
+  isUnauthorizedError,
+} from "../api";
 import type { AdminDoctor } from "../api/types";
 import { AdminPageHeader } from "../components/admin";
 import {
@@ -34,6 +39,7 @@ export default function AdminDoctorsPage() {
   const [doctors, setDoctors] = useState<AdminDoctor[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCanRetry, setErrorCanRetry] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -48,6 +54,7 @@ export default function AdminDoctorsPage() {
   const retryLoad = useCallback(() => {
     setLoading(true);
     setError(null);
+    setErrorCanRetry(true);
     setReloadKey((prev) => prev + 1);
   }, []);
 
@@ -64,6 +71,7 @@ export default function AdminDoctorsPage() {
       } catch (err) {
         if (active) {
           setError(isApiError(err) ? err.message : ar.errors.generic);
+          setErrorCanRetry(!isUnauthorizedError(err));
         }
       } finally {
         if (active) {
@@ -138,9 +146,11 @@ export default function AdminDoctorsPage() {
     setDeleteError(null);
 
     try {
-      await deleteAdminDoctor(deleteTarget.id);
+      const response = await deleteAdminDoctor(deleteTarget.id);
       setDoctors((prev) =>
-        prev.filter((doctor) => doctor.id !== deleteTarget.id),
+        prev.map((doctor) =>
+          doctor.id === deleteTarget.id ? response.doctor : doctor,
+        ),
       );
       setDeleteTarget(null);
       setDeleteSuccess(ar.admin.doctors.deleteSuccess);
@@ -185,7 +195,7 @@ export default function AdminDoctorsPage() {
         <ErrorState
           title={ar.admin.doctors.loadErrorTitle}
           message={error}
-          onRetry={retryLoad}
+          onRetry={errorCanRetry ? retryLoad : undefined}
         />
       ) : doctors.length === 0 ? (
         <EmptyState

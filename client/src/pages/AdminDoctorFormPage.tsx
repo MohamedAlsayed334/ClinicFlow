@@ -5,6 +5,7 @@ import {
   fetchMetadata,
   findAdminDoctorById,
   isApiError,
+  isUnauthorizedError,
   updateAdminDoctor,
 } from "../api";
 import type {
@@ -125,9 +126,11 @@ function validateValues(values: DoctorFormValues): DoctorFieldErrors {
     errors.yearsOfExperience = ar.admin.doctorForm.invalidYears;
   }
 
-  const rating = Number(values.rating);
+  const trimmedRating = values.rating.trim();
+  const rating = Number(trimmedRating);
   if (
-    !values.rating.trim() ||
+    !trimmedRating ||
+    !/^\d+(\.\d)?$/.test(trimmedRating) ||
     !Number.isFinite(rating) ||
     rating < 0 ||
     rating > 5
@@ -173,6 +176,7 @@ export default function AdminDoctorFormPage() {
   const [schedule, setSchedule] = useState<WeeklyScheduleEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadCanRetry, setLoadCanRetry] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<DoctorFieldErrors>({});
   const [scheduleError, setScheduleError] = useState<string | null>(null);
@@ -185,6 +189,7 @@ export default function AdminDoctorFormPage() {
   const retryLoad = useCallback(() => {
     setLoading(true);
     setLoadError(null);
+    setLoadCanRetry(true);
     setReloadKey((prev) => prev + 1);
   }, []);
 
@@ -219,6 +224,7 @@ export default function AdminDoctorFormPage() {
       } catch (err) {
         if (active) {
           setLoadError(isApiError(err) ? err.message : ar.errors.generic);
+          setLoadCanRetry(!isUnauthorizedError(err));
         }
       } finally {
         if (active) {
@@ -367,7 +373,7 @@ export default function AdminDoctorFormPage() {
         <ErrorState
           title={ar.admin.doctorForm.loadErrorTitle}
           message={loadError ?? ar.errors.generic}
-          onRetry={retryLoad}
+          onRetry={loadCanRetry ? retryLoad : undefined}
         />
       </div>
     );

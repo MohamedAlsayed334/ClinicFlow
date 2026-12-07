@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useNavigate } from "react-router-dom";
 import DoctorsPage from "./DoctorsPage";
 
 const METADATA_PAYLOAD = {
@@ -137,5 +137,92 @@ describe("DoctorsPage states", () => {
         screen.getByRole("heading", { name: "د. مريم أحمد" }),
       ).toBeInTheDocument();
     });
+  });
+
+  it("shows metadata error with retry instead of empty dropdowns and clamps URL filters", async () => {
+    let metaCalls = 0;
+    const requestedUrls: string[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url.includes("/metadata")) {
+        metaCalls += 1;
+        if (metaCalls === 1) {
+          return Promise.reject(new TypeError("Failed to fetch"));
+        }
+        return Promise.resolve(jsonResponse(METADATA_PAYLOAD));
+      }
+      return Promise.resolve(
+        jsonResponse({ items: [DOCTOR], total: 1, page: 1, pageSize: 10 }),
+      );
+    });
+
+    renderPage("/doctors?minRating=9&maxFee=abc");
+
+    expect(
+      await screen.findByText("تعذر تحميل قوائم التخصصات والمناطق."),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("التخصص")).not.toBeInTheDocument();
+
+    const doctorsCall = requestedUrls.find((u) => u.includes("/doctors?"));
+    expect(doctorsCall).toContain("minRating=5");
+    expect(doctorsCall).not.toContain("maxFee");
+
+    fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
+
+    expect(await screen.findByLabelText("التخصص")).toBeInTheDocument();
+  });
+
+  it("shows the loading state when browser back changes the URL", async () => {
+    const pendingResolvers: Array<(value: Response) => void> = [];
+    let doctorCalls = 0;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes("/metadata")) {
+        return Promise.resolve(jsonResponse(METADATA_PAYLOAD));
+      }
+      doctorCalls += 1;
+      if (doctorCalls === 2) {
+        return new Promise<Response>((resolve) => {
+          pendingResolvers.push(resolve);
+        });
+      }
+      return Promise.resolve(
+        jsonResponse({ items: [DOCTOR], total: 1, page: 1, pageSize: 10 }),
+      );
+    });
+
+    function BackButton() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate(-1)}>
+          nav-back
+        </button>
+      );
+    }
+
+    render(
+      <MemoryRouter
+        initialEntries={["/doctors", "/doctors?sort=rating"]}
+        initialIndex={1}
+      >
+        <BackButton />
+        <DoctorsPage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole("heading", { name: "د. مريم أحمد" });
+
+    fireEvent.click(screen.getByRole("button", { name: "nav-back" }));
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+
+    pendingResolvers[0]?.(
+      jsonResponse({ items: [DOCTOR], total: 1, page: 1, pageSize: 10 }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "د. مريم أحمد" }),
+    ).toBeInTheDocument();
   });
 });

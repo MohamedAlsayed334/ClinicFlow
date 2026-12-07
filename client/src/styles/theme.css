@@ -124,6 +124,24 @@ a:hover {
   background-color: var(--color-surface);
 }
 
+.cf-select-wrap {
+  position: relative;
+}
+
+.cf-select-wrap .form-select {
+  padding-inline-start: 2.5rem;
+  padding-inline-end: 2.25rem;
+}
+
+.cf-select-icon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.875rem;
+  transform: translateY(-50%);
+  color: var(--color-primary);
+  pointer-events: none;
+}
+
 .cf-btn {
   min-height: 44px;
   display: inline-flex;

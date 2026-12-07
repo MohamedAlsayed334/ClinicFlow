@@ -4,6 +4,7 @@ import {
   fetchAdminAppointments,
   fetchAllAdminDoctors,
   isApiError,
+  isUnauthorizedError,
 } from "../api";
 import type {
   AdminAppointment,
@@ -52,6 +53,7 @@ export default function AdminAppointmentsPage() {
   const [data, setData] = useState<AdminAppointmentListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCanRetry, setErrorCanRetry] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("");
   const [doctorFilter, setDoctorFilter] = useState("");
@@ -70,6 +72,7 @@ export default function AdminAppointmentsPage() {
   const retryLoad = useCallback(() => {
     setLoading(true);
     setError(null);
+    setErrorCanRetry(true);
     setReloadKey((prev) => prev + 1);
   }, []);
 
@@ -114,6 +117,7 @@ export default function AdminAppointmentsPage() {
       } catch (err) {
         if (active) {
           setError(isApiError(err) ? err.message : ar.errors.generic);
+          setErrorCanRetry(!isUnauthorizedError(err));
         }
       } finally {
         if (active) {
@@ -310,7 +314,7 @@ export default function AdminAppointmentsPage() {
         <ErrorState
           title={ar.admin.appointments.loadErrorTitle}
           message={error}
-          onRetry={retryLoad}
+          onRetry={errorCanRetry ? retryLoad : undefined}
         />
       ) : data ? (
         <Card padding="md">

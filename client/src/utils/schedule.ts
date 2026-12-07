@@ -43,13 +43,6 @@ export interface ScheduleValidationResult {
 export function validateSchedule(
   schedule: ReadonlyArray<WeeklyScheduleEntry>,
 ): ScheduleValidationResult {
-  if (schedule.length === 0) {
-    return {
-      generalError: ar.admin.doctorForm.atLeastOneDay,
-      dayErrors: {},
-    };
-  }
-
   const dayErrors: Record<number, string> = {};
 
   for (const entry of schedule) {
