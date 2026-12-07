@@ -839,11 +839,11 @@ A doctor sees only appointments assigned to them. Opening a patient file returns
 
 | Layer | State on `main` |
 |---|---|
-| Server scaffold, health endpoint, error handler, env/db config | Implemented in Phase 0 |
-| Models, validation helpers, Luxon slot generator, seed, public read endpoints | Implemented in Phase 1 |
-| Auth, doctor accounts, appointments, employee, Stripe payments/refunds, clinical records, admin API | Planned in Phase 2 |
-| Client foundation and public pages | Planned in the frontend slices |
-| Patient records, doctor workspace, employee desk, admin UI | Planned in the frontend slices |
-| QA checklist and Docker end-to-end verification | Planned in the final verification slice |
+| Server scaffold, health endpoint with database check, error handler, env/db config | Implemented |
+| Models, validation helpers, Luxon slot generator, seed, public read endpoints | Implemented |
+| Auth, doctor accounts, appointments, employee, Stripe payments/refunds, clinical records, admin API | Implemented |
+| Client foundation and public pages | Implemented |
+| Patient records, doctor workspace, employee desk, admin UI | Implemented |
+| QA checklist and Docker end-to-end verification | Checklist in `docs/QA-CHECKLIST.md`; Docker flow is an owner check |
 
-Known gaps to resolve later: the health endpoint has no failure test (final verification); schedule validators are not yet encoded in the `Doctor` model (Phase 2); Stripe keys and `DOCTOR_IMAGE_BASE_URL` are not present in this environment, so gateway and image tests must use fixtures. Optional future additions are tracked in [docs/FUTURE-OPTIONS.md](docs/FUTURE-OPTIONS.md).
+Remaining gaps: the Docker Compose flow has no database service and was not verified in the build environment, so it stays an owner check; Stripe keys and `DOCTOR_IMAGE_BASE_URL` are absent there, so gateway and image tests use fixtures. Optional future additions are tracked in [docs/FUTURE-OPTIONS.md](docs/FUTURE-OPTIONS.md).
