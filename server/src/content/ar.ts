@@ -1,5 +1,6 @@
 export const ar = {
   serverHealthy: "الخادم يعمل",
+  serverUnavailable: "الخادم غير متاح حالياً، يرجى المحاولة لاحقاً",
   unexpectedError: "حدث خطأ غير متوقع",
   validationError: "يرجى التحقق من البيانات المدخلة",
   unauthenticated: "يرجى تسجيل الدخول أولاً",
