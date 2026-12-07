@@ -144,19 +144,33 @@ describe("MyAppointmentsPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the cancellation window message when the server refuses", async () => {
-    const appointment = makeAppointment({ code: "UP12CD34" });
-    vi.mocked(fetchMyAppointments).mockResolvedValue({
-      upcoming: [appointment],
-      past: [],
-    });
-    vi.mocked(cancelMyAppointment).mockRejectedValue(
-      new ApiError(
-        422,
-        "CANCEL_WINDOW_PASSED",
-        "لا يمكن إلغاء الموعد قبل أقل من 3 ساعات من موعده",
-      ),
-    );
+  it("reloads the list when cancel fails with CANCEL_WINDOW_PASSED or ALREADY_CANCELLED", async () => {
+    const appointment = makeAppointment({ code: "UP12CD34", canCancel: true });
+    vi.mocked(fetchMyAppointments)
+      .mockResolvedValueOnce({
+        upcoming: [appointment],
+        past: [],
+      })
+      .mockResolvedValueOnce({
+        upcoming: [{ ...appointment, canCancel: false }],
+        past: [],
+      })
+      .mockResolvedValueOnce({
+        upcoming: [{ ...appointment, status: "cancelled", canCancel: false }],
+        past: [],
+      });
+
+    vi.mocked(cancelMyAppointment)
+      .mockRejectedValueOnce(
+        new ApiError(
+          422,
+          "CANCEL_WINDOW_PASSED",
+          "لا يمكن إلغاء الموعد قبل أقل من 3 ساعات من موعده",
+        ),
+      )
+      .mockRejectedValueOnce(
+        new ApiError(409, "ALREADY_CANCELLED", "ملغي مسبقاً"),
+      );
 
     renderPage();
 
@@ -177,5 +191,27 @@ describe("MyAppointmentsPage", () => {
     expect(
       await screen.findByText(ar.myAppointments.cancelWindowPassed),
     ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetchMyAppointments).toHaveBeenCalledTimes(2);
+      expect(
+        screen.getByText(ar.myAppointments.cannotCancelHint),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: ar.myAppointments.cancelConfirmYes,
+      }),
+    );
+
+    expect(
+      await screen.findByText(ar.myAppointments.alreadyCancelled),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetchMyAppointments).toHaveBeenCalledTimes(3);
+      expect(
+        screen.getByText(ar.myAppointments.statusCancelled),
+      ).toBeInTheDocument();
+    });
   });
 });

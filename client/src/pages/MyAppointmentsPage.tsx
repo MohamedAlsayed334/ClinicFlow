@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { cancelMyAppointment, fetchMyAppointments, isApiError } from "../api";
+import {
+  cancelMyAppointment,
+  fetchMyAppointments,
+  isApiError,
+  isUnauthorizedError,
+} from "../api";
 import type { Appointment, UserAppointmentsResponse } from "../api/types";
 import {
   Alert,
@@ -100,6 +105,7 @@ export default function MyAppointmentsPage() {
   const [data, setData] = useState<UserAppointmentsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorCanRetry, setErrorCanRetry] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
   const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -109,6 +115,7 @@ export default function MyAppointmentsPage() {
   const retryLoad = useCallback(() => {
     setLoading(true);
     setError(null);
+    setErrorCanRetry(true);
     setReloadKey((prev) => prev + 1);
   }, []);
 
@@ -125,6 +132,7 @@ export default function MyAppointmentsPage() {
       } catch (err) {
         if (active) {
           setError(isApiError(err) ? err.message : ar.errors.generic);
+          setErrorCanRetry(!isUnauthorizedError(err));
         }
       } finally {
         if (active) {
@@ -182,8 +190,10 @@ export default function MyAppointmentsPage() {
       if (isApiError(err)) {
         if (err.code === "CANCEL_WINDOW_PASSED") {
           setCancelError(ar.myAppointments.cancelWindowPassed);
+          setReloadKey((prev) => prev + 1);
         } else if (err.code === "ALREADY_CANCELLED") {
           setCancelError(ar.myAppointments.alreadyCancelled);
+          setReloadKey((prev) => prev + 1);
         } else {
           setCancelError(err.message);
         }
@@ -220,7 +230,7 @@ export default function MyAppointmentsPage() {
         <ErrorState
           title={ar.myAppointments.loadErrorTitle}
           message={error}
-          onRetry={retryLoad}
+          onRetry={errorCanRetry ? retryLoad : undefined}
         />
       ) : data ? (
         <div className="d-flex flex-column gap-4">

@@ -109,4 +109,28 @@ describe("LookupPage", () => {
     expect(await screen.findByText("ABCD2345")).toBeInTheDocument();
     expect(screen.getByText(/د\. مريم أحمد/)).toBeInTheDocument();
   });
+
+  it("maps server fields.code and fields.phone onto the lookup inputs", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "بيانات غير صحيحة",
+            fields: {
+              code: "كود الحجز غير صالح",
+              phone: "رقم الهاتف غير صالح",
+            },
+          },
+        }),
+        { status: 400, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    renderPage();
+    fillForm("ABCD2345", "01012345678");
+
+    expect(await screen.findByText("كود الحجز غير صالح")).toBeInTheDocument();
+    expect(screen.getByText("رقم الهاتف غير صالح")).toBeInTheDocument();
+  });
 });

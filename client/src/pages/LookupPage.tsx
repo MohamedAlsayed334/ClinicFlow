@@ -75,6 +75,9 @@ export default function LookupPage() {
     } catch (err) {
       if (isApiError(err)) {
         setLookupIsNetworkError(isNetworkError(err));
+        if (err.fields?.code || err.fields?.phone) {
+          setFieldErrors({ code: err.fields.code, phone: err.fields.phone });
+        }
         setLookupError(
           err.status === 404 ? ar.lookup.notFoundMessage : err.message,
         );
@@ -103,6 +106,9 @@ export default function LookupPage() {
       setCancelSuccess(ar.confirmation.cancelSuccessMessage);
     } catch (err) {
       setCancelIsNetworkError(isNetworkError(err));
+      if (isApiError(err) && (err.fields?.code || err.fields?.phone)) {
+        setFieldErrors({ code: err.fields.code, phone: err.fields.phone });
+      }
       setCancelError(isApiError(err) ? err.message : ar.errors.generic);
     } finally {
       setCancelling(false);

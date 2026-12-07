@@ -1,38 +1,23 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { cancelGuestAppointment, isApiError } from "../api";
+import {
+  cancelGuestAppointment,
+  isApiError,
+  isUnauthorizedError,
+  lookupAppointment,
+} from "../api";
 import type { Appointment } from "../api/types";
-import { Alert, Button, Card, EmptyState } from "../components/ui";
+import { Alert, Button, Card, EmptyState, Spinner } from "../components/ui";
 import { ar } from "../content/ar";
+import {
+  readStoredAppointment,
+  removeStoredAppointment,
+  toStoredAppointment,
+  type StoredAppointment,
+} from "../utils/bookingStorage";
 import { formatCairoDateTime } from "../utils/dateTime";
 
-const BOOKING_STORAGE_PREFIX = "clinicflow_booking_";
-
-function readStoredAppointment(code: string | undefined): Appointment | null {
-  if (!code) {
-    return null;
-  }
-  try {
-    const raw = sessionStorage.getItem(`${BOOKING_STORAGE_PREFIX}${code}`);
-    if (!raw) {
-      return null;
-    }
-    return JSON.parse(raw) as Appointment;
-  } catch {
-    return null;
-  }
-}
-
-function saveStoredAppointment(appointment: Appointment): void {
-  try {
-    sessionStorage.setItem(
-      `${BOOKING_STORAGE_PREFIX}${appointment.code}`,
-      JSON.stringify(appointment),
-    );
-  } catch {
-    return;
-  }
-}
+type RefreshState = "loading" | "ready" | "notFound" | "failed";
 
 export default function BookingConfirmationPage() {
   const { code } = useParams<{ code: string }>();
@@ -41,15 +26,77 @@ export default function BookingConfirmationPage() {
     location.state as { appointment?: Appointment } | null
   )?.appointment;
 
-  const [appointment, setAppointment] = useState<Appointment | null>(
-    () => stateAppointment ?? readStoredAppointment(code),
+  const matchedStateAppointment =
+    stateAppointment && (!code || stateAppointment.code === code)
+      ? stateAppointment
+      : undefined;
+
+  const [stored, setStored] = useState<StoredAppointment | null>(() =>
+    matchedStateAppointment
+      ? toStoredAppointment(matchedStateAppointment)
+      : readStoredAppointment(code),
   );
+  const [fresh, setFresh] = useState<Appointment | null>(null);
+  const [refreshState, setRefreshState] = useState<RefreshState>(
+    stored ? "loading" : "ready",
+  );
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [refreshCanRetry, setRefreshCanRetry] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const [copied, setCopied] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelSuccess, setCancelSuccess] = useState<string | null>(null);
 
+  const storedCode = stored?.code;
+  const storedPhone = stored?.patientPhone;
+
+  const retryRefresh = useCallback(() => {
+    setRefreshState("loading");
+    setRefreshError(null);
+    setRefreshCanRetry(true);
+    setReloadKey((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!storedCode || !storedPhone) {
+      return;
+    }
+    let active = true;
+    async function run(lookupCode: string, lookupPhone: string) {
+      try {
+        const response = await lookupAppointment({
+          code: lookupCode,
+          phone: lookupPhone,
+        });
+        if (!active) {
+          return;
+        }
+        setFresh(response.appointment);
+        setStored(toStoredAppointment(response.appointment));
+        setRefreshState("ready");
+      } catch (err) {
+        if (!active) {
+          return;
+        }
+        if (isApiError(err) && err.status === 404) {
+          removeStoredAppointment(lookupCode);
+          setRefreshState("notFound");
+          return;
+        }
+        setRefreshError(isApiError(err) ? err.message : ar.errors.generic);
+        setRefreshCanRetry(!isUnauthorizedError(err));
+        setRefreshState("failed");
+      }
+    }
+    void run(storedCode, storedPhone);
+    return () => {
+      active = false;
+    };
+  }, [storedCode, storedPhone, reloadKey]);
+
+  const appointment = fresh ?? stored;
   async function handleCopyCode() {
     if (!appointment) {
       return;
@@ -74,8 +121,9 @@ export default function BookingConfirmationPage() {
         code: appointment.code,
         phone: appointment.patientPhone,
       });
-      setAppointment(response.appointment);
-      saveStoredAppointment(response.appointment);
+      setFresh(response.appointment);
+      setStored(toStoredAppointment(response.appointment));
+      removeStoredAppointment(response.appointment.code);
       setConfirmingCancel(false);
       setCancelSuccess(ar.confirmation.cancelSuccessMessage);
     } catch (err) {
@@ -85,7 +133,7 @@ export default function BookingConfirmationPage() {
     }
   }
 
-  if (!appointment) {
+  if (!appointment || refreshState === "notFound") {
     const lookupPath = code
       ? `/lookup?code=${encodeURIComponent(code)}`
       : "/lookup";
@@ -95,7 +143,11 @@ export default function BookingConfirmationPage() {
         <div className="cf-confirmation-wrap">
           <EmptyState
             title={ar.confirmation.missingTitle}
-            description={ar.confirmation.missingDescription}
+            description={
+              refreshState === "notFound"
+                ? ar.lookup.notFoundMessage
+                : ar.confirmation.missingDescription
+            }
             action={
               <div className="d-flex flex-wrap justify-content-center gap-2">
                 <Link to={lookupPath} className="cf-btn cf-btn--primary">
@@ -112,59 +164,86 @@ export default function BookingConfirmationPage() {
     );
   }
 
-  const isConfirmed = appointment.status === "confirmed";
+  if (refreshState === "loading" && !fresh) {
+    return (
+      <div className="container py-5 text-center">
+        <Spinner />
+      </div>
+    );
+  }
+
+  const isConfirmed = fresh?.status === "confirmed";
+  const canCancel = Boolean(fresh?.canCancel);
 
   return (
     <div className="container py-4 py-md-5">
       <div className="cf-confirmation-wrap">
         <Card padding="lg" className="text-center">
           <div className="d-flex flex-column align-items-center gap-3">
-            <div
-              className={`cf-confirm-circle ${isConfirmed ? "" : "cf-confirm-circle--cancelled"}`}
-              aria-hidden="true"
-            >
-              {isConfirmed ? (
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20 6L9 17l-5-5" />
-                </svg>
-              ) : (
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.75"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M18 6L6 18" />
-                  <path d="M6 6l12 12" />
-                </svg>
-              )}
-            </div>
+            {fresh ? (
+              <div
+                className={`cf-confirm-circle ${isConfirmed ? "" : "cf-confirm-circle--cancelled"}`}
+                aria-hidden="true"
+              >
+                {isConfirmed ? (
+                  <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                ) : (
+                  <svg
+                    width="32"
+                    height="32"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M18 6L6 18" />
+                    <path d="M6 6l12 12" />
+                  </svg>
+                )}
+              </div>
+            ) : null}
 
-            <div>
+            {fresh ? (
+              <div>
+                <h1 className="h2 fw-bold mb-1">
+                  {isConfirmed
+                    ? ar.confirmation.confirmedTitle
+                    : ar.confirmation.cancelledTitle}
+                </h1>
+                <p className="text-body-secondary mb-0">
+                  {isConfirmed
+                    ? ar.confirmation.confirmedSubtitle
+                    : ar.confirmation.cancelledSubtitle}
+                </p>
+              </div>
+            ) : (
               <h1 className="h2 fw-bold mb-1">
-                {isConfirmed
-                  ? ar.confirmation.confirmedTitle
-                  : ar.confirmation.cancelledTitle}
+                {ar.confirmation.unverifiedTitle}
               </h1>
-              <p className="text-body-secondary mb-0">
-                {isConfirmed
-                  ? ar.confirmation.confirmedSubtitle
-                  : ar.confirmation.cancelledSubtitle}
-              </p>
-            </div>
+            )}
+
+            {refreshState === "failed" ? (
+              <Alert
+                variant="danger"
+                className="w-100"
+                onRetry={refreshCanRetry ? retryRefresh : undefined}
+              >
+                {refreshError ?? ar.errors.generic}
+              </Alert>
+            ) : null}
 
             <div className="cf-code-box w-100">
               <div className="small text-body-secondary mb-1">
@@ -255,13 +334,13 @@ export default function BookingConfirmationPage() {
               </div>
             </div>
 
-            {isConfirmed && !appointment.canCancel ? (
+            {isConfirmed && !canCancel ? (
               <p className="small text-body-secondary mb-0">
                 {ar.confirmation.cannotCancelHint}
               </p>
             ) : null}
 
-            {isConfirmed && appointment.canCancel && confirmingCancel ? (
+            {isConfirmed && canCancel && confirmingCancel ? (
               <Alert variant="warning" className="w-100">
                 <div className="d-flex flex-column gap-2">
                   <div className="fw-bold">
@@ -295,7 +374,7 @@ export default function BookingConfirmationPage() {
               <Link to="/" className="cf-btn cf-btn--primary">
                 {ar.common.backHome}
               </Link>
-              {isConfirmed && appointment.canCancel && !confirmingCancel ? (
+              {isConfirmed && canCancel && !confirmingCancel ? (
                 <Button
                   variant="outline"
                   onClick={() => setConfirmingCancel(true)}

@@ -5,13 +5,14 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   createAppointment,
   fetchDoctorById,
   fetchDoctorSlots,
   isApiError,
   isNetworkError,
+  isUnauthorizedError,
 } from "../api";
 import type { DaySlots, DoctorDetail } from "../api/types";
 import {
@@ -27,6 +28,7 @@ import {
 } from "../components/ui";
 import { ar } from "../content/ar";
 import { useAuth } from "../hooks/useAuth";
+import { saveStoredAppointment } from "../utils/bookingStorage";
 import { formatCairoDateTime, formatCairoTime } from "../utils/dateTime";
 import {
   isValidName,
@@ -34,8 +36,6 @@ import {
   normalizeName,
   normalizePhone,
 } from "../utils/validation";
-
-const BOOKING_STORAGE_PREFIX = "clinicflow_booking_";
 
 interface FieldErrors {
   patientName?: string;
@@ -45,13 +45,15 @@ interface FieldErrors {
 export default function DoctorBookingPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const location = useLocation();
+  const { user, me } = useAuth();
 
   const [doctor, setDoctor] = useState<DoctorDetail | null>(null);
   const [days, setDays] = useState<DaySlots[]>([]);
   const [loading, setLoading] = useState(Boolean(id));
   const [notFound, setNotFound] = useState(!id);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadCanRetry, setLoadCanRetry] = useState(true);
   const [reloadKey, setReloadKey] = useState(0);
 
   const [selectedDate, setSelectedDate] = useState<string>("");
@@ -65,6 +67,7 @@ export default function DoctorBookingPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitIsNetworkError, setSubmitIsNetworkError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   const effectivePatientName = nameTouched
     ? patientName
@@ -73,6 +76,7 @@ export default function DoctorBookingPage() {
   const retryLoad = useCallback(() => {
     setLoading(true);
     setLoadError(null);
+    setLoadCanRetry(true);
     setNotFound(false);
     setReloadKey((prev) => prev + 1);
   }, []);
@@ -110,6 +114,7 @@ export default function DoctorBookingPage() {
           setNotFound(true);
         } else {
           setLoadError(isApiError(err) ? err.message : ar.errors.generic);
+          setLoadCanRetry(!isUnauthorizedError(err));
         }
       } finally {
         if (active) {
@@ -177,6 +182,7 @@ export default function DoctorBookingPage() {
   async function submitBooking() {
     setSubmitError(null);
     setSubmitIsNetworkError(false);
+    setSessionExpired(false);
 
     if (!doctor || !selectedStartsAt) {
       return;
@@ -190,6 +196,16 @@ export default function DoctorBookingPage() {
 
     setSubmitting(true);
     try {
+      if (user) {
+        const currentUser = await me();
+        if (!currentUser) {
+          setPatientName(effectivePatientName);
+          setNameTouched(true);
+          setSessionExpired(true);
+          return;
+        }
+      }
+
       const response = await createAppointment({
         doctorId: doctor.id,
         startsAt: selectedStartsAt,
@@ -197,21 +213,22 @@ export default function DoctorBookingPage() {
         patientPhone: normalizePhone(patientPhone),
       });
 
-      try {
-        sessionStorage.setItem(
-          `${BOOKING_STORAGE_PREFIX}${response.appointment.code}`,
-          JSON.stringify(response.appointment),
-        );
-      } catch {
-        setSubmitError(null);
-      }
+      saveStoredAppointment(response.appointment);
 
       navigate(`/booking/${response.appointment.code}`, {
         state: { appointment: response.appointment },
       });
     } catch (err) {
       if (isApiError(err)) {
-        if (err.code === "SLOT_TAKEN") {
+        const slotRejected =
+          err.code === "SLOT_TAKEN" ||
+          (err.status === 400 &&
+            Boolean(err.fields?.startsAt || err.fields?.doctorId));
+        if (slotRejected) {
+          setFieldErrors({
+            patientName: err.fields?.patientName,
+            patientPhone: err.fields?.patientPhone,
+          });
           setSubmitError(ar.errors.slotTaken);
           setSelectedStartsAt(null);
           await refreshSlotsOnly();
@@ -262,7 +279,7 @@ export default function DoctorBookingPage() {
       <div className="container py-5">
         <ErrorState
           message={loadError ?? ar.errors.generic}
-          onRetry={retryLoad}
+          onRetry={loadCanRetry ? retryLoad : undefined}
         />
       </div>
     );
@@ -453,6 +470,30 @@ export default function DoctorBookingPage() {
                 </div>
               </div>
             </Card>
+
+            {sessionExpired ? (
+              <Alert variant="warning" onClose={() => setSessionExpired(false)}>
+                <div className="d-flex flex-column gap-2">
+                  <span>{ar.booking.sessionExpiredMessage}</span>
+                  <div className="d-flex flex-wrap gap-2">
+                    <Link
+                      to="/login"
+                      state={{ from: location }}
+                      className="cf-btn cf-btn--primary cf-btn--sm"
+                    >
+                      {ar.booking.loginAgain}
+                    </Link>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setSessionExpired(false)}
+                    >
+                      {ar.booking.continueAsGuest}
+                    </Button>
+                  </div>
+                </div>
+              </Alert>
+            ) : null}
 
             {submitError ? (
               <Alert

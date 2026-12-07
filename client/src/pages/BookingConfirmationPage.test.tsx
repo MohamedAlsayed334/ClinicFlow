@@ -1,7 +1,13 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { Appointment } from "../api/types";
+import { ar } from "../content/ar";
+import {
+  BOOKING_STORAGE_MAX_AGE_MS,
+  readStoredAppointment,
+  saveStoredAppointment,
+} from "../utils/bookingStorage";
 import BookingConfirmationPage from "./BookingConfirmationPage";
 
 const SAMPLE_APPOINTMENT: Appointment = {
@@ -22,18 +28,65 @@ const SAMPLE_APPOINTMENT: Appointment = {
   canCancel: true,
 };
 
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 describe("BookingConfirmationPage", () => {
   beforeEach(() => {
     sessionStorage.clear();
   });
 
-  it("renders booking details, code, copy button, and cancel button when canCancel is true", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("stores appointments with savedAt without status or canCancel and ignores entries older than 30 minutes", () => {
+    const now = 1_700_000_000_000;
+    saveStoredAppointment(SAMPLE_APPOINTMENT, now);
+
+    const raw = JSON.parse(
+      sessionStorage.getItem("clinicflow_booking_AB12CD34") ?? "{}",
+    ) as { savedAt: number; appointment: Record<string, unknown> };
+
+    expect(raw.savedAt).toBe(now);
+    expect(raw.appointment.status).toBeUndefined();
+    expect(raw.appointment.canCancel).toBeUndefined();
+
+    expect(
+      readStoredAppointment("AB12CD34", now + BOOKING_STORAGE_MAX_AGE_MS),
+    ).not.toBeNull();
+    expect(
+      readStoredAppointment("AB12CD34", now + BOOKING_STORAGE_MAX_AGE_MS + 1),
+    ).toBeNull();
+    expect(sessionStorage.getItem("clinicflow_booking_AB12CD34")).toBeNull();
+  });
+
+  it("refreshes on mount via lookup and computes cancel button from fresh response instead of stored state", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({
+        appointment: {
+          ...SAMPLE_APPOINTMENT,
+          patientName: "أحمد محمد المحدث",
+          canCancel: false,
+        },
+      }),
+    );
+
     render(
       <MemoryRouter
         initialEntries={[
           {
             pathname: "/booking/AB12CD34",
-            state: { appointment: SAMPLE_APPOINTMENT },
+            state: {
+              appointment: {
+                ...SAMPLE_APPOINTMENT,
+                canCancel: true,
+              },
+            },
           },
         ]}
       >
@@ -44,48 +97,105 @@ describe("BookingConfirmationPage", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "حجزك اتأكد بنجاح" }),
+      await screen.findByRole("heading", {
+        name: ar.confirmation.confirmedTitle,
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByText("AB12CD34")).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "/appointments/lookup?code=AB12CD34&phone=01012345678",
+      ),
+      expect.any(Object),
+    );
+    expect(screen.getByText(/أحمد محمد المحدث/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "نسخ الكود" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/أحمد محمد/)).toBeInTheDocument();
-    expect(screen.getByText(/د. مريم أحمد/)).toBeInTheDocument();
-    expect(screen.getByText(/عيادة الشفاء/)).toBeInTheDocument();
+      screen.queryByRole("button", { name: ar.confirmation.cancelButton }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "إلغاء الحجز" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "العودة للرئيسية" }),
+      screen.getByText(ar.confirmation.cannotCancelHint),
     ).toBeInTheDocument();
   });
 
-  it("reads appointment from sessionStorage and hides cancel button when canCancel is false", () => {
-    sessionStorage.setItem(
-      "clinicflow_booking_XY98ZW76",
-      JSON.stringify({
-        ...SAMPLE_APPOINTMENT,
-        code: "XY98ZW76",
-        canCancel: false,
-      }),
+  it("shows the not-found message when the lookup refresh returns 404", async () => {
+    saveStoredAppointment(SAMPLE_APPOINTMENT);
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse({ error: { code: "NOT_FOUND", message: "غير موجود" } }, 404),
     );
 
     render(
-      <MemoryRouter initialEntries={["/booking/XY98ZW76"]}>
+      <MemoryRouter initialEntries={["/booking/AB12CD34"]}>
         <Routes>
           <Route path="/booking/:code" element={<BookingConfirmationPage />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("XY98ZW76")).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "إلغاء الحجز" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByText("لا يمكن إلغاء الحجز قبل الموعد بأقل من 3 ساعات."),
+      await screen.findByText(ar.lookup.notFoundMessage),
     ).toBeInTheDocument();
+    expect(sessionStorage.getItem("clinicflow_booking_AB12CD34")).toBeNull();
+  });
+
+  it("shows stored data with a retry button on network error and removes sessionStorage entry on cancel", async () => {
+    saveStoredAppointment(SAMPLE_APPOINTMENT);
+    let lookupCalls = 0;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.includes("/appointments/lookup")) {
+        lookupCalls += 1;
+        if (lookupCalls === 1) {
+          return Promise.reject(new TypeError("Failed to fetch"));
+        }
+        return Promise.resolve(
+          jsonResponse({ appointment: SAMPLE_APPOINTMENT }),
+        );
+      }
+      if (url.endsWith("/appointments/cancel")) {
+        return Promise.resolve(
+          jsonResponse({
+            appointment: {
+              ...SAMPLE_APPOINTMENT,
+              status: "cancelled",
+              canCancel: false,
+            },
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({}, 404));
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/booking/AB12CD34"]}>
+        <Routes>
+          <Route path="/booking/:code" element={<BookingConfirmationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(ar.errors.network)).toBeInTheDocument();
+    expect(screen.getByText("AB12CD34")).toBeInTheDocument();
+    expect(screen.getByText(/أحمد محمد/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: ar.confirmation.cancelButton }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: ar.common.retry }));
+
+    const cancelBtn = await screen.findByRole("button", {
+      name: ar.confirmation.cancelButton,
+    });
+    fireEvent.click(cancelBtn);
+    fireEvent.click(
+      screen.getByRole("button", { name: ar.confirmation.cancelConfirmYes }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(ar.confirmation.cancelSuccessMessage),
+      ).toBeInTheDocument();
+    });
+    expect(sessionStorage.getItem("clinicflow_booking_AB12CD34")).toBeNull();
   });
 
   it("shows fallback with lookup link when neither router state nor sessionStorage exists", () => {
