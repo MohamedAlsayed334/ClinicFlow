@@ -85,12 +85,23 @@ docker compose up --build
 
 > **Note:** Make sure `server/.env` and `client/.env` files exist before running Docker.
 
+Docker notes:
+
+- There is no database container. With a local MongoDB, the server container cannot reach `127.0.0.1` on your machine. Use `host.docker.internal` in `MONGODB_URI` (for example `mongodb://host.docker.internal:27017/clinicflow`), or use Atlas.
+- `VITE_API_URL` is baked into the client at build time. `docker-compose.yml` passes it as a build argument and defaults to `http://localhost:4000/api`; export `VITE_API_URL` before `docker compose up --build` to change it.
+- Seed from a second terminal with `docker compose exec server npm run seed`.
+- Keep `CLIENT_ORIGIN` at `http://localhost:5173` so cookies and CORS match the browser origin.
+
 ## Running Tests
 
 ```bash
 cd server && npm test
 cd client && npm test
 ```
+
+Server tests use Supertest and mongodb-memory-server, so they never touch Atlas or live Stripe. On the first run mongodb-memory-server downloads `mongod`; behind a restrictive network, point `MONGOMS_SYSTEM_BINARY` at a local binary.
+
+The manual end-to-end checklist is [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md).
 
 ## Seeding the Database
 
@@ -128,6 +139,35 @@ npm run format:check  # check formatting without fixing
 ├── PHASES.md        Build order, status, and gates
 └── AGENTS.md        Agent rules and constraints
 ```
+
+## Accounts and Roles
+
+- Patients register at `/register` and land on their appointments.
+- The admin account is created by `npm run seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; log in at `/login` and you are redirected to `/admin/doctors`.
+- The front-desk account is created by `npm run seed` from `EMPLOYEE_EMAIL` and `EMPLOYEE_PASSWORD`; it lands on `/employee/appointments`.
+- Doctor accounts are not seeded. An admin creates or links one from the doctor form and hands over the temporary password.
+
+## Payments (Stripe test mode)
+
+Online payment uses Stripe hosted checkout in **test mode** only. Cash is recorded by the front desk at the doctor's fixed fee with no amount input.
+
+1. Put test keys in `server/.env`: `STRIPE_SECRET_KEY` (`sk_test_...`) and `STRIPE_WEBHOOK_SECRET` (`whsec_...`).
+2. Forward webhooks to the local API:
+   ```bash
+   stripe listen --forward-to localhost:4000/api/payments/webhook
+   ```
+3. Copy the printed `whsec_...` into `STRIPE_WEBHOOK_SECRET` and restart the server.
+4. Book a slot with الدفع أونلاين and pay with `4242 4242 4242 4242`, any future expiry date, and any CVC.
+
+A checkout that is not completed within 15 minutes expires and its slot returns to the public list. Refunds are issued from the admin payments panel against the same test-mode account. Webhook signatures are verified, and events are applied idempotently.
+
+## Known Limitations
+
+- Docker Compose has no database service, so a local MongoDB needs `host.docker.internal` in `MONGODB_URI`; otherwise use Atlas. The container flow was not verified in the build environment because Docker was unavailable there.
+- Doctor images depend on the external `DOCTOR_IMAGE_BASE_URL` host; without it the seeded SVG fallback is shown.
+- Stripe features need test-mode keys and the Stripe CLI for webhooks. Automated tests use fixtures and never call Stripe, Atlas, or the image host.
+- Times are stored in UTC and shown in Cairo time; no other timezone is supported.
+- The `ADMIN_*` and `EMPLOYEE_*` passwords come from `.env` and are not rotated by the app.
 
 ## API
 

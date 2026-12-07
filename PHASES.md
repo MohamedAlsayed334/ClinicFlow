@@ -10,11 +10,11 @@ Change nothing outside the current phase. If a phase is blocked, stop and report
 |---|---|---|---|
 | 0 | `phase-0-setup`, PR #1 | Repo setup and tooling | **Merged** |
 | 1 | `phase-1-api-core`, PR #3 | API core | **Merged** |
-| 2 | `phase-2-auth-booking` | Auth, doctor accounts, appointments, employee, payments, clinical records, admin API | **Next** |
-| 3 | `phase-3-client-foundation` | Client foundation and home | Planned |
-| 4 | `phase-4-public-pages` | Public pages with payment choice | Planned |
-| 5 | `phase-5-accounts-admin` | Patient, doctor, employee, and admin pages | Planned |
-| 6 | `phase-6-polish` | Polish, QA, docs | Planned |
+| 2 | `phase-2-auth-booking` | Auth, doctor accounts, appointments, employee, payments, clinical records, admin API | **Merged** — issues #6, #8, #10, #11, #13 |
+| 3 | `phase-3-client-foundation` | Client foundation and home | **Merged** — issue #5 |
+| 4 | `phase-4-public-pages` | Public pages with payment choice | **Merged** — issue #7 |
+| 5 | `phase-5-accounts-admin` | Patient, doctor, employee, and admin pages | **Merged** — issues #9, #12, #14, #16 |
+| 6 | `phase-6-polish` | Polish, QA, docs | **In progress** — issue #15 |
 
 PR #2 was closed because its commits predated the rebase of Phase 0; PR #3 carries the identical Phase 1 tree on top of current `main`. PR #4 is merged and carries the requirements refresh, including the doctor role, clinical records, and doctor images.
 
@@ -50,11 +50,11 @@ Work is tracked as 12 labelled GitHub issues: #5–#16. Backend issues carry `ba
 
 **Exit gate:** 25/25 server tests pass, seed produces 24 doctors with about 12 pediatric doctors in مدينة نصر, slots are UTC ISO strings. The database-dependent acceptance check is an owner command (`cd server && npm run seed`) because no Atlas credentials were used by the agent.
 
-**Carry-over:** model-level schedule validators and the health failure test are scheduled for Phases 2 and 6.
+**Carry-over:** model-level schedule validators landed in Phase 2; the health failure test lands in Phase 6.
 
 ---
 
-## Phase 2 — Auth, appointments, employee, payments, clinical records, and admin API (next)
+## Phase 2 — Auth, appointments, employee, payments, clinical records, and admin API (done)
 
 **Branch:** `phase-2-auth-booking`
 
