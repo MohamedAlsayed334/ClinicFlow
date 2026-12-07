@@ -206,3 +206,68 @@ export interface PatientRecord {
 export interface MyRecordsResponse {
   records: PatientRecord[];
 }
+
+export interface QueueDoctorDto {
+  id: string;
+  nameAr: string;
+  clinicName: string;
+  clinicAddress: string;
+  consultationFee: number;
+}
+
+export interface QueueAppointmentDto {
+  id: string;
+  code: string;
+  patientName: string;
+  patientPhone: string;
+  startsAt: string;
+  endsAt: string;
+  status: AppointmentStatus;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  checkedInAt: string | null;
+  checkedInBy: string | null;
+  doctor: QueueDoctorDto;
+}
+
+export interface DoctorQueueResponse {
+  today: QueueAppointmentDto[];
+  upcoming: QueueAppointmentDto[];
+}
+
+export interface DoctorVisitDto extends VisitRecord {
+  patientId: string | null;
+  doctorId: string;
+  authorId: string;
+}
+
+export interface PatientHistoryResponse {
+  patient: {
+    id: string | null;
+    name: string;
+    phone: string;
+  };
+  appointments: QueueAppointmentDto[];
+  visits: DoctorVisitDto[];
+  prescriptions: PrescriptionRecord[];
+}
+
+export interface RecordVisitPayload {
+  symptomsAr: string;
+  diagnosisAr: string;
+  notesAr: string;
+}
+
+export interface UpdateVisitPayload {
+  symptomsAr?: string;
+  diagnosisAr?: string;
+  notesAr?: string;
+}
+
+export interface AddPrescriptionPayload {
+  medicationAr: string;
+  doseAr: string;
+  frequencyAr: string;
+  durationDays: number;
+  notesAr?: string;
+}

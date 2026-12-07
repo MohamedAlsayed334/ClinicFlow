@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AppRoutes } from "./App";
+import { ar } from "./content/ar";
 
 describe("App", () => {
   const originalFetch = globalThis.fetch;
@@ -151,4 +152,142 @@ describe("App", () => {
     });
     scrollSpy.mockRestore();
   });
+
+  it.each<[string, string]>([
+    ["/doctor/appointments", ar.doctorWorkspace.pageTitle],
+    ["/doctor/patients/01012345678", ar.doctorWorkspace.patientFileTitle],
+  ])("allows a doctor to access %s", async (path, heading) => {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              user: {
+                id: "doctor-user-1",
+                name: "د. كريم حسن",
+                email: "karim@example.com",
+                role: "doctor",
+              },
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
+        );
+      }
+      if (url.includes("/doctor/patients/")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              patient: {
+                id: "patient-1",
+                name: "منى علي",
+                phone: "01012345678",
+              },
+              appointments: [],
+              visits: [],
+              prescriptions: [],
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ today: [], upcoming: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    }) as typeof fetch;
+
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it.each<[string | null, string, string]>([
+    ["patient", "/doctor/appointments", ar.myAppointments.pageTitle],
+    ["patient", "/doctor/patients/01012345678", ar.myAppointments.pageTitle],
+    ["employee", "/doctor/appointments", ar.routes.employeeAppointmentsTitle],
+    [
+      "employee",
+      "/doctor/patients/01012345678",
+      ar.routes.employeeAppointmentsTitle,
+    ],
+    ["admin", "/doctor/appointments", ar.routes.adminDoctorsTitle],
+    ["admin", "/doctor/patients/01012345678", ar.routes.adminDoctorsTitle],
+    [null, "/doctor/appointments", ar.auth.loginTitle],
+    [null, "/doctor/patients/01012345678", ar.auth.loginTitle],
+  ])(
+    "redirects a %s visitor away from the doctor workspace route %s",
+    async (role, path, heading) => {
+      globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/auth/me")) {
+          if (role === null) {
+            return Promise.resolve(
+              new Response(
+                JSON.stringify({ error: { code: "UNAUTHENTICATED" } }),
+                {
+                  status: 401,
+                  headers: { "Content-Type": "application/json" },
+                },
+              ),
+            );
+          }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                user: {
+                  id: "user-1",
+                  name: "مستخدم الاختبار",
+                  email: "user@example.com",
+                  role,
+                },
+              }),
+              {
+                status: 200,
+                headers: { "Content-Type": "application/json" },
+              },
+            ),
+          );
+        }
+        if (url.includes("/me/appointments")) {
+          return Promise.resolve(
+            new Response(JSON.stringify({ upcoming: [], past: [] }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            }),
+          );
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ records: [] }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }) as typeof fetch;
+
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <AppRoutes />
+        </MemoryRouter>,
+      );
+
+      expect(
+        await screen.findByRole("heading", { name: heading }),
+      ).toBeInTheDocument();
+    },
+  );
 });

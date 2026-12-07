@@ -5,7 +5,9 @@ import { ScrollToTop } from "./components/ScrollToTop";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import BookingConfirmationPage from "./pages/BookingConfirmationPage";
+import DoctorAppointmentsPage from "./pages/DoctorAppointmentsPage";
 import DoctorDetailPage from "./pages/DoctorDetailPage";
+import DoctorPatientFilePage from "./pages/DoctorPatientFilePage";
 import DoctorsPage from "./pages/DoctorsPage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
@@ -48,13 +50,17 @@ export function AppRoutes() {
           <Route
             path="/doctor/appointments"
             element={
-              <PlaceholderPage title={ar.routes.doctorAppointmentsTitle} />
+              <RequireRole allowed={["doctor"]}>
+                <DoctorAppointmentsPage />
+              </RequireRole>
             }
           />
           <Route
             path="/doctor/patients/:patientId"
             element={
-              <PlaceholderPage title={ar.routes.doctorPatientFileTitle} />
+              <RequireRole allowed={["doctor"]}>
+                <DoctorPatientFilePage />
+              </RequireRole>
             }
           />
           <Route
