@@ -1,8 +1,10 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { AdminLayout } from "./components/admin";
 import { AppLayout } from "./components/layout";
 import { RequireAdmin, RequireAuth } from "./components/RouteGuards";
 import { AuthProvider } from "./context/AuthProvider";
 import AdminAppointmentsPage from "./pages/AdminAppointmentsPage";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminDoctorFormPage from "./pages/AdminDoctorFormPage";
 import AdminDoctorsPage from "./pages/AdminDoctorsPage";
 import BookingConfirmationPage from "./pages/BookingConfirmationPage";
@@ -31,11 +33,12 @@ export function AppRoutes() {
           <Route path="/my-appointments" element={<MyAppointmentsPage />} />
         </Route>
 
-        <Route element={<RequireAdmin />}>
-          <Route
-            path="/admin"
-            element={<Navigate to="/admin/doctors" replace />}
-          />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      <Route element={<RequireAdmin />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/admin/doctors" element={<AdminDoctorsPage />} />
           <Route path="/admin/doctors/new" element={<AdminDoctorFormPage />} />
           <Route
@@ -47,8 +50,6 @@ export function AppRoutes() {
             element={<AdminAppointmentsPage />}
           />
         </Route>
-
-        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );
