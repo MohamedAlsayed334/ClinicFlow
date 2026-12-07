@@ -71,6 +71,7 @@ interface AdminAppointmentLean {
 
 function mapAppointmentToDto(
   appointment: AdminAppointmentLean,
+  now: Date,
 ): AdminAppointmentDto {
   const doctor = appointment.doctor;
   return {
@@ -84,7 +85,9 @@ function mapAppointmentToDto(
       ? appointment.cancelledAt.toISOString()
       : null,
     cancelledBy: appointment.cancelledBy ?? null,
-    canCancel: appointment.status === "confirmed",
+    canCancel:
+      appointment.status === "confirmed" &&
+      appointment.startsAt.getTime() >= now.getTime(),
     doctor: doctor
       ? {
           id: String(doctor._id),
@@ -131,6 +134,7 @@ function buildAppointmentFilter(
 
 export async function listAdminAppointments(
   filters: AdminAppointmentFilters,
+  now: Date = new Date(),
 ): Promise<AdminAppointmentListResponse> {
   const filter = buildAppointmentFilter(filters);
 
@@ -148,7 +152,9 @@ export async function listAdminAppointments(
   ]);
 
   return {
-    items: appointments.map(mapAppointmentToDto),
+    items: appointments.map((appointment) =>
+      mapAppointmentToDto(appointment, now),
+    ),
     total,
     page: filters.page,
     pageSize: filters.pageSize,
@@ -192,5 +198,5 @@ export async function cancelAdminAppointment(
     throw createConflictError("ALREADY_CANCELLED", ar.alreadyCancelled);
   }
 
-  return mapAppointmentToDto({ ...updated, doctor: appointment.doctor });
+  return mapAppointmentToDto({ ...updated, doctor: appointment.doctor }, now);
 }

@@ -739,6 +739,52 @@ describe("Admin appointments", () => {
     });
   });
 
+  it("marks confirmed appointments with a past startsAt as not cancellable", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const nowCairo = DateTime.now()
+      .setZone("Africa/Cairo")
+      .set({ second: 0, millisecond: 0 });
+    vi.setSystemTime(nowCairo.toJSDate());
+
+    const doctor = await createDoctor();
+    const pastStart = nowCairo.minus({ hours: 1 }).toJSDate();
+    const futureStart = nowCairo.plus({ hours: 1 }).toJSDate();
+
+    await Appointment.insertMany([
+      {
+        code: "PASTADM1",
+        doctor: doctor.id,
+        patientName: "مريض سابق",
+        patientPhone: "01012345678",
+        startsAt: pastStart,
+        endsAt: new Date(pastStart.getTime() + 30 * 60 * 1000),
+        status: "confirmed",
+      },
+      {
+        code: "FUTRADM1",
+        doctor: doctor.id,
+        patientName: "مريض قادم",
+        patientPhone: "01112345678",
+        startsAt: futureStart,
+        endsAt: new Date(futureStart.getTime() + 30 * 60 * 1000),
+        status: "confirmed",
+      },
+    ]);
+
+    const res = await request(app)
+      .get("/api/admin/appointments")
+      .set("Cookie", adminCookie);
+
+    expect(res.status).toBe(200);
+    const items = res.body.items as Array<{ code: string; canCancel: boolean }>;
+    expect(items.find((item) => item.code === "PASTADM1")?.canCancel).toBe(
+      false,
+    );
+    expect(items.find((item) => item.code === "FUTRADM1")?.canCancel).toBe(
+      true,
+    );
+  });
+
   it("cancels inside the 3-hour window, marks cancelledBy admin, and frees the slot", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const nowCairo = DateTime.fromISO("2026-12-01T12:00:00", {
