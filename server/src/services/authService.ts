@@ -16,6 +16,8 @@ import {
 } from "../utils/validation.js";
 
 const BCRYPT_COST = 10;
+const DUMMY_PASSWORD_HASH =
+  "$2b$10$7u7bWg0tH5NS5OFOGY.1bOnLPIRL9Cp8SYlqY934Sfa.nzXKgQaP.";
 const JWT_EXPIRES_IN = "7d";
 const AUTH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -164,6 +166,7 @@ export async function loginUser(input: LoginInput): Promise<AuthResult> {
     .lean();
 
   if (!userDoc) {
+    await bcrypt.compare(input.password, DUMMY_PASSWORD_HASH);
     throw createInvalidCredentialsError();
   }
 

@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import express, { NextFunction, Request, Response } from "express";
 import request from "supertest";
 import mongoose from "mongoose";
@@ -233,6 +241,30 @@ describe("Auth endpoints", () => {
     expect(wrongEmail.body.error.message).toBe(
       wrongPassword.body.error.message,
     );
+  });
+
+  it("runs a bcrypt comparison against a dummy hash when the email is unknown", async () => {
+    const compareSpy = vi.spyOn(bcrypt, "compare");
+
+    try {
+      const res = await request(app).post("/api/auth/login").send({
+        email: "missing@example.com",
+        password: "Password123",
+      });
+
+      expect(res.status).toBe(401);
+      expect(res.body.error).toEqual({
+        code: "INVALID_CREDENTIALS",
+        message: ar.invalidCredentials,
+      });
+      expect(compareSpy).toHaveBeenCalledTimes(1);
+      expect(compareSpy).toHaveBeenCalledWith(
+        "Password123",
+        expect.stringMatching(/^\$2[aby]\$10\$/),
+      );
+    } finally {
+      compareSpy.mockRestore();
+    }
   });
 
   it("returns 401 UNAUTHENTICATED on /api/auth/me when token is missing or invalid", async () => {
