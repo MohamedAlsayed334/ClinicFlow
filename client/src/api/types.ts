@@ -292,3 +292,111 @@ export interface RecordCashPaymentResponse {
   appointment: QueueAppointmentDto;
   payment: CashPaymentDto;
 }
+
+export interface AdminDoctorDto {
+  id: string;
+  nameAr: string;
+  titleAr: string;
+  specialty: MetadataItem | null;
+  area: MetadataItem | null;
+  yearsOfExperience: number;
+  rating: number;
+  reviewCount: number;
+  consultationFee: number;
+  clinicName: string;
+  clinicAddress: string;
+  imageUrl: string | null;
+  weeklySchedule: WeeklyScheduleEntry[];
+  isActive: boolean;
+  hasAccount: boolean;
+  createdAt: string;
+}
+
+export interface AdminDoctorPayload {
+  nameAr: string;
+  titleAr: string;
+  specialtyId: string;
+  areaId: string;
+  yearsOfExperience: number;
+  rating?: number;
+  reviewCount?: number;
+  consultationFee: number;
+  clinicName: string;
+  clinicAddress: string;
+  imageReference?: string | null;
+  weeklySchedule?: WeeklyScheduleEntry[];
+}
+
+export interface AdminDoctorsResponse {
+  doctors: AdminDoctorDto[];
+}
+
+export interface DoctorAccountPayload {
+  email: string;
+  password: string;
+}
+
+export interface AdminAppointmentDto {
+  id: string;
+  code: string;
+  doctor: AppointmentDoctorSummary;
+  patientName: string;
+  patientPhone: string;
+  patientUserId: string | null;
+  startsAt: string;
+  endsAt: string;
+  status: AppointmentStatus;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  checkedInAt: string | null;
+  cancelledAt: string | null;
+  cancelledBy: CancelledBy | null;
+  canCancel: boolean;
+}
+
+export interface AdminAppointmentsQuery {
+  doctorId?: string;
+  status?: string;
+  paymentStatus?: string;
+  paymentMethod?: string;
+  from?: string;
+  to?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AdminAppointmentsResponse {
+  items: AdminAppointmentDto[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface PaymentRecord {
+  id: string;
+  appointmentId: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  currency: string;
+  checkoutUrl: string | null;
+  paidAt: string | null;
+  refundedAt: string | null;
+  refundError: string | null;
+  recordedBy: string | null;
+  previousAmount: number | null;
+  correctedAt: string | null;
+  correctionReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentsResponse {
+  payments: PaymentRecord[];
+}
+
+export interface CorrectPaymentPayload {
+  amount: number;
+  reason?: string;
+}
