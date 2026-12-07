@@ -22,7 +22,10 @@ import {
   requireAuth,
 } from "../middleware/authMiddleware.js";
 import { errorHandler } from "../middleware/errorHandler.js";
-import { loginRateLimiterStore } from "../middleware/rateLimitMiddleware.js";
+import {
+  loginRateLimiterStore,
+  registerRateLimiterStore,
+} from "../middleware/rateLimitMiddleware.js";
 import { User } from "../models/User.js";
 import { getAuthCookieOptions } from "../services/authService.js";
 
@@ -36,6 +39,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   loginRateLimiterStore.shutdown();
+  registerRateLimiterStore.shutdown();
   await mongoose.disconnect();
   if (mongoServer) {
     await mongoServer.stop();
@@ -45,6 +49,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await User.deleteMany({});
   await loginRateLimiterStore.resetAll();
+  await registerRateLimiterStore.resetAll();
 });
 
 function extractTokenCookieHeader(res: request.Response): string {
@@ -320,6 +325,41 @@ describe("Auth endpoints", () => {
     });
     expect(failed.status).toBe(401);
     expect(failed.body.error.code).toBe("INVALID_CREDENTIALS");
+  });
+
+  it("rate limits registration after 20 requests per hour without affecting login", async () => {
+    const registered = await request(app).post("/api/auth/register").send({
+      name: "مريض مسجل",
+      email: "registered@example.com",
+      password: "Password123",
+    });
+    expect(registered.status).toBe(201);
+
+    for (let i = 0; i < 19; i += 1) {
+      const invalid = await request(app).post("/api/auth/register").send({
+        name: "أ",
+        email: "not-an-email",
+        password: "1",
+      });
+      expect(invalid.status).toBe(400);
+    }
+
+    const blocked = await request(app).post("/api/auth/register").send({
+      name: "مريض محجوب",
+      email: "blocked@example.com",
+      password: "Password123",
+    });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toEqual({
+      code: "RATE_LIMITED",
+      message: ar.rateLimited,
+    });
+
+    const login = await request(app).post("/api/auth/login").send({
+      email: "registered@example.com",
+      password: "Password123",
+    });
+    expect(login.status).toBe(200);
   });
 });
 
