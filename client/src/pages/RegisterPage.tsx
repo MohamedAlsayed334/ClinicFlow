@@ -39,8 +39,7 @@ export default function RegisterPage() {
     if (!user) {
       return;
     }
-    const destination =
-      user.role === "admin" ? "/admin/doctors" : redirectTarget;
+    const destination = user.role === "admin" ? "/admin" : redirectTarget;
     navigate(destination, { replace: true });
   }, [navigate, redirectTarget, user]);
 

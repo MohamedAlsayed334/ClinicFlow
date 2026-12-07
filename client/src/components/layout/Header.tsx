@@ -175,7 +175,7 @@ export function Header() {
               <>
                 {user.role === "admin" ? (
                   <NavLink
-                    to="/admin/doctors"
+                    to="/admin"
                     onClick={closeMenus}
                     className={({ isActive }) =>
                       `cf-nav-link ${isActive ? "cf-nav-link--active" : ""}`
@@ -225,7 +225,7 @@ export function Header() {
                       </Link>
                       {user.role === "admin" ? (
                         <Link
-                          to="/admin/doctors"
+                          to="/admin"
                           role="menuitem"
                           className="cf-dropdown-item"
                           onClick={closeMenus}
