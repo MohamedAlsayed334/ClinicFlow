@@ -29,6 +29,10 @@ export function isNetworkError(error: unknown): boolean {
   return isApiError(error) && error.code === "NETWORK_ERROR";
 }
 
+export function isUnauthorizedError(error: unknown): boolean {
+  return isApiError(error) && error.status === 401;
+}
+
 function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_URL;
   const raw =
@@ -94,6 +98,45 @@ async function readResponseJson(response: Response): Promise<unknown> {
   }
 }
 
+export interface SessionHandlers {
+  onUnauthorized?: () => void;
+  onAdminForbidden?: () => void;
+}
+
+let sessionHandlers: SessionHandlers = {};
+
+export function setSessionHandlers(handlers: SessionHandlers): () => void {
+  sessionHandlers = handlers;
+  return () => {
+    if (sessionHandlers === handlers) {
+      sessionHandlers = {};
+    }
+  };
+}
+
+function notifySessionHandlers(
+  status: number,
+  method: string,
+  path: string,
+): void {
+  const pathname = path.split("?")[0];
+  if (status === 401) {
+    const isExempt =
+      (method === "POST" && pathname === "/auth/login") ||
+      (method === "GET" && pathname === "/auth/me");
+    if (!isExempt) {
+      sessionHandlers.onUnauthorized?.();
+    }
+    return;
+  }
+  if (
+    status === 403 &&
+    (pathname === "/admin" || pathname.startsWith("/admin/"))
+  ) {
+    sessionHandlers.onAdminForbidden?.();
+  }
+}
+
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
@@ -115,10 +158,11 @@ export async function apiRequest<T>(
     bodyString = JSON.stringify(options.body);
   }
 
+  const method = options.method ?? "GET";
   let response: Response;
   try {
     response = await fetch(url, {
-      method: options.method ?? "GET",
+      method,
       credentials: "include",
       headers,
       body: bodyString,
@@ -132,6 +176,7 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     const parsedError = parseApiErrorBody(response.status, parsedBody);
+    notifySessionHandlers(response.status, method, normalizedPath);
     throw new ApiError(
       response.status,
       parsedError.code,

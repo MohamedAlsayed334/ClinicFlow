@@ -83,6 +83,26 @@ describe("RegisterPage", () => {
     vi.mocked(registerUser).mockReset();
   });
 
+  it("enforces the 8-character password rule on registration", async () => {
+    renderRegister();
+    await screen.findByLabelText(/^الاسم بالكامل/);
+
+    fireEvent.change(getNameField(), { target: { value: "سارة أحمد" } });
+    fireEvent.change(getEmailField(), {
+      target: { value: "sara@example.com" },
+    });
+    fireEvent.change(getPasswordField(), { target: { value: "1234567" } });
+    fireEvent.change(getConfirmField(), { target: { value: "1234567" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: ar.auth.registerButton }),
+    );
+
+    expect(
+      await screen.findByText(ar.validation.invalidPassword),
+    ).toBeInTheDocument();
+    expect(registerUser).not.toHaveBeenCalled();
+  });
+
   it("requires matching passwords before calling the API", () => {
     renderRegister();
 

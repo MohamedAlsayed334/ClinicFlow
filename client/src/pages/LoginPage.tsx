@@ -5,11 +5,7 @@ import { Alert, Button, Card, FormField } from "../components/ui";
 import { ar } from "../content/ar";
 import { useAuth } from "../hooks/useAuth";
 import { readPatientRedirectTarget } from "../utils/authRedirect";
-import {
-  isValidEmail,
-  isValidPassword,
-  normalizeEmail,
-} from "../utils/validation";
+import { isValidEmail, normalizeEmail } from "../utils/validation";
 
 interface LoginFieldErrors {
   email?: string;
@@ -49,8 +45,8 @@ export default function LoginPage() {
     if (!isValidEmail(email)) {
       nextErrors.email = ar.validation.invalidEmail;
     }
-    if (!isValidPassword(password)) {
-      nextErrors.password = ar.validation.invalidPassword;
+    if (password.length === 0) {
+      nextErrors.password = ar.validation.passwordRequired;
     }
 
     setFieldErrors(nextErrors);

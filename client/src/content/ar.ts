@@ -50,6 +50,7 @@ export const ar = {
     invalidName: "الاسم يجب أن يكون بين 3 و 60 حرفاً",
     invalidEmail: "البريد الإلكتروني غير صحيح",
     invalidPassword: "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
+    passwordRequired: "يرجى إدخال كلمة المرور",
     invalidBookingCode: "يرجى إدخال كود الحجز",
   },
   home: {
@@ -128,6 +129,7 @@ export const ar = {
     noSlotsSoon: "لا توجد مواعيد متاحة قريباً",
     chooseSlot: "اختار موعد",
     emptyTitle: "لا يوجد أطباء مطابقون لبحثك",
+    metadataError: "تعذر تحميل قوائم التخصصات والمناطق.",
     emptyDescription: "جرب تعديل الفلاتر أو مسحها لعرض جميع الأطباء المتاحين.",
   },
   booking: {
@@ -157,6 +159,10 @@ export const ar = {
     submittingButton: "جاري تأكيد الحجز...",
     notFoundTitle: "الطبيب غير موجود",
     notFoundMessage: "تعذر العثور على بيانات هذا الطبيب.",
+    sessionExpiredMessage:
+      "انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى أو أكمل الحجز كزائر.",
+    loginAgain: "تسجيل الدخول مرة أخرى",
+    continueAsGuest: "المتابعة كزائر",
   },
   confirmation: {
     confirmedTitle: "حجزك اتأكد بنجاح",
@@ -185,6 +191,7 @@ export const ar = {
     missingDescription:
       "للاطلاع على تفاصيل الحجز أو إلغائه، يرجى تأكيد رقم الموبايل في صفحة الاستعلام عن حجز.",
     goToLookup: "الاستعلام عن الحجز",
+    unverifiedTitle: "تفاصيل الحجز المحفوظة",
   },
   lookup: {
     title: "الاستعلام عن حجز أو إلغاؤه",
@@ -338,7 +345,6 @@ export const ar = {
       closedLabel: "مغلق",
       invalidTimeRange: "وقت البداية يجب أن يسبق وقت النهاية.",
       invalidTimeStep: "اختر وقتاً بفاصل 30 دقيقة.",
-      atLeastOneDay: "أضف يوم عمل واحداً على الأقل.",
       saveButton: "حفظ الطبيب",
       savingButton: "جاري الحفظ...",
       cancelButton: "إلغاء",
@@ -350,7 +356,7 @@ export const ar = {
       cannotDeactivate: "لا يمكن إيقاف الطبيب لوجود مواعيد قادمة مؤكدة.",
       requiredField: "هذا الحقل مطلوب.",
       invalidYears: "أدخل عدد سنوات خبرة صحيحاً (0 أو أكثر).",
-      invalidRating: "أدخل تقييماً بين 0 و 5.",
+      invalidRating: "أدخل تقييماً بين 0 و 5 برقم عشري واحد على الأكثر.",
       invalidReviewCount: "أدخل عدد مراجعات صحيحاً (0 أو أكثر).",
       invalidFee: "أدخل سعر كشف صحيحاً (0 أو أكثر).",
       am: "ص",

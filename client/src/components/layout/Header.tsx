@@ -43,7 +43,7 @@ export function Header() {
 
   async function handleLogout() {
     closeMenus();
-    await logout();
+    await logout().catch(() => undefined);
     navigate("/");
   }
 

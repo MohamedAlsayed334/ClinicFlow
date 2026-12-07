@@ -84,8 +84,29 @@ describe("LoginPage", () => {
     fireEvent.click(screen.getByRole("button", { name: ar.auth.loginButton }));
 
     expect(screen.getByText(ar.validation.invalidEmail)).toBeInTheDocument();
-    expect(screen.getByText(ar.validation.invalidPassword)).toBeInTheDocument();
+    expect(
+      screen.getByText(ar.validation.passwordRequired),
+    ).toBeInTheDocument();
     expect(loginUser).not.toHaveBeenCalled();
+  });
+
+  it("accepts a short non-empty password on the login form", async () => {
+    vi.mocked(loginUser).mockResolvedValue({ user: PATIENT });
+    renderLogin();
+
+    fireEvent.change(getField(ar.auth.emailLabel), {
+      target: { value: "patient@example.com" },
+    });
+    fireEvent.change(getField(ar.auth.passwordLabel), {
+      target: { value: "short" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: ar.auth.loginButton }));
+
+    expect(await screen.findByText("/my-appointments")).toBeInTheDocument();
+    expect(loginUser).toHaveBeenCalledWith({
+      email: "patient@example.com",
+      password: "short",
+    });
   });
 
   it("maps INVALID_CREDENTIALS to the Arabic credentials message", async () => {

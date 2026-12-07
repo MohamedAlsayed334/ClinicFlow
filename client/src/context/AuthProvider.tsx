@@ -7,13 +7,16 @@ import {
 } from "react";
 import {
   getCurrentUser,
+  isUnauthorizedError,
   loginUser,
   logoutUser,
   registerUser,
+  setSessionHandlers,
   type LoginInput,
   type RegisterInput,
   type User,
 } from "../api";
+import { clearStoredAppointments } from "../utils/bookingStorage";
 import { AuthContext, type AuthContextValue } from "./authContextValue";
 
 export interface AuthProviderProps {
@@ -25,18 +28,29 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const me = useCallback(async (): Promise<User | null> => {
-    setIsLoading(true);
     try {
       const response = await getCurrentUser();
       setUser(response.user);
       return response.user;
-    } catch {
-      setUser(null);
-      return null;
-    } finally {
-      setIsLoading(false);
+    } catch (error) {
+      if (isUnauthorizedError(error)) {
+        setUser(null);
+        return null;
+      }
+      throw error;
     }
   }, []);
+
+  useEffect(() => {
+    return setSessionHandlers({
+      onUnauthorized: () => {
+        setUser(null);
+      },
+      onAdminForbidden: () => {
+        void me().catch(() => undefined);
+      },
+    });
+  }, [me]);
 
   useEffect(() => {
     let active = true;
@@ -76,9 +90,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const logout = useCallback(async (): Promise<void> => {
     try {
-      await logoutUser();
+      await logoutUser().catch(() => undefined);
     } finally {
       setUser(null);
+      clearStoredAppointments();
     }
   }, []);
 

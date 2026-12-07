@@ -4,7 +4,10 @@ export {
   buildQueryString,
   isApiError,
   isNetworkError,
+  isUnauthorizedError,
+  setSessionHandlers,
 } from "./client";
+export type { SessionHandlers } from "./client";
 export { getCurrentUser, loginUser, logoutUser, registerUser } from "./authApi";
 export {
   fetchDoctorById,
