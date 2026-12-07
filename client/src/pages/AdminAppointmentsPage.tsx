@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   cancelAdminAppointment,
   fetchAdminAppointments,
@@ -14,27 +14,32 @@ import type {
   CancelledBy,
 } from "../api/types";
 import { AdminPageHeader } from "../components/admin";
+import { DoctorsIcon, XCircleIcon } from "../components/admin/AdminIcons";
 import {
   Alert,
   Button,
   Card,
+  Chip,
   ConfirmDialog,
   EmptyState,
   ErrorState,
+  FormField,
   Pagination,
   Spinner,
   StatusPill,
 } from "../components/ui";
 import { ar } from "../content/ar";
-import { formatCairoDateTime } from "../utils/dateTime";
+import { formatCairoDateTime, getCairoTodayIsoDate } from "../utils/dateTime";
 
 const PAGE_SIZE = 10;
 
 type StatusFilter = "" | AppointmentStatus;
 
-function parseStatusFilter(value: string): StatusFilter {
-  return value === "confirmed" || value === "cancelled" ? value : "";
-}
+const STATUS_OPTIONS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
+  { value: "", label: ar.admin.appointments.allStatuses },
+  { value: "confirmed", label: ar.admin.appointments.confirmedStatus },
+  { value: "cancelled", label: ar.admin.appointments.cancelledStatus },
+];
 
 function getCancelledByLabel(value: CancelledBy | null): string | null {
   if (value === "admin") {
@@ -67,6 +72,7 @@ export default function AdminAppointmentsPage() {
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const cairoToday = getCairoTodayIsoDate();
   const hasFilters = Boolean(statusFilter || doctorFilter || dateFilter);
 
   const retryLoad = useCallback(() => {
@@ -132,15 +138,20 @@ export default function AdminAppointmentsPage() {
     };
   }, [statusFilter, doctorFilter, dateFilter, page, reloadKey]);
 
-  const statusLabel = useMemo(() => {
-    if (statusFilter === "confirmed") {
-      return ar.admin.appointments.confirmedStatus;
+  function handleStatusChange(nextStatus: StatusFilter) {
+    if (nextStatus === statusFilter) {
+      return;
     }
-    if (statusFilter === "cancelled") {
-      return ar.admin.appointments.cancelledStatus;
-    }
-    return "";
-  }, [statusFilter]);
+    setLoading(true);
+    setStatusFilter(nextStatus);
+    setPage(1);
+  }
+
+  function handleToggleToday() {
+    setLoading(true);
+    setDateFilter((prev) => (prev === cairoToday ? "" : cairoToday));
+    setPage(1);
+  }
 
   function clearFilters() {
     setLoading(true);
@@ -213,7 +224,7 @@ export default function AdminAppointmentsPage() {
   }
 
   return (
-    <div className="container py-4 py-md-5">
+    <div>
       <AdminPageHeader
         title={ar.admin.appointments.title}
         subtitle={ar.admin.appointments.subtitle}
@@ -230,84 +241,92 @@ export default function AdminAppointmentsPage() {
       ) : null}
 
       <Card padding="md" className="mb-4">
-        <div className="row g-3 align-items-end">
-          <div className="col-12 col-md-4">
-            <label htmlFor="admin-status-filter" className="cf-form-label">
-              {ar.admin.appointments.statusFilterLabel}
-            </label>
-            <select
-              id="admin-status-filter"
-              className="form-select"
-              value={statusFilter}
-              onChange={(event) => {
-                setLoading(true);
-                setStatusFilter(parseStatusFilter(event.target.value));
-                setPage(1);
-              }}
-            >
-              <option value="">{ar.admin.appointments.allStatuses}</option>
-              <option value="confirmed">
-                {ar.admin.appointments.confirmedStatus}
-              </option>
-              <option value="cancelled">
-                {ar.admin.appointments.cancelledStatus}
-              </option>
-            </select>
-          </div>
-
-          <div className="col-12 col-md-4">
-            <label htmlFor="admin-doctor-filter" className="cf-form-label">
-              {ar.admin.appointments.doctorFilterLabel}
-            </label>
-            <select
-              id="admin-doctor-filter"
-              className="form-select"
-              value={doctorFilter}
-              onChange={(event) => {
-                setLoading(true);
-                setDoctorFilter(event.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">{ar.admin.appointments.allDoctors}</option>
-              {doctorOptions.map((doctor) => (
-                <option key={doctor.id} value={doctor.id}>
-                  {doctor.nameAr}
-                </option>
+        <div className="d-flex flex-column gap-3">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div className="cf-chip-row align-items-center">
+              <span className="cf-form-label">
+                {ar.admin.appointments.statusFilterLabel}:
+              </span>
+              {STATUS_OPTIONS.map((option) => (
+                <Chip
+                  key={option.label}
+                  selected={statusFilter === option.value}
+                  onClick={() => handleStatusChange(option.value)}
+                >
+                  {option.label}
+                </Chip>
               ))}
-            </select>
+              <Chip
+                selected={dateFilter === cairoToday}
+                onClick={handleToggleToday}
+              >
+                {ar.admin.appointments.todayChip}
+              </Chip>
+            </div>
+
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={!hasFilters}
+              onClick={clearFilters}
+            >
+              {ar.admin.appointments.clearFilters}
+            </Button>
           </div>
 
-          <div className="col-12 col-md-4">
-            <label htmlFor="admin-date-filter" className="cf-form-label">
-              {ar.admin.appointments.dateFilterLabel}
-            </label>
-            <div className="d-flex gap-2">
-              <input
-                id="admin-date-filter"
-                type="date"
-                className="form-control"
-                value={dateFilter}
-                onChange={(event) => {
-                  setLoading(true);
-                  setDateFilter(event.target.value);
-                  setPage(1);
-                }}
-              />
-              <Button
-                variant="secondary"
-                disabled={!hasFilters}
-                onClick={clearFilters}
+          <div className="row g-3 align-items-end">
+            <div className="col-12 col-md-6">
+              <FormField
+                id="admin-doctor-filter"
+                label={ar.admin.appointments.doctorFilterLabel}
               >
-                {ar.admin.appointments.clearFilters}
-              </Button>
+                <div className="cf-select-wrap">
+                  <DoctorsIcon size={18} className="cf-select-icon" />
+                  <select
+                    id="admin-doctor-filter"
+                    className="form-select"
+                    value={doctorFilter}
+                    onChange={(event) => {
+                      setLoading(true);
+                      setDoctorFilter(event.target.value);
+                      setPage(1);
+                    }}
+                  >
+                    <option value="">{ar.admin.appointments.allDoctors}</option>
+                    {doctorOptions.map((doctor) => (
+                      <option key={doctor.id} value={doctor.id}>
+                        {doctor.nameAr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </FormField>
+            </div>
+
+            <div className="col-12 col-md-6">
+              <FormField
+                id="admin-date-filter"
+                label={ar.admin.appointments.dateFilterLabel}
+              >
+                <input
+                  id="admin-date-filter"
+                  type="date"
+                  className="form-control"
+                  value={dateFilter}
+                  onChange={(event) => {
+                    setLoading(true);
+                    setDateFilter(event.target.value);
+                    setPage(1);
+                  }}
+                />
+              </FormField>
             </div>
           </div>
         </div>
       </Card>
 
       {loading ? (
-        <Card padding="lg">
+        <Card padding="lg" className="text-center py-5">
           <Spinner />
         </Card>
       ) : error ? (
@@ -317,18 +336,12 @@ export default function AdminAppointmentsPage() {
           onRetry={errorCanRetry ? retryLoad : undefined}
         />
       ) : data ? (
-        <Card padding="md">
+        <>
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-            <span className="small text-body-secondary">
+            <Chip as="span">
               {ar.admin.appointments.resultsPrefix} {data.total}{" "}
               {ar.admin.appointments.resultsSuffix}
-            </span>
-            {statusLabel ? (
-              <StatusPill
-                label={statusLabel}
-                tone={statusFilter === "confirmed" ? "success" : "danger"}
-              />
-            ) : null}
+            </Chip>
           </div>
 
           {data.items.length === 0 ? (
@@ -353,12 +366,12 @@ export default function AdminAppointmentsPage() {
             />
           ) : (
             <>
-              <div className="cf-table-wrap">
-                <table className="table align-middle mb-0 cf-table">
+              <div className="cf-table-card">
+                <table className="cf-data-table">
                   <thead>
                     <tr>
-                      <th scope="col">{ar.admin.appointments.codeColumn}</th>
                       <th scope="col">{ar.admin.appointments.patientColumn}</th>
+                      <th scope="col">{ar.admin.appointments.codeColumn}</th>
                       <th scope="col">{ar.admin.appointments.doctorColumn}</th>
                       <th scope="col">{ar.admin.appointments.dateColumn}</th>
                       <th scope="col">{ar.admin.appointments.statusColumn}</th>
@@ -370,63 +383,94 @@ export default function AdminAppointmentsPage() {
                       const cancelledByLabel = getCancelledByLabel(
                         appointment.cancelledBy,
                       );
+                      const cancelledDetails = [
+                        cancelledByLabel,
+                        appointment.cancelledAt
+                          ? formatCairoDateTime(appointment.cancelledAt)
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ");
+
                       return (
                         <tr key={appointment.code}>
-                          <td className="fw-semibold">{appointment.code}</td>
-                          <td>
-                            <div className="fw-semibold">
+                          <td className="cf-cell-primary">
+                            <div className="fw-bold">
                               {appointment.patientName}
                             </div>
                             <div className="small text-body-secondary">
-                              {appointment.patientPhone}
+                              <span className="cf-ltr-inline">
+                                {appointment.patientPhone}
+                              </span>
                             </div>
                           </td>
-                          <td>
-                            <div className="fw-semibold">
-                              {appointment.doctor.nameAr}
-                            </div>
-                            <div className="small text-body-secondary">
-                              {appointment.doctor.titleAr}
-                            </div>
+                          <td data-label={ar.admin.appointments.codeColumn}>
+                            <span className="cf-code-chip cf-ltr-inline">
+                              {appointment.code}
+                            </span>
                           </td>
-                          <td className="text-nowrap">
-                            {formatCairoDateTime(appointment.startsAt)}
-                          </td>
-                          <td>
-                            <StatusPill
-                              label={
-                                appointment.status === "confirmed"
-                                  ? ar.admin.appointments.confirmedStatus
-                                  : ar.admin.appointments.cancelledStatus
-                              }
-                              tone={
-                                appointment.status === "confirmed"
-                                  ? "success"
-                                  : "danger"
-                              }
-                            />
-                            {appointment.cancelledAt ? (
-                              <div className="small text-body-secondary mt-1">
-                                {formatCairoDateTime(appointment.cancelledAt)}
-                                {cancelledByLabel
-                                  ? ` · ${cancelledByLabel}`
-                                  : ""}
+                          <td data-label={ar.admin.appointments.doctorColumn}>
+                            <div className="min-w-0">
+                              <div className="fw-semibold">
+                                {appointment.doctor.nameAr}
                               </div>
-                            ) : null}
+                              <div className="small text-body-secondary">
+                                {appointment.doctor.titleAr}
+                              </div>
+                            </div>
                           </td>
-                          <td>
+                          <td data-label={ar.admin.appointments.dateColumn}>
+                            <span className="fw-semibold">
+                              {formatCairoDateTime(appointment.startsAt)}
+                            </span>
+                          </td>
+                          <td data-label={ar.admin.appointments.statusColumn}>
+                            <div className="d-flex flex-column align-items-end align-items-lg-start gap-1">
+                              <StatusPill
+                                label={
+                                  appointment.status === "confirmed"
+                                    ? ar.admin.appointments.confirmedStatus
+                                    : ar.admin.appointments.cancelledStatus
+                                }
+                                tone={
+                                  appointment.status === "confirmed"
+                                    ? "success"
+                                    : "danger"
+                                }
+                              />
+                              {cancelledDetails ? (
+                                <span className="small text-body-secondary">
+                                  {cancelledDetails}
+                                </span>
+                              ) : null}
+                            </div>
+                          </td>
+                          <td
+                            className={`cf-cell-actions ${
+                              appointment.canCancel
+                                ? ""
+                                : "cf-cell-actions--empty"
+                            }`}
+                          >
                             {appointment.canCancel ? (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="text-danger"
+                              <button
+                                type="button"
+                                className="cf-icon-btn cf-icon-btn--danger"
                                 aria-label={`${ar.admin.appointments.cancelAction} ${appointment.code}`}
                                 onClick={() => openCancelDialog(appointment)}
                               >
-                                {ar.admin.appointments.cancelAction}
-                              </Button>
+                                <XCircleIcon size={18} />
+                                <span>
+                                  {ar.admin.appointments.cancelAction}
+                                </span>
+                              </button>
                             ) : (
-                              <span className="text-body-secondary">—</span>
+                              <span
+                                className="cf-cell-empty-action text-body-secondary"
+                                aria-hidden="true"
+                              >
+                                —
+                              </span>
                             )}
                           </td>
                         </tr>
@@ -436,7 +480,7 @@ export default function AdminAppointmentsPage() {
                 </table>
               </div>
 
-              <div className="mt-3">
+              <div className="mt-4">
                 <Pagination
                   page={data.page}
                   pageSize={data.pageSize}
@@ -449,7 +493,7 @@ export default function AdminAppointmentsPage() {
               </div>
             </>
           )}
-        </Card>
+        </>
       ) : null}
 
       <ConfirmDialog

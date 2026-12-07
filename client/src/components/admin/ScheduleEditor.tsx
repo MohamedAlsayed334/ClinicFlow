@@ -7,6 +7,7 @@ import {
   WEEKDAY_NUMBERS,
   formatScheduleTime,
 } from "../../utils/schedule";
+import { StatusPill } from "../ui";
 
 export interface ScheduleEditorProps {
   value: WeeklyScheduleEntry[];
@@ -72,77 +73,99 @@ export function ScheduleEditor({
             className={`cf-schedule-row ${entry ? "cf-schedule-row--open" : ""}`}
           >
             <div className="cf-schedule-day">
-              <input
-                id={`schedule-day-${dayOfWeek}`}
-                type="checkbox"
-                className="form-check-input"
-                checked={Boolean(entry)}
-                onChange={(event) => toggleDay(dayOfWeek, event.target.checked)}
-              />
               <label
                 htmlFor={`schedule-day-${dayOfWeek}`}
-                className="form-check-label fw-semibold"
+                className="cf-switch-label"
               >
-                {dayLabel}
+                <input
+                  id={`schedule-day-${dayOfWeek}`}
+                  type="checkbox"
+                  role="switch"
+                  className="cf-switch-input"
+                  checked={Boolean(entry)}
+                  onChange={(event) =>
+                    toggleDay(dayOfWeek, event.target.checked)
+                  }
+                />
+                <span className="fw-semibold">{dayLabel}</span>
               </label>
+
+              {entry ? (
+                <StatusPill
+                  label={ar.admin.doctorForm.openLabel}
+                  tone="success"
+                  className="d-md-none"
+                />
+              ) : null}
             </div>
 
             {entry ? (
               <div className="cf-schedule-times">
-                <label
-                  htmlFor={`schedule-day-${dayOfWeek}-start`}
-                  className="visually-hidden"
-                >
-                  {`${dayLabel} ${ar.admin.doctorForm.startTimeLabel}`}
-                </label>
-                <select
-                  id={`schedule-day-${dayOfWeek}-start`}
-                  className="form-select"
-                  value={entry.startTime}
-                  onChange={(event) =>
-                    updateEntry(dayOfWeek, "startTime", event.target.value)
-                  }
-                >
-                  {TIME_OPTIONS.map((time) => (
-                    <option key={time} value={time}>
-                      {formatScheduleTime(time)}
-                    </option>
-                  ))}
-                </select>
+                <div className="cf-schedule-time-field">
+                  <span className="cf-schedule-time-caption" aria-hidden="true">
+                    {ar.admin.doctorForm.startTimeLabel}
+                  </span>
+                  <label
+                    htmlFor={`schedule-day-${dayOfWeek}-start`}
+                    className="visually-hidden"
+                  >
+                    {`${dayLabel} ${ar.admin.doctorForm.startTimeLabel}`}
+                  </label>
+                  <select
+                    id={`schedule-day-${dayOfWeek}-start`}
+                    className={`form-select ${error ? "is-invalid" : ""}`}
+                    value={entry.startTime}
+                    aria-invalid={Boolean(error)}
+                    onChange={(event) =>
+                      updateEntry(dayOfWeek, "startTime", event.target.value)
+                    }
+                  >
+                    {TIME_OPTIONS.map((time) => (
+                      <option key={time} value={time}>
+                        {formatScheduleTime(time)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                <span className="cf-schedule-separator" aria-hidden="true">
-                  —
-                </span>
-
-                <label
-                  htmlFor={`schedule-day-${dayOfWeek}-end`}
-                  className="visually-hidden"
-                >
-                  {`${dayLabel} ${ar.admin.doctorForm.endTimeLabel}`}
-                </label>
-                <select
-                  id={`schedule-day-${dayOfWeek}-end`}
-                  className="form-select"
-                  value={entry.endTime}
-                  onChange={(event) =>
-                    updateEntry(dayOfWeek, "endTime", event.target.value)
-                  }
-                >
-                  {TIME_OPTIONS.map((time) => (
-                    <option key={time} value={time}>
-                      {formatScheduleTime(time)}
-                    </option>
-                  ))}
-                </select>
+                <div className="cf-schedule-time-field">
+                  <span className="cf-schedule-time-caption" aria-hidden="true">
+                    {ar.admin.doctorForm.endTimeLabel}
+                  </span>
+                  <label
+                    htmlFor={`schedule-day-${dayOfWeek}-end`}
+                    className="visually-hidden"
+                  >
+                    {`${dayLabel} ${ar.admin.doctorForm.endTimeLabel}`}
+                  </label>
+                  <select
+                    id={`schedule-day-${dayOfWeek}-end`}
+                    className={`form-select ${error ? "is-invalid" : ""}`}
+                    value={entry.endTime}
+                    aria-invalid={Boolean(error)}
+                    onChange={(event) =>
+                      updateEntry(dayOfWeek, "endTime", event.target.value)
+                    }
+                  >
+                    {TIME_OPTIONS.map((time) => (
+                      <option key={time} value={time}>
+                        {formatScheduleTime(time)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             ) : (
-              <span className="cf-schedule-closed">
-                {ar.admin.doctorForm.closedLabel}
-              </span>
+              <div className="cf-schedule-closed">
+                <StatusPill
+                  label={ar.admin.doctorForm.closedLabel}
+                  tone="neutral"
+                />
+              </div>
             )}
 
             {error ? (
-              <p className="cf-form-error cf-schedule-error" role="alert">
+              <p className="cf-form-error cf-schedule-error mb-0" role="alert">
                 {error}
               </p>
             ) : null}

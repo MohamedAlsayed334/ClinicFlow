@@ -16,6 +16,7 @@ import type {
   WeeklyScheduleEntry,
 } from "../api/types";
 import { AdminPageHeader, ScheduleEditor } from "../components/admin";
+import { AreaPinIcon, DoctorsIcon } from "../components/admin/AdminIcons";
 import {
   Alert,
   Button,
@@ -23,6 +24,7 @@ import {
   ErrorState,
   FormField,
   Spinner,
+  StatusPill,
 } from "../components/ui";
 import { ar } from "../content/ar";
 import { validateSchedule } from "../utils/schedule";
@@ -359,28 +361,24 @@ export default function AdminDoctorFormPage() {
 
   if (loading) {
     return (
-      <div className="container py-4 py-md-5">
-        <Card padding="lg">
-          <Spinner />
-        </Card>
-      </div>
+      <Card padding="lg" className="text-center py-5">
+        <Spinner />
+      </Card>
     );
   }
 
   if (loadError || !metadata) {
     return (
-      <div className="container py-4 py-md-5">
-        <ErrorState
-          title={ar.admin.doctorForm.loadErrorTitle}
-          message={loadError ?? ar.errors.generic}
-          onRetry={loadCanRetry ? retryLoad : undefined}
-        />
-      </div>
+      <ErrorState
+        title={ar.admin.doctorForm.loadErrorTitle}
+        message={loadError ?? ar.errors.generic}
+        onRetry={loadCanRetry ? retryLoad : undefined}
+      />
     );
   }
 
   return (
-    <div className="container py-4 py-md-5">
+    <div>
       <AdminPageHeader
         title={
           isEdit
@@ -389,7 +387,7 @@ export default function AdminDoctorFormPage() {
         }
         subtitle={ar.admin.doctorForm.subtitle}
         actions={
-          <Link to="/admin/doctors" className="cf-btn cf-btn--ghost">
+          <Link to="/admin/doctors" className="cf-btn cf-btn--outline">
             {ar.admin.doctorForm.backToList}
           </Link>
         }
@@ -412,9 +410,14 @@ export default function AdminDoctorFormPage() {
         noValidate
       >
         <Card padding="lg">
-          <h2 className="h5 fw-bold mb-3">
-            {ar.admin.doctorForm.basicInfoTitle}
-          </h2>
+          <div className="cf-form-section-header">
+            <h2 className="h5 fw-bold mb-1">
+              {ar.admin.doctorForm.basicInfoTitle}
+            </h2>
+            <p className="text-body-secondary small mb-0">
+              {ar.admin.doctorForm.basicInfoSubtitle}
+            </p>
+          </div>
 
           <div className="row g-3">
             <div className="col-12 col-md-6">
@@ -466,56 +469,31 @@ export default function AdminDoctorFormPage() {
                 error={fieldErrors.specialty}
                 required
               >
-                <select
-                  id="doctor-specialty"
-                  className={`form-select ${fieldErrors.specialty ? "is-invalid" : ""}`}
-                  value={values.specialty}
-                  aria-invalid={Boolean(fieldErrors.specialty)}
-                  onChange={(event) =>
-                    updateValue("specialty", event.target.value, "specialty")
-                  }
-                >
-                  <option value="">
-                    {ar.admin.doctorForm.specialtyPlaceholder}
-                  </option>
-                  {metadata.specialties.map((specialty) => (
-                    <option key={specialty.id} value={specialty.id}>
-                      {specialty.nameAr}
+                <div className="cf-select-wrap">
+                  <DoctorsIcon size={18} className="cf-select-icon" />
+                  <select
+                    id="doctor-specialty"
+                    className={`form-select ${fieldErrors.specialty ? "is-invalid" : ""}`}
+                    value={values.specialty}
+                    aria-invalid={Boolean(fieldErrors.specialty)}
+                    onChange={(event) =>
+                      updateValue("specialty", event.target.value, "specialty")
+                    }
+                  >
+                    <option value="">
+                      {ar.admin.doctorForm.specialtyPlaceholder}
                     </option>
-                  ))}
-                </select>
+                    {metadata.specialties.map((specialty) => (
+                      <option key={specialty.id} value={specialty.id}>
+                        {specialty.nameAr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </FormField>
             </div>
 
             <div className="col-12 col-md-6">
-              <FormField
-                id="doctor-area"
-                label={ar.admin.doctorForm.areaLabel}
-                error={fieldErrors.area}
-                required
-              >
-                <select
-                  id="doctor-area"
-                  className={`form-select ${fieldErrors.area ? "is-invalid" : ""}`}
-                  value={values.area}
-                  aria-invalid={Boolean(fieldErrors.area)}
-                  onChange={(event) =>
-                    updateValue("area", event.target.value, "area")
-                  }
-                >
-                  <option value="">
-                    {ar.admin.doctorForm.areaPlaceholder}
-                  </option>
-                  {metadata.areas.map((area) => (
-                    <option key={area.id} value={area.id}>
-                      {area.nameAr}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
-            </div>
-
-            <div className="col-6 col-md-3">
               <FormField
                 id="doctor-experience"
                 label={ar.admin.doctorForm.experienceLabel}
@@ -541,59 +519,111 @@ export default function AdminDoctorFormPage() {
                 />
               </FormField>
             </div>
+          </div>
+        </Card>
 
-            <div className="col-6 col-md-3">
+        <Card padding="lg">
+          <div className="cf-form-section-header">
+            <h2 className="h5 fw-bold mb-1">
+              {ar.admin.doctorForm.clinicTitle}
+            </h2>
+            <p className="text-body-secondary small mb-0">
+              {ar.admin.doctorForm.clinicSubtitle}
+            </p>
+          </div>
+
+          <div className="row g-3">
+            <div className="col-12 col-md-6">
               <FormField
-                id="doctor-rating"
-                label={ar.admin.doctorForm.ratingLabel}
-                error={fieldErrors.rating}
+                id="doctor-clinic-name"
+                label={ar.admin.doctorForm.clinicNameLabel}
+                error={fieldErrors.clinicName}
                 required
               >
                 <input
-                  id="doctor-rating"
-                  type="number"
-                  min="0"
-                  max="5"
-                  step="0.1"
-                  inputMode="decimal"
-                  className={`form-control ${fieldErrors.rating ? "is-invalid" : ""}`}
-                  value={values.rating}
-                  aria-invalid={Boolean(fieldErrors.rating)}
+                  id="doctor-clinic-name"
+                  type="text"
+                  className={`form-control ${fieldErrors.clinicName ? "is-invalid" : ""}`}
+                  placeholder={ar.admin.doctorForm.clinicNamePlaceholder}
+                  value={values.clinicName}
+                  aria-invalid={Boolean(fieldErrors.clinicName)}
                   onChange={(event) =>
-                    updateValue("rating", event.target.value, "rating")
+                    updateValue("clinicName", event.target.value, "clinicName")
                   }
                 />
               </FormField>
             </div>
 
-            <div className="col-6 col-md-3">
+            <div className="col-12 col-md-6">
               <FormField
-                id="doctor-reviews"
-                label={ar.admin.doctorForm.reviewCountLabel}
-                error={fieldErrors.reviewCount}
+                id="doctor-area"
+                label={ar.admin.doctorForm.areaLabel}
+                error={fieldErrors.area}
+                required
+              >
+                <div className="cf-select-wrap">
+                  <AreaPinIcon size={18} className="cf-select-icon" />
+                  <select
+                    id="doctor-area"
+                    className={`form-select ${fieldErrors.area ? "is-invalid" : ""}`}
+                    value={values.area}
+                    aria-invalid={Boolean(fieldErrors.area)}
+                    onChange={(event) =>
+                      updateValue("area", event.target.value, "area")
+                    }
+                  >
+                    <option value="">
+                      {ar.admin.doctorForm.areaPlaceholder}
+                    </option>
+                    {metadata.areas.map((area) => (
+                      <option key={area.id} value={area.id}>
+                        {area.nameAr}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </FormField>
+            </div>
+
+            <div className="col-12">
+              <FormField
+                id="doctor-clinic-address"
+                label={ar.admin.doctorForm.clinicAddressLabel}
+                error={fieldErrors.clinicAddress}
                 required
               >
                 <input
-                  id="doctor-reviews"
-                  type="number"
-                  min="0"
-                  step="1"
-                  inputMode="numeric"
-                  className={`form-control ${fieldErrors.reviewCount ? "is-invalid" : ""}`}
-                  value={values.reviewCount}
-                  aria-invalid={Boolean(fieldErrors.reviewCount)}
+                  id="doctor-clinic-address"
+                  type="text"
+                  className={`form-control ${fieldErrors.clinicAddress ? "is-invalid" : ""}`}
+                  placeholder={ar.admin.doctorForm.clinicAddressPlaceholder}
+                  value={values.clinicAddress}
+                  aria-invalid={Boolean(fieldErrors.clinicAddress)}
                   onChange={(event) =>
                     updateValue(
-                      "reviewCount",
+                      "clinicAddress",
                       event.target.value,
-                      "reviewCount",
+                      "clinicAddress",
                     )
                   }
                 />
               </FormField>
             </div>
+          </div>
+        </Card>
 
-            <div className="col-6 col-md-3">
+        <Card padding="lg">
+          <div className="cf-form-section-header">
+            <h2 className="h5 fw-bold mb-1">
+              {ar.admin.doctorForm.pricingRatingTitle}
+            </h2>
+            <p className="text-body-secondary small mb-0">
+              {ar.admin.doctorForm.pricingRatingSubtitle}
+            </p>
+          </div>
+
+          <div className="row g-3">
+            <div className="col-12 col-md-4">
               <FormField
                 id="doctor-fee"
                 label={ar.admin.doctorForm.feeLabel}
@@ -620,89 +650,124 @@ export default function AdminDoctorFormPage() {
               </FormField>
             </div>
 
-            <div className="col-12 col-md-6">
+            <div className="col-12 col-md-4">
               <FormField
-                id="doctor-clinic-name"
-                label={ar.admin.doctorForm.clinicNameLabel}
-                error={fieldErrors.clinicName}
+                id="doctor-rating"
+                label={ar.admin.doctorForm.ratingLabel}
+                error={fieldErrors.rating}
                 required
               >
                 <input
-                  id="doctor-clinic-name"
-                  type="text"
-                  className={`form-control ${fieldErrors.clinicName ? "is-invalid" : ""}`}
-                  placeholder={ar.admin.doctorForm.clinicNamePlaceholder}
-                  value={values.clinicName}
-                  aria-invalid={Boolean(fieldErrors.clinicName)}
+                  id="doctor-rating"
+                  type="number"
+                  min="0"
+                  max="5"
+                  step="0.1"
+                  inputMode="decimal"
+                  className={`form-control ${fieldErrors.rating ? "is-invalid" : ""}`}
+                  value={values.rating}
+                  aria-invalid={Boolean(fieldErrors.rating)}
                   onChange={(event) =>
-                    updateValue("clinicName", event.target.value, "clinicName")
+                    updateValue("rating", event.target.value, "rating")
                   }
                 />
               </FormField>
             </div>
 
-            <div className="col-12 col-md-6">
+            <div className="col-12 col-md-4">
               <FormField
-                id="doctor-clinic-address"
-                label={ar.admin.doctorForm.clinicAddressLabel}
-                error={fieldErrors.clinicAddress}
+                id="doctor-reviews"
+                label={ar.admin.doctorForm.reviewCountLabel}
+                error={fieldErrors.reviewCount}
                 required
               >
                 <input
-                  id="doctor-clinic-address"
-                  type="text"
-                  className={`form-control ${fieldErrors.clinicAddress ? "is-invalid" : ""}`}
-                  placeholder={ar.admin.doctorForm.clinicAddressPlaceholder}
-                  value={values.clinicAddress}
-                  aria-invalid={Boolean(fieldErrors.clinicAddress)}
+                  id="doctor-reviews"
+                  type="number"
+                  min="0"
+                  step="1"
+                  inputMode="numeric"
+                  className={`form-control ${fieldErrors.reviewCount ? "is-invalid" : ""}`}
+                  value={values.reviewCount}
+                  aria-invalid={Boolean(fieldErrors.reviewCount)}
                   onChange={(event) =>
                     updateValue(
-                      "clinicAddress",
+                      "reviewCount",
                       event.target.value,
-                      "clinicAddress",
+                      "reviewCount",
                     )
                   }
                 />
               </FormField>
             </div>
+          </div>
+        </Card>
 
-            {isEdit ? (
-              <div className="col-12">
-                <div className="form-check">
+        <Card padding="lg">
+          <div className="cf-form-section-header">
+            <h2 className="h5 fw-bold mb-1">
+              {ar.admin.doctorForm.statusTitle}
+            </h2>
+            <p className="text-body-secondary small mb-0">
+              {ar.admin.doctorForm.statusSubtitle}
+            </p>
+          </div>
+
+          {isEdit ? (
+            <div>
+              <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <label htmlFor="doctor-active" className="cf-switch-label">
                   <input
                     id="doctor-active"
                     type="checkbox"
-                    className="form-check-input"
+                    role="switch"
+                    className="cf-switch-input"
                     checked={values.isActive}
                     aria-invalid={Boolean(fieldErrors.isActive)}
                     onChange={(event) =>
                       updateValue("isActive", event.target.checked, "isActive")
                     }
                   />
-                  <label
-                    htmlFor="doctor-active"
-                    className="form-check-label fw-semibold"
-                  >
+                  <span className="fw-semibold">
                     {ar.admin.doctorForm.isActiveLabel}
-                  </label>
-                </div>
-                {fieldErrors.isActive ? (
-                  <p className="cf-form-error mt-1" role="alert">
-                    {fieldErrors.isActive}
-                  </p>
-                ) : null}
+                  </span>
+                </label>
+
+                <StatusPill
+                  label={
+                    values.isActive
+                      ? ar.admin.doctors.activeBadge
+                      : ar.admin.doctors.inactiveBadge
+                  }
+                  tone={values.isActive ? "success" : "neutral"}
+                />
               </div>
-            ) : null}
-          </div>
+
+              {fieldErrors.isActive ? (
+                <p className="cf-form-error mt-2 mb-0" role="alert">
+                  {fieldErrors.isActive}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <p className="text-body-secondary small mb-0">
+                {ar.admin.doctorForm.statusActiveCreateNote}
+              </p>
+              <StatusPill label={ar.admin.doctors.activeBadge} tone="success" />
+            </div>
+          )}
         </Card>
 
         <Card padding="lg">
-          <h2 className="h5 fw-bold mb-1">
-            {ar.admin.doctorForm.scheduleTitle}
-          </h2>
-          <p className="text-body-secondary small mb-3">
-            {ar.admin.doctorForm.scheduleHint}
-          </p>
+          <div className="cf-form-section-header">
+            <h2 className="h5 fw-bold mb-1">
+              {ar.admin.doctorForm.scheduleTitle}
+            </h2>
+            <p className="text-body-secondary small mb-0">
+              {ar.admin.doctorForm.scheduleHint}
+            </p>
+          </div>
 
           {scheduleError ? (
             <Alert variant="danger" className="mb-3">
@@ -717,15 +782,20 @@ export default function AdminDoctorFormPage() {
           />
         </Card>
 
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-          <Link to="/admin/doctors" className="cf-btn cf-btn--ghost">
-            {ar.admin.doctorForm.cancelButton}
-          </Link>
-          <Button type="submit" loading={submitting}>
-            {submitting
-              ? ar.admin.doctorForm.savingButton
-              : ar.admin.doctorForm.saveButton}
-          </Button>
+        <div className="cf-form-action-bar">
+          <span className="small text-body-secondary">
+            {ar.admin.doctorForm.saveBarHint}
+          </span>
+          <div className="cf-form-action-buttons">
+            <Link to="/admin/doctors" className="cf-btn cf-btn--outline">
+              {ar.admin.doctorForm.cancelButton}
+            </Link>
+            <Button type="submit" loading={submitting}>
+              {submitting
+                ? ar.admin.doctorForm.savingButton
+                : ar.admin.doctorForm.saveButton}
+            </Button>
+          </div>
         </div>
       </form>
     </div>
