@@ -185,6 +185,52 @@ describe("App", () => {
     expect(meCalls).toBe(2);
   });
 
+  it("renders the admin dashboard inside AdminLayout at /admin", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return Promise.resolve(
+          jsonResponse({
+            user: {
+              id: "admin-1",
+              name: "إدارة طبّي",
+              email: "admin@example.com",
+              role: "admin",
+            },
+          }),
+        );
+      }
+      if (url.includes("/admin/doctors")) {
+        return Promise.resolve(
+          jsonResponse({ items: [], total: 0, page: 1, pageSize: 20 }),
+        );
+      }
+      if (url.includes("/admin/appointments")) {
+        return Promise.resolve(
+          jsonResponse({ items: [], total: 0, page: 1, pageSize: 1 }),
+        );
+      }
+      return Promise.resolve(jsonResponse({}, 404));
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: `${ar.admin.dashboard.greetingPrefix} إدارة طبّي`,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("navigation", { name: ar.admin.navLabel }),
+    ).toBeInTheDocument();
+  });
+
   it("clears user state, removes stored bookings, and navigates home even when logout fails", async () => {
     saveStoredAppointment({
       code: "AB12CD34",

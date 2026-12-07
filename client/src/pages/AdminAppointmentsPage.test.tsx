@@ -122,6 +122,11 @@ describe("AdminAppointmentsPage", () => {
         selector: ".cf-status-pill",
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(ar.admin.appointments.cancelledByAdmin, {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
     await waitFor(() => {
       expect(
         screen.queryByRole("button", {
@@ -129,5 +134,34 @@ describe("AdminAppointmentsPage", () => {
         }),
       ).not.toBeInTheDocument();
     });
+  });
+
+  it("filters appointments using the status chips", async () => {
+    vi.mocked(fetchAdminAppointments).mockResolvedValue({
+      items: [APPOINTMENT],
+      total: 1,
+      page: 1,
+      pageSize: 10,
+    });
+
+    renderPage();
+
+    await screen.findByText(APPOINTMENT.code);
+
+    const confirmedChip = screen.getByRole("button", {
+      name: ar.admin.appointments.confirmedStatus,
+    });
+    fireEvent.click(confirmedChip);
+
+    await waitFor(() => {
+      expect(fetchAdminAppointments).toHaveBeenCalledWith({
+        status: "confirmed",
+        doctorId: undefined,
+        date: undefined,
+        page: 1,
+        pageSize: 10,
+      });
+    });
+    expect(confirmedChip).toHaveAttribute("aria-pressed", "true");
   });
 });

@@ -120,11 +120,18 @@ describe("AdminDoctorsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("filters the doctor table with the search field", async () => {
+  it("filters the doctor table with the search field and displays rating and accessible edit link", async () => {
     vi.mocked(fetchAllAdminDoctors).mockResolvedValue([DOCTOR]);
     renderPage();
 
     await screen.findByText(DOCTOR.nameAr);
+    expect(screen.getByText(String(DOCTOR.rating))).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: `${ar.admin.doctors.editAction} ${DOCTOR.nameAr}`,
+      }),
+    ).toHaveAttribute("href", `/admin/doctors/${DOCTOR.id}/edit`);
+
     fireEvent.change(screen.getByLabelText(ar.admin.doctors.searchLabel), {
       target: { value: "غير موجود" },
     });

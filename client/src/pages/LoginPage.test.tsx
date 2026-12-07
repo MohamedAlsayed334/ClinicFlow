@@ -138,7 +138,7 @@ describe("LoginPage", () => {
     fillCredentials();
     fireEvent.click(screen.getByRole("button", { name: ar.auth.loginButton }));
 
-    expect(await screen.findByText("/admin/doctors")).toBeInTheDocument();
+    expect(await screen.findByText("/admin")).toBeInTheDocument();
   });
 
   it("returns a patient to the route they came from", async () => {
