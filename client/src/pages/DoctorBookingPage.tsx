@@ -11,6 +11,7 @@ import {
   fetchDoctorById,
   fetchDoctorSlots,
   isApiError,
+  isNetworkError,
 } from "../api";
 import type { DaySlots, DoctorDetail } from "../api/types";
 import {
@@ -62,6 +63,7 @@ export default function DoctorBookingPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitIsNetworkError, setSubmitIsNetworkError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const effectivePatientName = nameTouched
@@ -169,7 +171,12 @@ export default function DoctorBookingPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await submitBooking();
+  }
+
+  async function submitBooking() {
     setSubmitError(null);
+    setSubmitIsNetworkError(false);
 
     if (!doctor || !selectedStartsAt) {
       return;
@@ -217,6 +224,7 @@ export default function DoctorBookingPage() {
           });
         }
         setSubmitError(err.message);
+        setSubmitIsNetworkError(isNetworkError(err));
       } else {
         setSubmitError(ar.errors.generic);
       }
@@ -345,12 +353,6 @@ export default function DoctorBookingPage() {
           )}
         </Card>
 
-        {submitError ? (
-          <Alert variant="danger" onClose={() => setSubmitError(null)}>
-            {submitError}
-          </Alert>
-        ) : null}
-
         <form onSubmit={(event) => void handleSubmit(event)} noValidate>
           <div className="cf-booking-stack">
             <Card padding="lg">
@@ -451,6 +453,20 @@ export default function DoctorBookingPage() {
                 </div>
               </div>
             </Card>
+
+            {submitError ? (
+              <Alert
+                variant="danger"
+                onClose={() => setSubmitError(null)}
+                onRetry={
+                  submitIsNetworkError && selectedStartsAt
+                    ? () => void submitBooking()
+                    : undefined
+                }
+              >
+                {submitError}
+              </Alert>
+            ) : null}
 
             <div className="d-grid d-md-flex justify-content-md-end">
               <Button

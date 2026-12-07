@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { isApiError } from "../api";
+import { isApiError, isNetworkError } from "../api";
 import { Alert, Button, Card, FormField } from "../components/ui";
 import { ar } from "../content/ar";
 import { useAuth } from "../hooks/useAuth";
@@ -32,6 +32,7 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitIsNetworkError, setSubmitIsNetworkError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -45,7 +46,11 @@ export default function RegisterPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await submit();
+  }
 
+  async function submit() {
+    setSubmitIsNetworkError(false);
     const nextErrors: RegisterFieldErrors = {};
     if (!isValidName(name)) {
       nextErrors.name = ar.validation.invalidName;
@@ -77,6 +82,7 @@ export default function RegisterPage() {
       });
     } catch (error) {
       if (isApiError(error)) {
+        setSubmitIsNetworkError(isNetworkError(error));
         if (error.code === "EMAIL_TAKEN") {
           setFieldErrors((prev) => ({
             ...prev,
@@ -124,6 +130,7 @@ export default function RegisterPage() {
               title={ar.auth.registerErrorTitle}
               className="mb-3"
               onClose={() => setSubmitError(null)}
+              onRetry={submitIsNetworkError ? () => void submit() : undefined}
             >
               {submitError}
             </Alert>

@@ -139,6 +139,7 @@ export default function AdminAppointmentsPage() {
   }, [statusFilter]);
 
   function clearFilters() {
+    setLoading(true);
     setStatusFilter("");
     setDoctorFilter("");
     setDateFilter("");
@@ -235,6 +236,7 @@ export default function AdminAppointmentsPage() {
               className="form-select"
               value={statusFilter}
               onChange={(event) => {
+                setLoading(true);
                 setStatusFilter(parseStatusFilter(event.target.value));
                 setPage(1);
               }}
@@ -258,6 +260,7 @@ export default function AdminAppointmentsPage() {
               className="form-select"
               value={doctorFilter}
               onChange={(event) => {
+                setLoading(true);
                 setDoctorFilter(event.target.value);
                 setPage(1);
               }}
@@ -282,6 +285,7 @@ export default function AdminAppointmentsPage() {
                 className="form-control"
                 value={dateFilter}
                 onChange={(event) => {
+                  setLoading(true);
                   setDateFilter(event.target.value);
                   setPage(1);
                 }}
@@ -433,7 +437,10 @@ export default function AdminAppointmentsPage() {
                   page={data.page}
                   pageSize={data.pageSize}
                   total={data.total}
-                  onPageChange={setPage}
+                  onPageChange={(nextPage) => {
+                    setLoading(true);
+                    setPage(nextPage);
+                  }}
                 />
               </div>
             </>

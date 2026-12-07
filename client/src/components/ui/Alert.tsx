@@ -7,6 +7,7 @@ export interface AlertProps {
   variant?: AlertVariant;
   title?: string;
   onClose?: () => void;
+  onRetry?: () => void;
   className?: string;
   children: ReactNode;
 }
@@ -15,6 +16,7 @@ export function Alert({
   variant = "info",
   title,
   onClose,
+  onRetry,
   className = "",
   children,
 }: AlertProps) {
@@ -27,6 +29,11 @@ export function Alert({
       <div className="flex-grow-1">
         {title ? <div className="fw-bold mb-1">{title}</div> : null}
         <div>{children}</div>
+        {onRetry ? (
+          <button type="button" className="cf-alert-retry" onClick={onRetry}>
+            {ar.common.retry}
+          </button>
+        ) : null}
       </div>
       {onClose ? (
         <button

@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { cancelGuestAppointment, isApiError, lookupAppointment } from "../api";
+import {
+  cancelGuestAppointment,
+  isApiError,
+  isNetworkError,
+  lookupAppointment,
+} from "../api";
 import type { Appointment } from "../api/types";
 import { Alert, Button, Card, Chip, FormField } from "../components/ui";
 import { ar } from "../content/ar";
@@ -20,11 +25,13 @@ export default function LookupPage() {
 
   const [searching, setSearching] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [lookupIsNetworkError, setLookupIsNetworkError] = useState(false);
   const [appointment, setAppointment] = useState<Appointment | null>(null);
 
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelIsNetworkError, setCancelIsNetworkError] = useState(false);
   const [cancelSuccess, setCancelSuccess] = useState<string | null>(null);
 
   function validate(): LookupFieldErrors {
@@ -40,7 +47,12 @@ export default function LookupPage() {
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await runSearch();
+  }
+
+  async function runSearch() {
     setLookupError(null);
+    setLookupIsNetworkError(false);
     setCancelError(null);
     setCancelSuccess(null);
     setConfirmingCancel(false);
@@ -62,6 +74,7 @@ export default function LookupPage() {
       setAppointment(response.appointment);
     } catch (err) {
       if (isApiError(err)) {
+        setLookupIsNetworkError(isNetworkError(err));
         setLookupError(
           err.status === 404 ? ar.lookup.notFoundMessage : err.message,
         );
@@ -79,6 +92,7 @@ export default function LookupPage() {
     }
     setCancelling(true);
     setCancelError(null);
+    setCancelIsNetworkError(false);
     try {
       const response = await cancelGuestAppointment({
         code: appointment.code,
@@ -88,6 +102,7 @@ export default function LookupPage() {
       setConfirmingCancel(false);
       setCancelSuccess(ar.confirmation.cancelSuccessMessage);
     } catch (err) {
+      setCancelIsNetworkError(isNetworkError(err));
       setCancelError(isApiError(err) ? err.message : ar.errors.generic);
     } finally {
       setCancelling(false);
@@ -175,6 +190,7 @@ export default function LookupPage() {
             variant="danger"
             className="mb-4"
             onClose={() => setLookupError(null)}
+            onRetry={lookupIsNetworkError ? () => void runSearch() : undefined}
           >
             {lookupError}
           </Alert>
@@ -209,6 +225,11 @@ export default function LookupPage() {
                 variant="danger"
                 className="mb-3"
                 onClose={() => setCancelError(null)}
+                onRetry={
+                  cancelIsNetworkError
+                    ? () => void handleConfirmCancel()
+                    : undefined
+                }
               >
                 {cancelError}
               </Alert>

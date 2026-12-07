@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { isApiError } from "../api";
+import { isApiError, isNetworkError } from "../api";
 import { Alert, Button, Card, FormField } from "../components/ui";
 import { ar } from "../content/ar";
 import { useAuth } from "../hooks/useAuth";
@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitIsNetworkError, setSubmitIsNetworkError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -39,7 +40,11 @@ export default function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await submit();
+  }
 
+  async function submit() {
+    setSubmitIsNetworkError(false);
     const nextErrors: LoginFieldErrors = {};
     if (!isValidEmail(email)) {
       nextErrors.email = ar.validation.invalidEmail;
@@ -61,6 +66,7 @@ export default function LoginPage() {
       await login({ email: normalizeEmail(email), password });
     } catch (error) {
       if (isApiError(error)) {
+        setSubmitIsNetworkError(isNetworkError(error));
         if (error.code === "INVALID_CREDENTIALS") {
           setSubmitError(ar.auth.invalidCredentials);
         } else if (error.code === "RATE_LIMITED") {
@@ -100,6 +106,7 @@ export default function LoginPage() {
               title={ar.auth.loginErrorTitle}
               className="mb-3"
               onClose={() => setSubmitError(null)}
+              onRetry={submitIsNetworkError ? () => void submit() : undefined}
             >
               {submitError}
             </Alert>

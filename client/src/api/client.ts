@@ -25,6 +25,10 @@ export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
 }
 
+export function isNetworkError(error: unknown): boolean {
+  return isApiError(error) && error.code === "NETWORK_ERROR";
+}
+
 function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_URL;
   const raw =

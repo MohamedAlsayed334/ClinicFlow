@@ -1,4 +1,10 @@
-export { ApiError, apiRequest, buildQueryString, isApiError } from "./client";
+export {
+  ApiError,
+  apiRequest,
+  buildQueryString,
+  isApiError,
+  isNetworkError,
+} from "./client";
 export { getCurrentUser, loginUser, logoutUser, registerUser } from "./authApi";
 export {
   fetchDoctorById,

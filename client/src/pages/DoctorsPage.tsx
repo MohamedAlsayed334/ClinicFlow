@@ -145,7 +145,6 @@ export default function DoctorsPage() {
     updates: Record<string, string | number | undefined>,
     resetPage = true,
   ) {
-    setLoading(true);
     const next = new URLSearchParams(searchParams);
     for (const [key, value] of Object.entries(updates)) {
       if (value === undefined || value === "") {
@@ -157,6 +156,10 @@ export default function DoctorsPage() {
     if (resetPage) {
       next.delete("page");
     }
+    if (next.toString() === searchParams.toString()) {
+      return;
+    }
+    setLoading(true);
     setSearchParams(next);
   }
 
@@ -165,6 +168,10 @@ export default function DoctorsPage() {
     if (sort !== "earliest") {
       next.set("sort", sort);
     }
+    if (next.toString() === searchParams.toString()) {
+      return;
+    }
+    setLoading(true);
     setSearchParams(next);
   }
 
