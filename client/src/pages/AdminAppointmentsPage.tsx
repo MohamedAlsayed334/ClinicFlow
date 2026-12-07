@@ -1,0 +1,448 @@
+import { useCallback, useState, type FormEvent } from "react";
+import { cancelAdminAppointment, listAdminAppointments } from "../api/adminApi";
+import type {
+  AdminAppointmentDto,
+  AppointmentStatus,
+  PaymentMethod,
+  PaymentStatus,
+} from "../api/types";
+import { AdminPaymentsPanel } from "../components/AdminPaymentsPanel";
+import { Alert } from "../components/Alert";
+import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { EmptyState } from "../components/EmptyState";
+import { ErrorState } from "../components/ErrorState";
+import { FormField } from "../components/FormField";
+import { Layout } from "../components/Layout";
+import { Pagination } from "../components/Pagination";
+import { Spinner } from "../components/Spinner";
+import { ar } from "../content/ar";
+import { useAsyncQuery } from "../hooks/useAsyncQuery";
+import {
+  formatAppointmentStatus,
+  formatCheckInBadgeLabel,
+  formatPaymentBadgeLabel,
+  getCheckInBadgeClass,
+  getPaymentBadgeClass,
+  getStatusBadgeClass,
+} from "../utils/appointmentFormat";
+import { formatCairoSlotSummary } from "../utils/dateTime";
+
+const PAGE_SIZE = 20;
+
+const STATUS_OPTIONS: readonly AppointmentStatus[] = ["confirmed", "cancelled"];
+const PAYMENT_STATUS_OPTIONS: readonly PaymentStatus[] = [
+  "pending",
+  "paid",
+  "refund_pending",
+  "refunded",
+  "failed",
+];
+const PAYMENT_METHOD_OPTIONS: readonly PaymentMethod[] = ["cash", "online"];
+
+interface Filters {
+  q: string;
+  status: string;
+  paymentStatus: string;
+  paymentMethod: string;
+}
+
+const EMPTY_FILTERS: Filters = {
+  q: "",
+  status: "",
+  paymentStatus: "",
+  paymentMethod: "",
+};
+
+export default function AdminAppointmentsPage() {
+  const [draftFilters, setDraftFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [page, setPage] = useState(1);
+  const [updatedAppointments, setUpdatedAppointments] = useState<
+    Record<string, AdminAppointmentDto>
+  >({});
+  const [cancelTarget, setCancelTarget] = useState<AdminAppointmentDto | null>(
+    null,
+  );
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [paymentsTarget, setPaymentsTarget] =
+    useState<AdminAppointmentDto | null>(null);
+
+  const load = useCallback(
+    () =>
+      listAdminAppointments({
+        ...appliedFilters,
+        page,
+        pageSize: PAGE_SIZE,
+      }),
+    [appliedFilters, page],
+  );
+  const { data, loading, error, retry } = useAsyncQuery(
+    `admin-appointments:${JSON.stringify(appliedFilters)}:${page}`,
+    load,
+  );
+
+  const items = (data?.items ?? []).map(
+    (item) => updatedAppointments[item.id] ?? item,
+  );
+
+  const updateFilter = (field: keyof Filters, value: string) => {
+    setDraftFilters((previous) => ({ ...previous, [field]: value }));
+  };
+
+  const handleApplyFilters = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAppliedFilters({ ...draftFilters });
+    setPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setDraftFilters(EMPTY_FILTERS);
+    setAppliedFilters(EMPTY_FILTERS);
+    setPage(1);
+  };
+
+  const handleCancel = async () => {
+    if (!cancelTarget) {
+      return;
+    }
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      const updated = await cancelAdminAppointment(cancelTarget.id);
+      setUpdatedAppointments((previous) => ({
+        ...previous,
+        [updated.id]: updated,
+      }));
+      setSuccessMessage(ar.admin.appointments.cancelSuccess);
+      setCancelTarget(null);
+    } catch (err) {
+      setCancelError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  return (
+    <Layout>
+      <section className="py-4 py-md-5">
+        <div className="container">
+          <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+            <div>
+              <h1 className="h2 fw-bold mb-1">
+                {ar.admin.appointmentsPageTitle}
+              </h1>
+              <p className="text-secondary mb-0">
+                {ar.admin.appointmentsPageSubtitle}
+              </p>
+            </div>
+            <Button type="button" variant="outline" onClick={retry}>
+              {ar.admin.refreshButton}
+            </Button>
+          </div>
+
+          <Alert variant="info" className="mb-4">
+            {ar.admin.appointments.noClinicalNotice}
+          </Alert>
+
+          {successMessage && (
+            <Alert variant="success" className="mb-4">
+              {successMessage}
+            </Alert>
+          )}
+
+          <Card className="mb-4">
+            <form
+              noValidate
+              onSubmit={(event) => void handleApplyFilters(event)}
+            >
+              <div className="row g-3">
+                <div className="col-12 col-md-6">
+                  <FormField
+                    id="admin-appointments-search"
+                    label={ar.admin.appointments.searchLabel}
+                  >
+                    {({ id, describedBy }) => (
+                      <input
+                        id={id}
+                        type="search"
+                        className="form-control cf-form-control"
+                        value={draftFilters.q}
+                        placeholder={ar.admin.appointments.searchPlaceholder}
+                        aria-describedby={describedBy}
+                        onChange={(event) =>
+                          updateFilter("q", event.target.value)
+                        }
+                      />
+                    )}
+                  </FormField>
+                </div>
+
+                <div className="col-12 col-md-2">
+                  <FormField
+                    id="admin-appointments-status"
+                    label={ar.admin.appointments.statusLabel}
+                  >
+                    {({ id }) => (
+                      <select
+                        id={id}
+                        className="form-select cf-form-control"
+                        value={draftFilters.status}
+                        onChange={(event) =>
+                          updateFilter("status", event.target.value)
+                        }
+                      >
+                        <option value="">
+                          {ar.admin.appointments.allOption}
+                        </option>
+                        {STATUS_OPTIONS.map((status) => (
+                          <option key={status} value={status}>
+                            {formatAppointmentStatus(status)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </FormField>
+                </div>
+
+                <div className="col-12 col-md-2">
+                  <FormField
+                    id="admin-appointments-payment-status"
+                    label={ar.admin.appointments.paymentStatusLabel}
+                  >
+                    {({ id }) => (
+                      <select
+                        id={id}
+                        className="form-select cf-form-control"
+                        value={draftFilters.paymentStatus}
+                        onChange={(event) =>
+                          updateFilter("paymentStatus", event.target.value)
+                        }
+                      >
+                        <option value="">
+                          {ar.admin.appointments.allOption}
+                        </option>
+                        {PAYMENT_STATUS_OPTIONS.map((status) => (
+                          <option key={status} value={status}>
+                            {ar.booking.paymentStatusLabels[status]}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </FormField>
+                </div>
+
+                <div className="col-12 col-md-2">
+                  <FormField
+                    id="admin-appointments-payment-method"
+                    label={ar.admin.appointments.paymentMethodLabel}
+                  >
+                    {({ id }) => (
+                      <select
+                        id={id}
+                        className="form-select cf-form-control"
+                        value={draftFilters.paymentMethod}
+                        onChange={(event) =>
+                          updateFilter("paymentMethod", event.target.value)
+                        }
+                      >
+                        <option value="">
+                          {ar.admin.appointments.allOption}
+                        </option>
+                        {PAYMENT_METHOD_OPTIONS.map((method) => (
+                          <option key={method} value={method}>
+                            {ar.booking.paymentMethodLabels[method]}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </FormField>
+                </div>
+              </div>
+
+              <div className="d-flex flex-wrap gap-2">
+                <Button type="submit">
+                  {ar.admin.appointments.applyButton}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleResetFilters}
+                >
+                  {ar.admin.appointments.resetButton}
+                </Button>
+              </div>
+            </form>
+          </Card>
+
+          {loading && <Spinner label={ar.admin.appointments.loading} />}
+
+          {!loading && error && (
+            <ErrorState
+              title={ar.admin.appointments.loadError}
+              message={error.message}
+              onRetry={retry}
+            />
+          )}
+
+          {!loading && data && items.length === 0 && (
+            <EmptyState
+              title={ar.admin.appointments.emptyTitle}
+              description={ar.admin.appointments.emptyBody}
+            />
+          )}
+
+          {!loading && data && items.length > 0 && (
+            <>
+              <p className="text-secondary small mb-2">
+                {`${ar.admin.appointments.totalLabel}: ${data.total}`}
+              </p>
+
+              <Card className="p-0">
+                <div className="table-responsive">
+                  <table className="table align-middle mb-0 cf-admin-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{ar.admin.appointments.tableWhen}</th>
+                        <th scope="col">{ar.admin.appointments.tableCode}</th>
+                        <th scope="col">
+                          {ar.admin.appointments.tablePatient}
+                        </th>
+                        <th scope="col">{ar.admin.appointments.tableDoctor}</th>
+                        <th scope="col">
+                          {ar.admin.appointments.tablePayment}
+                        </th>
+                        <th scope="col">
+                          {ar.admin.appointments.tableCheckIn}
+                        </th>
+                        <th scope="col">{ar.admin.appointments.tableStatus}</th>
+                        <th scope="col">
+                          {ar.admin.appointments.tableActions}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((appointment) => (
+                        <tr key={appointment.id}>
+                          <td className="small">
+                            {formatCairoSlotSummary(appointment.startsAt)}
+                          </td>
+                          <td className="cf-ltr-inline fw-semibold">
+                            {appointment.code}
+                          </td>
+                          <td>
+                            <div className="fw-semibold">
+                              {appointment.patientName}
+                            </div>
+                            <div className="small text-secondary cf-ltr-inline">
+                              {appointment.patientPhone}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="fw-semibold">
+                              {appointment.doctor.nameAr}
+                            </div>
+                            <div className="small text-secondary">
+                              {appointment.doctor.clinicName}
+                            </div>
+                          </td>
+                          <td>
+                            <span
+                              className={`cf-badge ${getPaymentBadgeClass(
+                                appointment.paymentStatus,
+                              )}`}
+                            >
+                              {formatPaymentBadgeLabel(
+                                appointment.paymentMethod,
+                                appointment.paymentStatus,
+                              )}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className={`cf-badge ${getCheckInBadgeClass(
+                                appointment.checkedInAt,
+                              )}`}
+                            >
+                              {formatCheckInBadgeLabel(appointment.checkedInAt)}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className={`cf-badge ${getStatusBadgeClass(
+                                appointment.status,
+                              )}`}
+                            >
+                              {formatAppointmentStatus(appointment.status)}
+                            </span>
+                          </td>
+                          <td>
+                            <div className="d-flex flex-wrap gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setPaymentsTarget(appointment)}
+                              >
+                                {ar.admin.appointments.paymentsButton}
+                              </Button>
+                              {appointment.canCancel && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setCancelError(null);
+                                    setCancelTarget(appointment);
+                                  }}
+                                >
+                                  {ar.admin.appointments.cancelButton}
+                                </Button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+
+              <Pagination
+                page={data.page}
+                total={data.total}
+                pageSize={data.pageSize}
+                onPageChange={setPage}
+              />
+            </>
+          )}
+
+          {paymentsTarget && (
+            <AdminPaymentsPanel
+              key={paymentsTarget.id}
+              appointment={
+                updatedAppointments[paymentsTarget.id] ?? paymentsTarget
+              }
+              onClose={() => setPaymentsTarget(null)}
+            />
+          )}
+        </div>
+      </section>
+
+      <ConfirmDialog
+        open={cancelTarget !== null}
+        title={ar.admin.appointments.cancelDialogTitle}
+        description={ar.admin.appointments.cancelDialogBody}
+        confirmLabel={ar.admin.appointments.cancelDialogConfirm}
+        cancelLabel={ar.admin.appointments.cancelDialogClose}
+        loading={cancelling}
+        error={cancelError}
+        onConfirm={() => void handleCancel()}
+        onClose={() => setCancelTarget(null)}
+      />
+    </Layout>
+  );
+}

@@ -374,3 +374,120 @@ describe("App", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Admin routes", () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  function mockSession(role: string | null) {
+    globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        if (role === null) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ error: { code: "UNAUTHENTICATED" } }),
+              {
+                status: 401,
+                headers: { "Content-Type": "application/json" },
+              },
+            ),
+          );
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              user: {
+                id: "user-1",
+                name: "مستخدم الاختبار",
+                email: "user@example.com",
+                role,
+              },
+            }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
+        );
+      }
+      if (url.includes("/admin/doctors")) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ doctors: [] }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+      }
+      if (url.includes("/admin/appointments")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({ items: [], total: 0, page: 1, pageSize: 20 }),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            specialties: [],
+            areas: [],
+            today: [],
+            upcoming: [],
+            past: [],
+          }),
+          {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          },
+        ),
+      );
+    }) as typeof fetch;
+  }
+
+  it.each<[string, string]>([
+    ["/admin/doctors", ar.admin.doctorsPageTitle],
+    ["/admin/appointments", ar.admin.appointmentsPageTitle],
+    ["/admin/doctors/new", ar.admin.formTitleNew],
+  ])("allows an admin to open %s", async (path, heading) => {
+    mockSession("admin");
+
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: heading }),
+    ).toBeInTheDocument();
+  });
+
+  it.each<[string | null, string]>([
+    ["patient", ar.myAppointments.pageTitle],
+    ["doctor", ar.doctorWorkspace.pageTitle],
+    ["employee", ar.employeeDesk.pageTitle],
+    [null, ar.auth.loginTitle],
+  ])(
+    "redirects a %s visitor away from the admin area",
+    async (role, heading) => {
+      mockSession(role);
+
+      render(
+        <MemoryRouter initialEntries={["/admin/doctors"]}>
+          <AppRoutes />
+        </MemoryRouter>,
+      );
+
+      expect(
+        await screen.findByRole("heading", { name: heading }),
+      ).toBeInTheDocument();
+    },
+  );
+});

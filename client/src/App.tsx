@@ -1,9 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { ar } from "./content/ar";
 import { RequireRole } from "./components/RequireRole";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import AdminAppointmentsPage from "./pages/AdminAppointmentsPage";
+import AdminDoctorFormPage from "./pages/AdminDoctorFormPage";
+import AdminDoctorsPage from "./pages/AdminDoctorsPage";
 import BookingConfirmationPage from "./pages/BookingConfirmationPage";
 import DoctorAppointmentsPage from "./pages/DoctorAppointmentsPage";
 import DoctorDetailPage from "./pages/DoctorDetailPage";
@@ -16,7 +18,6 @@ import LookupPage from "./pages/LookupPage";
 import MyAppointmentsPage from "./pages/MyAppointmentsPage";
 import MyRecordsPage from "./pages/MyRecordsPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import PlaceholderPage from "./pages/PlaceholderPage";
 import RegisterPage from "./pages/RegisterPage";
 
 export function AppRoutes() {
@@ -78,20 +79,34 @@ export function AppRoutes() {
           />
           <Route
             path="/admin/doctors"
-            element={<PlaceholderPage title={ar.routes.adminDoctorsTitle} />}
+            element={
+              <RequireRole allowed={["admin"]}>
+                <AdminDoctorsPage />
+              </RequireRole>
+            }
           />
           <Route
             path="/admin/doctors/new"
-            element={<PlaceholderPage title={ar.routes.adminDoctorNewTitle} />}
+            element={
+              <RequireRole allowed={["admin"]}>
+                <AdminDoctorFormPage />
+              </RequireRole>
+            }
           />
           <Route
             path="/admin/doctors/:id/edit"
-            element={<PlaceholderPage title={ar.routes.adminDoctorEditTitle} />}
+            element={
+              <RequireRole allowed={["admin"]}>
+                <AdminDoctorFormPage />
+              </RequireRole>
+            }
           />
           <Route
             path="/admin/appointments"
             element={
-              <PlaceholderPage title={ar.routes.adminAppointmentsTitle} />
+              <RequireRole allowed={["admin"]}>
+                <AdminAppointmentsPage />
+              </RequireRole>
             }
           />
           <Route path="*" element={<NotFoundPage />} />
