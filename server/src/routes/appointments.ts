@@ -5,6 +5,7 @@ import {
   cancelMyAppointmentHandler,
   listMyAppointmentsHandler,
   lookupAppointmentHandler,
+  rescheduleGuestAppointmentHandler,
 } from "../controllers/appointmentsController.js";
 import { requirePatient } from "../middleware/auth.js";
 import {
@@ -29,6 +30,11 @@ export function createAppointmentsRouter(): Router {
     "/appointments/cancel",
     createGuestCancelRateLimiter(),
     cancelGuestAppointmentHandler,
+  );
+  router.post(
+    "/appointments/reschedule",
+    createGuestCancelRateLimiter(),
+    rescheduleGuestAppointmentHandler,
   );
   router.get("/me/appointments", requirePatient, listMyAppointmentsHandler);
   router.post(

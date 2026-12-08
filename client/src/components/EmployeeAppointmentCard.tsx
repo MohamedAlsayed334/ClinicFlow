@@ -26,6 +26,8 @@ interface EmployeeAppointmentCardProps {
   highlightBadge?: string;
   onCheckIn: (code: string, phone: string) => Promise<void>;
   onRecordCash: (code: string, phone: string) => Promise<void>;
+  onReschedule?: (appointment: EmployeeDeskAppointment) => Promise<void> | void;
+  onNoShow?: (code: string, phone: string) => Promise<void>;
 }
 
 export function EmployeeAppointmentCard({
@@ -33,9 +35,12 @@ export function EmployeeAppointmentCard({
   highlightBadge,
   onCheckIn,
   onRecordCash,
+  onReschedule,
+  onNoShow,
 }: EmployeeAppointmentCardProps) {
   const [checkingIn, setCheckingIn] = useState(false);
   const [recordingCash, setRecordingCash] = useState(false);
+  const [markingNoShow, setMarkingNoShow] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isConfirmed = appointment.status === "confirmed";
@@ -44,6 +49,7 @@ export function EmployeeAppointmentCard({
     isConfirmed &&
     appointment.paymentMethod === "cash" &&
     appointment.paymentStatus === "pending";
+  const canManageNoShow = isConfirmed && appointment.checkedInAt === null;
   const isOnlinePending =
     isConfirmed &&
     appointment.paymentMethod === "online" &&
@@ -75,6 +81,21 @@ export function EmployeeAppointmentCard({
       );
     } finally {
       setRecordingCash(false);
+    }
+  };
+
+  const handleNoShow = async () => {
+    if (!onNoShow) return;
+    setMarkingNoShow(true);
+    setActionError(null);
+    try {
+      await onNoShow(appointment.code, appointment.patientPhone);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
+    } finally {
+      setMarkingNoShow(false);
     }
   };
 
@@ -214,6 +235,29 @@ export function EmployeeAppointmentCard({
                   : consultationFee !== undefined
                     ? `${ar.employeeDesk.recordCashButton} (${consultationFee} ${ar.common.currency})`
                     : ar.employeeDesk.recordCashButton}
+              </Button>
+            )}
+
+            {canManageNoShow && onReschedule && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={checkingIn || recordingCash || markingNoShow}
+                onClick={() => void onReschedule(appointment)}
+              >
+                {ar.employeeDesk.actionReschedule}
+              </Button>
+            )}
+
+            {canManageNoShow && onNoShow && (
+              <Button
+                type="button"
+                variant="danger"
+                loading={markingNoShow}
+                disabled={checkingIn || recordingCash}
+                onClick={() => void handleNoShow()}
+              >
+                {ar.employeeDesk.actionNoShow}
               </Button>
             )}
           </div>

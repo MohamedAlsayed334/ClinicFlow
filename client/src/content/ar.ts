@@ -45,6 +45,7 @@ export const ar = {
     comingSoonBadge: "قريباً",
     placeholderDescription:
       "سيتم تفعيل هذه الصفحة في المرحلة القادمة من التطوير.",
+    close: "إغلاق",
   },
   home: {
     heroBadge: "رعاية طبية موثوقة • القاهرة",
@@ -248,6 +249,7 @@ export const ar = {
     statusLabels: {
       confirmed: "مؤكد",
       cancelled: "ملغى",
+      no_show: "لم يحضر",
     },
     paymentMethodLabels: {
       cash: "الدفع نقداً في العيادة",
@@ -320,6 +322,9 @@ export const ar = {
     notFoundBody:
       "تأكد من صحة رقم الحجز ورقم الهاتف المحمول المسجّل ثم أعد المحاولة.",
     errorTitle: "تعذر الاستعلام عن الحجز",
+    rescheduleAction: "تغيير موعد الحجز",
+    rescheduleError: "تعذر تغيير الموعد. يرجى المحاولة مرة أخرى.",
+    rescheduleSelectSlot: "اختر موعداً جديداً",
   },
   myAppointments: {
     pageTitle: "مواعيدي",
@@ -471,6 +476,10 @@ export const ar = {
     cancelledCheckInBlocked: "لا يمكن تسجيل الحضور أو تحصيل الدفع لموعد ملغى.",
     actionSuccessCheckIn: "تم تسجيل حضور المريض بنجاح.",
     actionSuccessCash: "تم تسجيل الدفع النقدي بالرسوم الثابتة بنجاح.",
+    actionReschedule: "تغيير الموعد",
+    actionNoShow: "لم يحضر",
+    actionSuccessReschedule: "تم تغيير الموعد بنجاح.",
+    actionSuccessNoShow: "تم تسجيل عدم الحضور.",
   },
   admin: {
     eyebrow: "لوحة تحكم الإدارة",
@@ -522,6 +531,29 @@ export const ar = {
     appointmentsPageTitle: "إدارة المواعيد",
     appointmentsPageSubtitle:
       "راجع كل المواعيد، ألغِ الحجوزات وأصلح مبالغ الدفع المسجلة.",
+    staffPageTitle: "موظفو الاستقبال",
+    staffPageSubtitle:
+      "أنشئ حسابات موظفي الاستقبال، وأعد تعيين كلمات المرور، وأوقف الحساب عند الحاجة.",
+    staffCreateTitle: "إضافة موظف جديد",
+    staffNameLabel: "اسم الموظف",
+    staffEmailLabel: "البريد الإلكتروني",
+    staffPasswordLabel: "كلمة مرور مؤقتة",
+    staffCreateButton: "إنشاء حساب الموظف",
+    staffResetPasswordButton: "إعادة تعيين كلمة المرور",
+    staffDisableButton: "إيقاف الحساب",
+    staffEnableButton: "تفعيل الحساب",
+    staffActiveBadge: "نشط",
+    staffDisabledBadge: "موقوف",
+    staffCreatedAtLabel: "تاريخ الإنشاء",
+    staffEmptyTitle: "لا يوجد موظفون بعد",
+    staffEmptyBody:
+      "أضف أول حساب استقبال ليتمكن الموظف من تسجيل الحضور وتحصيل الدفع النقدي.",
+    staffCreateSuccess: "تم إنشاء حساب الموظف. انسخ كلمة المرور المؤقتة الآن:",
+    staffResetSuccess:
+      "تم إعادة تعيين كلمة المرور. انسخ كلمة المرور الجديدة الآن:",
+    staffDisableSuccess: "تم إيقاف حساب الموظف.",
+    staffEnableSuccess: "تم تفعيل حساب الموظف.",
+    staffLoadError: "تعذر تحميل حسابات الموظفين.",
     addDoctorButton: "إضافة طبيب جديد",
     refreshButton: "تحديث",
     loadingDoctors: "جاري تحميل الأطباء...",
@@ -612,29 +644,6 @@ export const ar = {
       invalidTime: "اختر وقتاً بحدود 30 دقيقة.",
       invalidRange: "يجب أن يكون وقت البداية قبل وقت النهاية.",
     },
-    staffPageTitle: "موظفو الاستقبال",
-    staffPageSubtitle:
-      "أنشئ حسابات موظفي الاستقبال، وأعد تعيين كلمات المرور، وأوقف الحساب عند الحاجة.",
-    staffCreateTitle: "إضافة موظف جديد",
-    staffNameLabel: "اسم الموظف",
-    staffEmailLabel: "البريد الإلكتروني",
-    staffPasswordLabel: "كلمة مرور مؤقتة",
-    staffCreateButton: "إنشاء حساب الموظف",
-    staffResetPasswordButton: "إعادة تعيين كلمة المرور",
-    staffDisableButton: "إيقاف الحساب",
-    staffEnableButton: "تفعيل الحساب",
-    staffActiveBadge: "نشط",
-    staffDisabledBadge: "موقوف",
-    staffCreatedAtLabel: "تاريخ الإنشاء",
-    staffEmptyTitle: "لا يوجد موظفون بعد",
-    staffEmptyBody:
-      "أضف أول حساب استقبال ليتمكن الموظف من تسجيل الحضور وتحصيل الدفع النقدي.",
-    staffCreateSuccess: "تم إنشاء حساب الموظف. انسخ كلمة المرور المؤقتة الآن:",
-    staffResetSuccess:
-      "تم إعادة تعيين كلمة المرور. انسخ كلمة المرور الجديدة الآن:",
-    staffDisableSuccess: "تم إيقاف حساب الموظف.",
-    staffEnableSuccess: "تم تفعيل حساب الموظف.",
-    staffLoadError: "تعذر تحميل حسابات الموظفين.",
     appointments: {
       searchLabel: "بحث بالكود أو الهاتف أو الاسم",
       searchPlaceholder: "مثال: ABCD2345 أو 01012345678",
@@ -685,6 +694,10 @@ export const ar = {
       closePanel: "إغلاق الدفعات",
       noClinicalNotice:
         "لا تُعرض الملاحظات السريرية أو الروشتات في لوحة الإدارة.",
+      actionReschedule: "تغيير الموعد",
+      actionNoShow: "لم يحضر",
+      actionRescheduleSuccess: "تم تغيير الموعد بنجاح.",
+      actionNoShowSuccess: "تم تسجيل عدم الحضور.",
     },
   },
   routes: {

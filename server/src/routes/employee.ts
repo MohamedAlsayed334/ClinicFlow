@@ -2,7 +2,9 @@ import { Router } from "express";
 import {
   checkInAppointmentHandler,
   listEmployeeAppointmentsHandler,
+  markNoShowHandler,
   recordCashPaymentHandler,
+  rescheduleDeskAppointmentHandler,
 } from "../controllers/employeeController.js";
 import { requireEmployee } from "../middleware/auth.js";
 
@@ -22,6 +24,16 @@ export function createEmployeeRouter(): Router {
     "/employee/appointments/:code/payment",
     requireEmployee,
     recordCashPaymentHandler,
+  );
+  router.post(
+    "/employee/appointments/:code/reschedule",
+    requireEmployee,
+    rescheduleDeskAppointmentHandler,
+  );
+  router.post(
+    "/employee/appointments/:code/no-show",
+    requireEmployee,
+    markNoShowHandler,
   );
   return router;
 }

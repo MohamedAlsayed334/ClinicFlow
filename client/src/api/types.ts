@@ -100,7 +100,7 @@ export interface LoginPayload {
   password: string;
 }
 
-export type AppointmentStatus = "confirmed" | "cancelled";
+export type AppointmentStatus = "confirmed" | "cancelled" | "no_show";
 export type PaymentMethod = "cash" | "online";
 export type PaymentStatus =
   "pending" | "paid" | "refund_pending" | "refunded" | "failed";

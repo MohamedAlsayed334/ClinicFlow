@@ -78,8 +78,11 @@ async function findDeskAppointment(
 }
 
 function assertConfirmed(appointment: DeskAppointment): void {
-  if (appointment.status !== "confirmed") {
+  if (appointment.status === "cancelled") {
     throw new AppError(422, "APPOINTMENT_CANCELLED", ar.appointmentCancelled);
+  }
+  if (appointment.status === "no_show") {
+    throw new AppError(422, "APPOINTMENT_NO_SHOW", ar.cannotMarkNoShow);
   }
 }
 
@@ -89,7 +92,9 @@ export async function listEmployeeAppointments(): Promise<{
 }> {
   const now = new Date();
   await expireOverdueOnlineAppointments(now);
-  const appointments = await Appointment.find({ status: "confirmed" })
+  const appointments = await Appointment.find({
+    status: { $in: ["confirmed", "no_show"] },
+  })
     .populate<{ doctor: QueueDoctorSummary }>("doctor", QUEUE_DOCTOR_FIELDS)
     .sort({ startsAt: 1 });
 

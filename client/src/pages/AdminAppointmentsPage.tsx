@@ -1,5 +1,11 @@
 import { useCallback, useState, type FormEvent } from "react";
-import { cancelAdminAppointment, listAdminAppointments } from "../api/adminApi";
+import {
+  cancelAdminAppointment,
+  listAdminAppointments,
+  markAdminNoShow,
+  rescheduleAdminAppointment,
+} from "../api/adminApi";
+import { fetchDoctorSlots } from "../api/publicApi";
 import type {
   AdminAppointmentDto,
   AppointmentStatus,
@@ -31,7 +37,11 @@ import { formatCairoSlotSummary } from "../utils/dateTime";
 
 const PAGE_SIZE = 20;
 
-const STATUS_OPTIONS: readonly AppointmentStatus[] = ["confirmed", "cancelled"];
+const STATUS_OPTIONS: readonly AppointmentStatus[] = [
+  "confirmed",
+  "cancelled",
+  "no_show",
+];
 const PAYMENT_STATUS_OPTIONS: readonly PaymentStatus[] = [
   "pending",
   "paid",
@@ -70,6 +80,13 @@ export default function AdminAppointmentsPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [paymentsTarget, setPaymentsTarget] =
     useState<AdminAppointmentDto | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] =
+    useState<AdminAppointmentDto | null>(null);
+  const [rescheduleSlots, setRescheduleSlots] = useState<
+    Array<{ startsAt: string; endsAt: string }>
+  >([]);
+  const [rescheduleSlot, setRescheduleSlot] = useState("");
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
 
   const load = useCallback(
     () =>
@@ -125,6 +142,60 @@ export default function AdminAppointmentsPage() {
       );
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const openReschedule = async (appointment: AdminAppointmentDto) => {
+    setRescheduleTarget(appointment);
+    setRescheduleSlot("");
+    setCancelError(null);
+    try {
+      const data = await fetchDoctorSlots(appointment.doctor.id);
+      setRescheduleSlots(
+        data.days
+          .flatMap((d) =>
+            d.slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.startsAt })),
+          )
+          .filter((s) => s.startsAt !== appointment.startsAt),
+      );
+    } catch (err) {
+      setCancelError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
+    }
+  };
+
+  const handleReschedule = async () => {
+    if (!rescheduleTarget || !rescheduleSlot) return;
+    setRescheduleBusy(true);
+    setCancelError(null);
+    try {
+      const updated = await rescheduleAdminAppointment(
+        rescheduleTarget.id,
+        rescheduleSlot,
+      );
+      setUpdatedAppointments((p) => ({ ...p, [updated.id]: updated }));
+      setSuccessMessage(ar.admin.appointments.actionRescheduleSuccess);
+      setRescheduleTarget(null);
+    } catch (err) {
+      setCancelError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
+    } finally {
+      setRescheduleBusy(false);
+    }
+  };
+
+  const handleNoShow = async (appointment: AdminAppointmentDto) => {
+    setCancelError(null);
+    try {
+      const updated = await markAdminNoShow(appointment.id);
+      setUpdatedAppointments((p) => ({ ...p, [updated.id]: updated }));
+      setSuccessMessage(ar.admin.appointments.actionNoShowSuccess);
+    } catch (err) {
+      setCancelError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
     }
   };
 
@@ -391,17 +462,44 @@ export default function AdminAppointmentsPage() {
                               >
                                 {ar.admin.appointments.paymentsButton}
                               </Button>
-                              {appointment.canCancel && (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  onClick={() => {
-                                    setCancelError(null);
-                                    setCancelTarget(appointment);
-                                  }}
-                                >
-                                  {ar.admin.appointments.cancelButton}
-                                </Button>
+                              {appointment.status === "confirmed" && (
+                                <>
+                                  {appointment.canCancel &&
+                                    !appointment.checkedInAt && (
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() =>
+                                          void openReschedule(appointment)
+                                        }
+                                      >
+                                        {ar.admin.appointments.actionReschedule}
+                                      </Button>
+                                    )}
+                                  {!appointment.checkedInAt && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      onClick={() =>
+                                        void handleNoShow(appointment)
+                                      }
+                                    >
+                                      {ar.admin.appointments.actionNoShow}
+                                    </Button>
+                                  )}
+                                  {appointment.canCancel && (
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      onClick={() => {
+                                        setCancelError(null);
+                                        setCancelTarget(appointment);
+                                      }}
+                                    >
+                                      {ar.admin.appointments.cancelButton}
+                                    </Button>
+                                  )}
+                                </>
                               )}
                             </div>
                           </td>
@@ -444,6 +542,65 @@ export default function AdminAppointmentsPage() {
         onConfirm={() => void handleCancel()}
         onClose={() => setCancelTarget(null)}
       />
+
+      {rescheduleTarget && (
+        <div
+          className="cf-modal-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !rescheduleBusy)
+              setRescheduleTarget(null);
+          }}
+        >
+          <div className="cf-modal-panel" role="dialog" aria-modal="true">
+            <h2 className="h5 fw-bold mb-2">
+              {ar.admin.appointments.actionReschedule}
+            </h2>
+            <p className="text-secondary mb-3">
+              {rescheduleTarget.code} — {rescheduleTarget.patientName}
+            </p>
+            {cancelError && (
+              <Alert variant="danger" className="mb-3">
+                {cancelError}
+              </Alert>
+            )}
+            <label className="form-label fw-semibold">
+              {ar.lookup.rescheduleSelectSlot}
+            </label>
+            <select
+              className="form-select cf-form-control mb-3"
+              value={rescheduleSlot}
+              onChange={(e) => setRescheduleSlot(e.target.value)}
+            >
+              <option value="">{ar.lookup.rescheduleSelectSlot}</option>
+              {rescheduleSlots.map((s) => (
+                <option key={s.startsAt} value={s.startsAt}>
+                  {new Date(s.startsAt).toLocaleString("ar-EG")}
+                </option>
+              ))}
+            </select>
+            <div className="d-flex flex-wrap justify-content-end gap-2">
+              <Button
+                variant="outline"
+                type="button"
+                disabled={rescheduleBusy}
+                onClick={() => setRescheduleTarget(null)}
+              >
+                {ar.common.close}
+              </Button>
+              <Button
+                type="button"
+                disabled={rescheduleBusy || !rescheduleSlot}
+                onClick={() => void handleReschedule()}
+              >
+                {rescheduleBusy
+                  ? ar.common.loading
+                  : ar.admin.appointments.actionReschedule}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

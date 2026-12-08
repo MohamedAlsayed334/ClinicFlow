@@ -64,6 +64,10 @@ export interface GuestCredentials {
   phone: string;
 }
 
+export interface RescheduleInput {
+  startsAt: string;
+}
+
 export interface BookAppointmentInput {
   doctorId: string;
   startsAt: string;
@@ -117,6 +121,62 @@ function hasKeyPattern(err: unknown, keys: string[]): boolean {
   }
   const pattern = (err as { keyPattern?: Record<string, unknown> }).keyPattern;
   return !!pattern && keys.every((key) => key in pattern);
+}
+
+function assertNotCheckedIn(
+  appointment: Pick<AppointmentRecord, "checkedInAt">,
+): void {
+  if (appointment.checkedInAt) {
+    throw new AppError(
+      422,
+      "CANNOT_RESCHEDULE_AFTER_CHECKIN",
+      ar.cannotRescheduleAfterCheckIn,
+    );
+  }
+}
+
+function assertRescheduleWindow(
+  appointment: Pick<AppointmentRecord, "startsAt">,
+  now: Date,
+): void {
+  if (appointment.startsAt.getTime() - now.getTime() < CANCEL_WINDOW_MS) {
+    throw new AppError(
+      422,
+      "RESCHEDULE_WINDOW_PASSED",
+      ar.rescheduleWindowPassed,
+    );
+  }
+}
+
+async function resolveRescheduleSlot(
+  doctorId: Types.ObjectId,
+  startsAtIso: string,
+  now: Date,
+): Promise<{ startsAt: Date; endsAt: Date }> {
+  const startsAt = DateTime.fromISO(startsAtIso, { setZone: true });
+  if (!startsAt.isValid) {
+    throw createValidationError({ startsAt: ar.invalidSlot });
+  }
+  const doctor = await Doctor.findOne({ _id: doctorId, isActive: true }).select(
+    "weeklySchedule",
+  );
+  if (!doctor) {
+    throw createNotFoundError(ar.doctorNotFound);
+  }
+  const days = generateDoctorSlots(doctor.weeklySchedule, [], now);
+  const startsAtMillis = startsAt.toMillis();
+  const isGeneratedSlot = days.some((day) =>
+    day.slots.some(
+      (slot) => DateTime.fromISO(slot.startsAt).toMillis() === startsAtMillis,
+    ),
+  );
+  if (!isGeneratedSlot) {
+    throw createValidationError({ startsAt: ar.invalidSlot });
+  }
+  return {
+    startsAt: startsAt.toUTC().toJSDate(),
+    endsAt: new Date(startsAtMillis + SLOT_DURATION_MS),
+  };
 }
 
 function validateGuestCredentials(credentials: GuestCredentials): void {
@@ -304,12 +364,144 @@ export async function cancelGuestAppointment(
   return cancelAppointment(appointment, "guest", now);
 }
 
+export async function rescheduleGuestAppointment(
+  credentials: GuestCredentials,
+  input: RescheduleInput,
+): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
+  const appointment = await findGuestAppointment(credentials);
+  if (appointment.status !== "confirmed") {
+    throw new AppError(409, "ALREADY_CANCELLED", ar.alreadyCancelled);
+  }
+  assertNotCheckedIn(appointment);
+  assertRescheduleWindow(appointment, now);
+  const slot = await resolveRescheduleSlot(
+    appointment.doctor._id,
+    input.startsAt,
+    now,
+  );
+  appointment.startsAt = slot.startsAt;
+  appointment.endsAt = slot.endsAt;
+  try {
+    await appointment.save();
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      throw new AppError(409, "SLOT_TAKEN", ar.slotTaken);
+    }
+    throw err;
+  }
+  return toAppointmentDto(appointment, toDoctorDto(appointment.doctor), now);
+}
+
+export async function rescheduleAppointmentById(
+  id: string,
+  input: RescheduleInput,
+): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
+  if (!isValidObjectId(id)) {
+    throw createNotFoundError(ar.appointmentNotFound);
+  }
+  const appointment = await Appointment.findById(id).populate<{
+    doctor: DoctorSummary;
+  }>("doctor", "nameAr clinicName clinicAddress");
+  if (!appointment) {
+    throw createNotFoundError(ar.appointmentNotFound);
+  }
+  const appt = appointment as unknown as AppointmentWithDoctor;
+  if (appt.status !== "confirmed") {
+    throw new AppError(409, "ALREADY_CANCELLED", ar.alreadyCancelled);
+  }
+  assertNotCheckedIn(appt);
+  assertRescheduleWindow(appt, now);
+  const slot = await resolveRescheduleSlot(
+    appt.doctor._id,
+    input.startsAt,
+    now,
+  );
+  appt.startsAt = slot.startsAt;
+  appt.endsAt = slot.endsAt;
+  try {
+    await appt.save();
+  } catch (err) {
+    if (isDuplicateKeyError(err)) {
+      throw new AppError(409, "SLOT_TAKEN", ar.slotTaken);
+    }
+    throw err;
+  }
+  return toAppointmentDto(appt, toDoctorDto(appt.doctor), now);
+}
+
+export async function markAppointmentNoShowById(
+  id: string,
+): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
+  if (!isValidObjectId(id)) {
+    throw createNotFoundError(ar.appointmentNotFound);
+  }
+  const appointment = await Appointment.findById(id).populate<{
+    doctor: DoctorSummary;
+  }>("doctor", "nameAr clinicName clinicAddress");
+  if (!appointment) {
+    throw createNotFoundError(ar.appointmentNotFound);
+  }
+  const appt = appointment as unknown as AppointmentWithDoctor;
+  if (appt.status !== "confirmed") {
+    throw new AppError(409, "CANNOT_MARK_NO_SHOW", ar.cannotMarkNoShow);
+  }
+  if (appt.checkedInAt) {
+    throw new AppError(409, "CANNOT_MARK_NO_SHOW", ar.cannotMarkNoShow);
+  }
+  appt.status = "no_show";
+  await appt.save();
+  return toAppointmentDto(appt, toDoctorDto(appt.doctor), now);
+}
+
+export async function markGuestAppointmentNoShow(
+  credentials: GuestCredentials,
+): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
+  const appointment = await findGuestAppointment(credentials);
+  if (appointment.status !== "confirmed") {
+    throw new AppError(409, "CANNOT_MARK_NO_SHOW", ar.cannotMarkNoShow);
+  }
+  if (appointment.checkedInAt) {
+    throw new AppError(409, "CANNOT_MARK_NO_SHOW", ar.cannotMarkNoShow);
+  }
+  appointment.status = "no_show";
+  await appointment.save();
+  return toAppointmentDto(appointment, toDoctorDto(appointment.doctor), now);
+}
 export async function lookupAppointment(
   credentials: GuestCredentials,
 ): Promise<AppointmentDto> {
   const now = new Date();
   await expireOverdueOnlineAppointments(now);
   const appointment = await findGuestAppointment(credentials);
+  return toAppointmentDto(appointment, toDoctorDto(appointment.doctor), now);
+}
+
+export async function rescheduleAppointmentByCredentials(
+  credentials: GuestCredentials,
+  input: RescheduleInput,
+): Promise<AppointmentDto> {
+  return rescheduleGuestAppointment(credentials, input);
+}
+
+export async function markNoShowByCredentials(
+  credentials: GuestCredentials,
+): Promise<AppointmentDto> {
+  const now = new Date();
+  await expireOverdueOnlineAppointments(now);
+  const appointment = await findGuestAppointment(credentials);
+  if (appointment.status !== "confirmed" || appointment.checkedInAt) {
+    throw new AppError(409, "CANNOT_MARK_NO_SHOW", ar.cannotMarkNoShow);
+  }
+  appointment.status = "no_show";
+  await appointment.save();
   return toAppointmentDto(appointment, toDoctorDto(appointment.doctor), now);
 }
 

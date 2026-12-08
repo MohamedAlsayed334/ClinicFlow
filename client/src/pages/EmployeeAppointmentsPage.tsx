@@ -4,9 +4,11 @@ import { ApiError } from "../api/client";
 import {
   checkInEmployeeAppointment,
   listEmployeeAppointments,
+  markEmployeeNoShow,
   recordEmployeeCashPayment,
+  rescheduleEmployeeAppointment,
 } from "../api/employeeApi";
-import { fetchDoctorById } from "../api/publicApi";
+import { fetchDoctorById, fetchDoctorSlots } from "../api/publicApi";
 import type { QueueAppointmentDto } from "../api/types";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
@@ -41,6 +43,8 @@ interface QueueSectionProps {
   items: readonly QueueAppointmentDto[];
   onCheckIn: (code: string, phone: string) => Promise<void>;
   onRecordCash: (code: string, phone: string) => Promise<void>;
+  onReschedule: (appointment: EmployeeDeskAppointment) => Promise<void> | void;
+  onNoShow: (code: string, phone: string) => Promise<void>;
 }
 
 function QueueSection({
@@ -50,6 +54,8 @@ function QueueSection({
   items,
   onCheckIn,
   onRecordCash,
+  onReschedule,
+  onNoShow,
 }: QueueSectionProps) {
   return (
     <section aria-labelledby={titleId}>
@@ -69,6 +75,8 @@ function QueueSection({
               appointment={appointment}
               onCheckIn={onCheckIn}
               onRecordCash={onRecordCash}
+              onReschedule={onReschedule}
+              onNoShow={onNoShow}
             />
           ))}
         </div>
@@ -122,6 +130,65 @@ export default function EmployeeAppointmentsPage() {
   ) => {
     const result = await recordEmployeeCashPayment(bookingCode, bookingPhone);
     applyUpdate(result.appointment, ar.employeeDesk.actionSuccessCash);
+  };
+
+  const handleNoShow = async (bookingCode: string, bookingPhone: string) => {
+    const updated = await markEmployeeNoShow(bookingCode, bookingPhone);
+    applyUpdate(updated, ar.employeeDesk.actionSuccessNoShow);
+  };
+
+  const [rescheduleTarget, setRescheduleTarget] =
+    useState<EmployeeDeskAppointment | null>(null);
+  const [rescheduleSlots, setRescheduleSlots] = useState<
+    Array<{ startsAt: string; endsAt: string }>
+  >([]);
+  const [rescheduleSlot, setRescheduleSlot] = useState("");
+  const [rescheduleLoading, setRescheduleLoading] = useState(false);
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+
+  const openReschedule = async (appointment: EmployeeDeskAppointment) => {
+    setRescheduleTarget(appointment);
+    setRescheduleSlot("");
+    setRescheduleError(null);
+    setRescheduleLoading(true);
+    try {
+      const data = await fetchDoctorSlots(appointment.doctor.id);
+      setRescheduleSlots(
+        data.days
+          .flatMap((d) =>
+            d.slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.startsAt })),
+          )
+          .filter((s) => s.startsAt !== appointment.startsAt),
+      );
+    } catch (err) {
+      setRescheduleError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
+    } finally {
+      setRescheduleLoading(false);
+    }
+  };
+
+  const submitReschedule = async () => {
+    if (!rescheduleTarget || !rescheduleSlot) return;
+    setRescheduleBusy(true);
+    setRescheduleError(null);
+    try {
+      const updated = await rescheduleEmployeeAppointment(
+        rescheduleTarget.code,
+        rescheduleTarget.patientPhone,
+        rescheduleSlot,
+      );
+      applyUpdate(updated, ar.employeeDesk.actionSuccessReschedule);
+      setRescheduleTarget(null);
+    } catch (err) {
+      setRescheduleError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
+    } finally {
+      setRescheduleBusy(false);
+    }
   };
 
   const validateLookup = (): LookupFieldErrors => {
@@ -241,6 +308,57 @@ export default function EmployeeAppointmentsPage() {
               {successMessage}
             </Alert>
           )}
+          {rescheduleTarget && (
+            <Card className="mb-4">
+              <h2 className="h5 fw-bold mb-2">
+                {ar.employeeDesk.actionReschedule}
+              </h2>
+              <p className="text-secondary small mb-2">
+                {rescheduleTarget.code} — {rescheduleTarget.patientName}
+              </p>
+              {rescheduleError && (
+                <p className="text-danger" role="alert">
+                  {rescheduleError}
+                </p>
+              )}
+              {rescheduleLoading ? (
+                <Spinner />
+              ) : (
+                <div className="d-flex flex-column gap-2">
+                  <select
+                    className="form-select cf-form-control"
+                    value={rescheduleSlot}
+                    onChange={(e) => setRescheduleSlot(e.target.value)}
+                  >
+                    <option value="">{ar.lookup.rescheduleSelectSlot}</option>
+                    {rescheduleSlots.map((s) => (
+                      <option key={s.startsAt} value={s.startsAt}>
+                        {new Date(s.startsAt).toLocaleString("ar-EG")}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="d-flex gap-2">
+                    <Button
+                      type="button"
+                      onClick={() => void submitReschedule()}
+                      disabled={!rescheduleSlot || rescheduleBusy}
+                    >
+                      {rescheduleBusy
+                        ? ar.common.loading
+                        : ar.employeeDesk.actionReschedule}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setRescheduleTarget(null)}
+                    >
+                      {ar.common.close}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </Card>
+          )}
 
           <Card className="mb-4">
             <h2 className="h5 fw-bold mb-1">{ar.employeeDesk.lookupTitle}</h2>
@@ -337,6 +455,8 @@ export default function EmployeeAppointmentsPage() {
                   highlightBadge={ar.employeeDesk.lookupResultBadge}
                   onCheckIn={handleCheckIn}
                   onRecordCash={handleRecordCash}
+                  onReschedule={(a) => void openReschedule(a)}
+                  onNoShow={handleNoShow}
                 />
               </div>
             )}
@@ -368,6 +488,8 @@ export default function EmployeeAppointmentsPage() {
                 items={today}
                 onCheckIn={handleCheckIn}
                 onRecordCash={handleRecordCash}
+                onReschedule={(a) => void openReschedule(a)}
+                onNoShow={handleNoShow}
               />
               <QueueSection
                 titleId="employee-upcoming-title"
@@ -376,6 +498,8 @@ export default function EmployeeAppointmentsPage() {
                 items={upcoming}
                 onCheckIn={handleCheckIn}
                 onRecordCash={handleRecordCash}
+                onReschedule={(a) => void openReschedule(a)}
+                onNoShow={handleNoShow}
               />
             </div>
           )}

@@ -121,6 +121,27 @@ export async function cancelAdminAppointment(
   return data.appointment;
 }
 
+export async function rescheduleAdminAppointment(
+  id: string,
+  startsAt: string,
+): Promise<AdminAppointmentDto> {
+  const data = await apiFetch<{ appointment: AdminAppointmentDto }>(
+    `/admin/appointments/${encodeURIComponent(id)}/reschedule`,
+    { method: "POST", body: JSON.stringify({ startsAt }) },
+  );
+  return data.appointment;
+}
+
+export async function markAdminNoShow(
+  id: string,
+): Promise<AdminAppointmentDto> {
+  const data = await apiFetch<{ appointment: AdminAppointmentDto }>(
+    `/admin/appointments/${encodeURIComponent(id)}/no-show`,
+    { method: "POST" },
+  );
+  return data.appointment;
+}
+
 export async function listAppointmentPayments(
   appointmentId: string,
 ): Promise<PaymentRecord[]> {

@@ -35,3 +35,32 @@ export function recordEmployeeCashPayment(
     },
   );
 }
+
+export async function rescheduleEmployeeAppointment(
+  code: string,
+  phone: string,
+  startsAt: string,
+): Promise<QueueAppointmentDto> {
+  const data = await apiFetch<{ appointment: QueueAppointmentDto }>(
+    `/employee/appointments/${encodeURIComponent(code)}/reschedule`,
+    {
+      method: "POST",
+      body: JSON.stringify({ code, phone, startsAt }),
+    },
+  );
+  return data.appointment;
+}
+
+export async function markEmployeeNoShow(
+  code: string,
+  phone: string,
+): Promise<QueueAppointmentDto> {
+  const data = await apiFetch<{ appointment: QueueAppointmentDto }>(
+    `/employee/appointments/${encodeURIComponent(code)}/no-show`,
+    {
+      method: "POST",
+      body: JSON.stringify({ code, phone }),
+    },
+  );
+  return data.appointment;
+}

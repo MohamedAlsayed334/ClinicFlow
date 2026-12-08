@@ -2,7 +2,9 @@ import { useState, type FormEvent } from "react";
 import {
   cancelGuestAppointment,
   lookupAppointment,
+  rescheduleGuestAppointment,
 } from "../api/appointmentsApi";
+import { fetchDoctorSlots } from "../api/publicApi";
 import { ApiError } from "../api/client";
 import type { AppointmentDto } from "../api/types";
 import { AppointmentDetailsCard } from "../components/AppointmentDetailsCard";
@@ -33,6 +35,14 @@ export default function LookupPage() {
   const [phase, setPhase] = useState<LookupPhase>("idle");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [appointment, setAppointment] = useState<AppointmentDto | null>(null);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [slots, setSlots] = useState<
+    Array<{ startsAt: string; endsAt: string }>
+  >([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [newSlot, setNewSlot] = useState("");
+  const [rescheduleBusy, setRescheduleBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const validate = (): LookupFieldErrors => {
     const errors: LookupFieldErrors = {};
@@ -105,6 +115,51 @@ export default function LookupPage() {
       phone: bookingPhone,
     });
     setAppointment(updated);
+  };
+
+  const openReschedule = async () => {
+    if (!appointment) return;
+    setRescheduleOpen(true);
+    setSlotsLoading(true);
+    setActionError(null);
+    setNewSlot("");
+    try {
+      const data = await fetchDoctorSlots(appointment.doctor.id);
+      setSlots(
+        data.days
+          .flatMap((d) =>
+            d.slots.map((s) => ({ startsAt: s.startsAt, endsAt: s.startsAt })),
+          )
+          .filter((s) => s.startsAt !== appointment.startsAt),
+      );
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : ar.lookup.rescheduleError,
+      );
+    } finally {
+      setSlotsLoading(false);
+    }
+  };
+
+  const handleReschedule = async () => {
+    if (!appointment || !newSlot) return;
+    setRescheduleBusy(true);
+    setActionError(null);
+    try {
+      const updated = await rescheduleGuestAppointment({
+        code: normalizeBookingCode(code),
+        phone: normalizePhone(phone),
+        startsAt: newSlot,
+      });
+      setAppointment(updated);
+      setRescheduleOpen(false);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : ar.lookup.rescheduleError,
+      );
+    } finally {
+      setRescheduleBusy(false);
+    }
   };
 
   return (
@@ -197,10 +252,71 @@ export default function LookupPage() {
               )}
 
               {phase === "success" && appointment && (
-                <AppointmentDetailsCard
-                  appointment={appointment}
-                  onCancelAppointment={handleCancel}
-                />
+                <>
+                  <AppointmentDetailsCard
+                    appointment={appointment}
+                    onCancelAppointment={handleCancel}
+                  />
+                  {appointment.canCancel && (
+                    <Card className="mt-3">
+                      {actionError && (
+                        <p className="text-danger mb-2" role="alert">
+                          {actionError}
+                        </p>
+                      )}
+                      <div className="d-flex flex-wrap gap-2 align-items-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => void openReschedule()}
+                          disabled={slotsLoading || rescheduleBusy}
+                        >
+                          {ar.lookup.rescheduleAction}
+                        </Button>
+                      </div>
+                      {rescheduleOpen && (
+                        <div className="mt-3">
+                          <label className="form-label fw-semibold">
+                            {ar.lookup.rescheduleSelectSlot}
+                          </label>
+                          {slotsLoading ? (
+                            <Spinner />
+                          ) : (
+                            <div className="d-flex flex-column gap-2">
+                              <select
+                                className="form-select cf-form-control"
+                                value={newSlot}
+                                onChange={(e) => setNewSlot(e.target.value)}
+                              >
+                                <option value="">
+                                  {ar.lookup.rescheduleSelectSlot}
+                                </option>
+                                {slots.map((s) => (
+                                  <option key={s.startsAt} value={s.startsAt}>
+                                    {new Date(s.startsAt).toLocaleString(
+                                      "ar-EG",
+                                    )}
+                                  </option>
+                                ))}
+                              </select>
+                              <div>
+                                <Button
+                                  type="button"
+                                  onClick={() => void handleReschedule()}
+                                  disabled={!newSlot || rescheduleBusy}
+                                >
+                                  {rescheduleBusy
+                                    ? ar.common.loading
+                                    : ar.lookup.rescheduleAction}
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </Card>
+                  )}
+                </>
               )}
             </div>
           </div>

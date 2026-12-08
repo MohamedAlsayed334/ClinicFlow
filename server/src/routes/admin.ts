@@ -10,6 +10,8 @@ import {
 import {
   cancelAdminAppointmentHandler,
   listAdminAppointmentsHandler,
+  markAdminNoShowHandler,
+  rescheduleAdminAppointmentHandler,
 } from "../controllers/adminAppointmentsController.js";
 import {
   correctPaymentHandler,
@@ -46,6 +48,16 @@ export function createAdminRouter(): Router {
     "/admin/appointments/:id/cancel",
     requireAdmin,
     cancelAdminAppointmentHandler,
+  );
+  router.post(
+    "/admin/appointments/:id/reschedule",
+    requireAdmin,
+    rescheduleAdminAppointmentHandler,
+  );
+  router.post(
+    "/admin/appointments/:id/no-show",
+    requireAdmin,
+    markAdminNoShowHandler,
   );
   router.get("/admin/payments", requireAdmin, listPaymentsHandler);
   router.get("/admin/payments/:id", requireAdmin, getPaymentHandler);

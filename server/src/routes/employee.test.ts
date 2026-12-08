@@ -349,4 +349,58 @@ describe("POST /api/employee/appointments/:code/payment", () => {
     expect(res.status).toBe(200);
     expect(res.body.payment.amount).toBe(CONSULTATION_FEE);
   });
+
+  it("reschedules and marks no-show through the employee desk", async () => {
+    await createUser("employee2@example.com", "employee");
+    const specialty = await Specialty.create({ nameAr: "باطنة" });
+    const area = await Area.create({ nameAr: "مصر الجديدة" });
+    const doctor = await Doctor.create({
+      nameAr: "د. اختبار",
+      titleAr: "طبيب باطنة",
+      specialty: specialty._id,
+      area: area._id,
+      yearsOfExperience: 5,
+      rating: 4.5,
+      reviewCount: 10,
+      consultationFee: CONSULTATION_FEE,
+      clinicName: "عيادة",
+      clinicAddress: "عنوان",
+      weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+        dayOfWeek,
+        startTime: "08:00",
+        endTime: "20:00",
+      })),
+    });
+    await createAppointment({
+      doctorId: doctor._id,
+      code: "RESCH001",
+      dayOffset: 2,
+      hour: 10,
+    });
+    await createAppointment({
+      doctorId: doctor._id,
+      code: "NOSHOW01",
+      dayOffset: 2,
+      hour: 11,
+    });
+
+    const agent = await agentFor("employee2@example.com");
+    const nextSlot = cairoAt(2, 12).toISOString();
+    const reschedule = await agent
+      .post("/api/employee/appointments/RESCH001/reschedule")
+      .send({ code: "RESCH001", phone: PHONE, startsAt: nextSlot });
+    expect(reschedule.status).toBe(200);
+    expect(reschedule.body.appointment.startsAt).toBe(nextSlot);
+
+    const noShow = await agent
+      .post("/api/employee/appointments/NOSHOW01/no-show")
+      .send({ code: "NOSHOW01", phone: PHONE });
+    expect(noShow.status).toBe(200);
+    expect(noShow.body.appointment.status).toBe("no_show");
+
+    const checkIn = await agent
+      .post("/api/employee/appointments/NOSHOW01/check-in")
+      .send({ code: "NOSHOW01", phone: PHONE });
+    expect(checkIn.status).toBe(422);
+  });
 });
