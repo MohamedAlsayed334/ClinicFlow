@@ -13,11 +13,14 @@ import { isValidObjectId, normalizePhone } from "../utils/validation.js";
 import {
   AppointmentDto,
   cancelAppointmentAsAdmin,
+  markAppointmentNoShowById,
+  rescheduleAppointmentById,
 } from "./appointmentsService.js";
 
 const ALLOWED_STATUSES: readonly AppointmentStatus[] = [
   "confirmed",
   "cancelled",
+  "no_show",
 ];
 const ALLOWED_PAYMENT_STATUSES: readonly PaymentStatus[] = [
   "pending",
@@ -274,4 +277,17 @@ export async function cancelAdminAppointment(
   id: string,
 ): Promise<AppointmentDto> {
   return cancelAppointmentAsAdmin(id);
+}
+
+export async function rescheduleAdminAppointment(
+  id: string,
+  startsAt: string,
+): Promise<AppointmentDto> {
+  return rescheduleAppointmentById(id, { startsAt });
+}
+
+export async function markAdminAppointmentNoShow(
+  id: string,
+): Promise<AppointmentDto> {
+  return markAppointmentNoShowById(id);
 }

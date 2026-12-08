@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 
-export type AppointmentStatus = "confirmed" | "cancelled";
+export type AppointmentStatus = "confirmed" | "cancelled" | "no_show";
 export type PaymentMethod = "cash" | "online";
 export type PaymentStatus =
   "pending" | "paid" | "refund_pending" | "refunded" | "failed";
@@ -44,7 +44,7 @@ const appointmentSchema = new Schema<IAppointment>(
     endsAt: { type: Date, required: true },
     status: {
       type: String,
-      enum: ["confirmed", "cancelled"],
+      enum: ["confirmed", "cancelled", "no_show"],
       default: "confirmed",
       required: true,
     },

@@ -3,10 +3,15 @@ import {
   createCheckoutHandler,
   stripeWebhookHandler,
 } from "../controllers/paymentsController.js";
+import { createCheckoutRateLimiter } from "../middleware/rateLimit.js";
 
 export function createPaymentsRouter(): Router {
   const router = Router();
-  router.post("/payments/checkout", createCheckoutHandler);
+  router.post(
+    "/payments/checkout",
+    createCheckoutRateLimiter(),
+    createCheckoutHandler,
+  );
   return router;
 }
 

@@ -84,6 +84,7 @@ describe("POST /api/admin/doctors/:id/account", () => {
       name: "د. مريم أحمد",
       email: "doctor@example.com",
       role: "doctor",
+      isActive: true,
     });
     expect(res.body.user).not.toHaveProperty("passwordHash");
 

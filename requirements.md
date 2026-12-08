@@ -261,7 +261,7 @@ As an admin, I want the system to prevent me from reading or editing clinical no
 | ID | Requirement | Acceptance |
 |---|---|---|
 | FR-A1 | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. | JWT is stored in an httpOnly `sameSite=lax` cookie named `token`, valid 7 days; user DTO is `{id, name, email, role}` with role `patient`, `doctor`, `employee`, or `admin`. |
-| FR-A2 | Login is rate-limited to 10 attempts per 15 minutes per IP. | Further attempts return `429 RATE_LIMITED`. |
+| FR-A2 | Per-IP rate limits: login 10 per 15 minutes; registration 20 per hour; guest booking 30 per 15 minutes; guest lookup 20 per 15 minutes; guest cancel 10 per 15 minutes; online checkout 10 per 15 minutes. | Further attempts return `429 RATE_LIMITED` with the Arabic message. `TRUST_PROXY` is optional and off by default, so limits key on the socket address unless a proxy is configured. |
 | FR-A3 | A logged-in patient can book; the appointment stores `user` and prefills the patient name in the UI. | Guest bookings are never linked to an account later in v1. |
 | FR-A4 | `GET /api/me/appointments` returns `{upcoming, past}`; `POST /api/me/appointments/:code/cancel` is owner-only. | Upcoming ascending, past descending; another patient's code returns `403 FORBIDDEN`. |
 | FR-A5 | Login/register pages show inline validation and map server error fields to the correct inputs. | Successful login redirects admin to `/admin/doctors`, employee to `/employee/appointments`, doctor to `/doctor/appointments`, patient to the previous page. |
@@ -354,7 +354,7 @@ As an admin, I want the system to prevent me from reading or editing clinical no
 | ID | Category | Requirement |
 |---|---|---|
 | NFR-S1 | Security | Passwords hashed with bcrypt cost ≥ 10; `passwordHash` never returned or logged. |
-| NFR-S2 | Security | `helmet`, `cookie-parser`, CORS restricted to `CLIENT_ORIGIN` with credentials, login rate limiting. |
+| NFR-S2 | Security | `helmet`, `cookie-parser`, CORS restricted to `CLIENT_ORIGIN` with credentials, and rate limiting on login, registration, guest booking, guest lookup, guest cancel, and online checkout. |
 | NFR-S3 | Security | Every body, query, and parameter is validated on the server even when the client validates. |
 | NFR-S4 | Security | Guest lookup and cancellation return identical 404 responses for wrong code and wrong phone. |
 | NFR-S5 | Security | Stripe webhooks verify the raw-body signature with `STRIPE_WEBHOOK_SECRET`; keys live only in `server/.env`, test mode only, no live charges. |

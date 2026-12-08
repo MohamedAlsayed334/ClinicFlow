@@ -8,6 +8,10 @@ import {
   listEmployeeAppointments,
   recordCashPayment,
 } from "../services/employeeService.js";
+import {
+  markNoShowByCredentials,
+  rescheduleAppointmentByCredentials,
+} from "../services/appointmentsService.js";
 
 function deskCredentials(req: Request<{ code: string }>): DeskCredentials {
   if (!req.authUser) {
@@ -53,6 +57,41 @@ export async function recordCashPaymentHandler(
 ): Promise<void> {
   try {
     res.json(await recordCashPayment(deskCredentials(req)));
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function rescheduleDeskAppointmentHandler(
+  req: Request<{ code: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const creds = deskCredentials(req);
+    const body = req.body as Record<string, unknown> | undefined;
+    const appointment = await rescheduleAppointmentByCredentials(
+      { code: creds.code, phone: creds.phone },
+      { startsAt: stringField(body?.startsAt) },
+    );
+    res.json({ appointment });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function markNoShowHandler(
+  req: Request<{ code: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const creds = deskCredentials(req);
+    const appointment = await markNoShowByCredentials({
+      code: creds.code,
+      phone: creds.phone,
+    });
+    res.json({ appointment });
   } catch (err) {
     next(err);
   }

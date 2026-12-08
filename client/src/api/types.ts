@@ -100,7 +100,7 @@ export interface LoginPayload {
   password: string;
 }
 
-export type AppointmentStatus = "confirmed" | "cancelled";
+export type AppointmentStatus = "confirmed" | "cancelled" | "no_show";
 export type PaymentMethod = "cash" | "online";
 export type PaymentStatus =
   "pending" | "paid" | "refund_pending" | "refunded" | "failed";
@@ -332,6 +332,21 @@ export interface AdminDoctorsResponse {
 }
 
 export interface DoctorAccountPayload {
+  email: string;
+  password: string;
+}
+
+export interface StaffUserDto {
+  id: string;
+  name: string;
+  email: string;
+  role: "employee";
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface CreateStaffPayload {
+  name: string;
   email: string;
   password: string;
 }

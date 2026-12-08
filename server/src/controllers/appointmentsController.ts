@@ -7,6 +7,7 @@ import {
   cancelMyAppointment,
   listMyAppointments,
   lookupAppointment,
+  rescheduleGuestAppointment,
 } from "../services/appointmentsService.js";
 import { stringField } from "../utils/request.js";
 
@@ -61,6 +62,26 @@ export async function cancelGuestAppointmentHandler(
       code: stringField(body?.code),
       phone: stringField(body?.phone),
     });
+    res.json({ appointment });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function rescheduleGuestAppointmentHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const body = req.body as Record<string, unknown> | undefined;
+    const appointment = await rescheduleGuestAppointment(
+      {
+        code: stringField(body?.code),
+        phone: stringField(body?.phone),
+      },
+      { startsAt: stringField(body?.startsAt) },
+    );
     res.json({ appointment });
   } catch (err) {
     next(err);

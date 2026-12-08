@@ -22,6 +22,7 @@ export interface UserDto {
   name: string;
   email: string;
   role: UserRole;
+  isActive: boolean;
 }
 
 export interface RegisterPatientInput {
@@ -42,6 +43,7 @@ export function toUserDto(user: IUser): UserDto {
     name: user.name,
     email: user.email,
     role: user.role,
+    isActive: user.isActive !== false,
   };
 }
 
@@ -92,6 +94,9 @@ export async function loginUser(input: LoginInput): Promise<UserDto> {
   const user = await User.findOne({ email: normalizeEmail(input.email) });
   if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
     throw new AppError(401, "INVALID_CREDENTIALS", ar.invalidCredentials);
+  }
+  if (user.isActive === false) {
+    throw new AppError(403, "ACCOUNT_DISABLED", ar.accountDisabled);
   }
   return toUserDto(user);
 }

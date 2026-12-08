@@ -5,6 +5,7 @@ export const ar = {
   validationError: "يرجى التحقق من البيانات المدخلة",
   unauthenticated: "يرجى تسجيل الدخول أولاً",
   invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+  accountDisabled: "هذا الحساب موقوف. تواصل مع الإدارة.",
   forbidden: "ليس لديك صلاحية للقيام بهذا الإجراء",
   notFound: "العنصر المطلوب غير موجود",
   slotTaken: "الموعد ده اتحجز قبل لحظات، اختر موعد تاني",
@@ -13,6 +14,12 @@ export const ar = {
   alreadyCancelled: "تم إلغاء هذا الموعد مسبقاً",
   hasFutureAppointments: "لا يمكن حذف الطبيب لوجود مواعيد قادمة مؤكدة",
   cancelWindowPassed: "لا يمكن إلغاء الموعد قبل أقل من 3 ساعات من موعده",
+  rescheduleWindowPassed:
+    "لا يمكن تغيير موعد الحجز قبل أقل من 3 ساعات من موعده",
+  cannotRescheduleAfterCheckIn: "لا يمكن تغيير موعد الحجز بعد تسجيل الحضور",
+  rescheduleSuccess: "تم تغيير الموعد بنجاح",
+  noShowMarked: "تم تسجيل عدم الحضور",
+  cannotMarkNoShow: "لا يمكن تسجيل عدم الحضور لهذا الموعد",
   rateLimited: "تم تجاوز الحد المسموح من المحاولات، يرجى المحاولة لاحقاً",
   invalidPhone:
     "رقم الموبايل غير صحيح، يجب أن يبدأ بـ 010 أو 011 أو 012 أو 015 ويتكون من 11 رقماً",
@@ -38,6 +45,15 @@ export const ar = {
   invalidSignature: "توقيع الدفع الإلكتروني غير صالح",
   invalidPaymentAmount: "مبلغ الدفع غير صحيح",
   paymentAlreadySettled: "تم تسوية هذا الدفع بالفعل",
+
+  staff: {
+    notFound: "حساب الموظف غير موجود.",
+    created: "تم إنشاء حساب الموظف بنجاح.",
+    passwordReset: "تم إعادة تعيين كلمة المرور بنجاح.",
+    updated: "تم تحديث حالة الحساب بنجاح.",
+    cannotDisableSelf: "لا يمكنك إيقاف حسابك أنت.",
+    invalidRole: "لا يمكن تعديل هذا النوع من الحسابات من هنا.",
+  },
   paymentNotFound: "سجل الدفع غير موجود",
   checkoutFailed: "تعذر بدء عملية الدفع الإلكتروني، يرجى المحاولة مرة أخرى",
   refundFailed: "تعذر تنفيذ عملية الاسترداد الإلكتروني",

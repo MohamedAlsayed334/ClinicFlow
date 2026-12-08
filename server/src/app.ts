@@ -22,6 +22,7 @@ import { logger } from "./utils/logger.js";
 export function createApp(): Express {
   const instance = express();
 
+  instance.set("trust proxy", env.TRUST_PROXY);
   instance.use(helmet());
   instance.use(
     cors({

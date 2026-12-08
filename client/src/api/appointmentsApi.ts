@@ -40,6 +40,19 @@ export async function cancelGuestAppointment(
   return response.appointment;
 }
 
+export async function rescheduleGuestAppointment(
+  credentials: GuestAppointmentCredentials & { startsAt: string },
+): Promise<AppointmentDto> {
+  const response = await apiFetch<AppointmentResponse>(
+    "/appointments/reschedule",
+    {
+      method: "POST",
+      body: JSON.stringify(credentials),
+    },
+  );
+  return response.appointment;
+}
+
 export async function listMyAppointments(): Promise<MyAppointmentsResponse> {
   return apiFetch<MyAppointmentsResponse>("/me/appointments");
 }

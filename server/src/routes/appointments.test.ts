@@ -458,6 +458,60 @@ describe("POST /api/appointments/cancel", () => {
   });
 });
 
+describe("POST /api/appointments/reschedule", () => {
+  it("reschedules a guest booking to another valid slot for the same doctor", async () => {
+    await appointmentAt(SLOT, "RSCH0001");
+    const newSlot = "2026-12-02T09:30:00.000Z"; // 11:30 Cairo, valid
+    const res = await request(api).post("/api/appointments/reschedule").send({
+      code: "RSCH0001",
+      phone: "01012345678",
+      startsAt: newSlot,
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body.appointment).toMatchObject({
+      code: "RSCH0001",
+      status: "confirmed",
+      startsAt: newSlot,
+    });
+    const slotsRes = await request(api)
+      .get(`/api/doctors/${doctorId}/slots`)
+      .query({ from: "2026-12-02", to: "2026-12-02" });
+    const starts = (slotsRes.body.days ?? []).flatMap(
+      (d: { slots: Array<{ startsAt: string }> }) =>
+        d.slots.map((s) => s.startsAt),
+    );
+    expect(starts).toContain(SLOT);
+    expect(starts).not.toContain(newSlot);
+  });
+
+  it("rejects reschedule within 3 hours of the appointment", async () => {
+    // appointment is at 2026-12-01T10:30:00Z (12:30 Cairo), now is 10:00 Cairo same day => < 3h
+    await appointmentAt("2026-12-01T10:30:00.000Z", "RSCH0002");
+    const res = await request(api).post("/api/appointments/reschedule").send({
+      code: "RSCH0002",
+      phone: "01012345678",
+      startsAt: "2026-12-02T09:30:00.000Z",
+    });
+
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe("RESCHEDULE_WINDOW_PASSED");
+  });
+
+  it("rejects reschedule to a taken slot", async () => {
+    await appointmentAt(SLOT, "RSCH0003");
+    await appointmentAt("2026-12-02T09:30:00.000Z", "RSCH0004");
+    const res = await request(api).post("/api/appointments/reschedule").send({
+      code: "RSCH0003",
+      phone: "01012345678",
+      startsAt: "2026-12-02T09:30:00.000Z",
+    });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("SLOT_TAKEN");
+  });
+});
+
 describe("GET /api/appointments/lookup", () => {
   it("returns the booking with cancellation, check-in and payment state", async () => {
     const code = await bookFixture();

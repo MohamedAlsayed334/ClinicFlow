@@ -1,11 +1,14 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { AdminLayout } from "./components/AdminLayout";
 import { RequireRole } from "./components/RequireRole";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import AdminAppointmentsPage from "./pages/AdminAppointmentsPage";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminDoctorFormPage from "./pages/AdminDoctorFormPage";
 import AdminDoctorsPage from "./pages/AdminDoctorsPage";
+import AdminStaffPage from "./pages/AdminStaffPage";
 import BookingConfirmationPage from "./pages/BookingConfirmationPage";
 import DoctorAppointmentsPage from "./pages/DoctorAppointmentsPage";
 import DoctorDetailPage from "./pages/DoctorDetailPage";
@@ -75,40 +78,19 @@ export function AppRoutes() {
           />
           <Route
             path="/admin"
-            element={<Navigate to="/admin/doctors" replace />}
-          />
-          <Route
-            path="/admin/doctors"
             element={
               <RequireRole allowed={["admin"]}>
-                <AdminDoctorsPage />
+                <AdminLayout />
               </RequireRole>
             }
-          />
-          <Route
-            path="/admin/doctors/new"
-            element={
-              <RequireRole allowed={["admin"]}>
-                <AdminDoctorFormPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/admin/doctors/:id/edit"
-            element={
-              <RequireRole allowed={["admin"]}>
-                <AdminDoctorFormPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/admin/appointments"
-            element={
-              <RequireRole allowed={["admin"]}>
-                <AdminAppointmentsPage />
-              </RequireRole>
-            }
-          />
+          >
+            <Route index element={<AdminDashboardPage />} />
+            <Route path="doctors" element={<AdminDoctorsPage />} />
+            <Route path="doctors/new" element={<AdminDoctorFormPage />} />
+            <Route path="doctors/:id/edit" element={<AdminDoctorFormPage />} />
+            <Route path="appointments" element={<AdminAppointmentsPage />} />
+            <Route path="staff" element={<AdminStaffPage />} />
+          </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>

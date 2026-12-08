@@ -10,6 +10,8 @@ import {
 import {
   cancelAdminAppointmentHandler,
   listAdminAppointmentsHandler,
+  markAdminNoShowHandler,
+  rescheduleAdminAppointmentHandler,
 } from "../controllers/adminAppointmentsController.js";
 import {
   correctPaymentHandler,
@@ -17,6 +19,12 @@ import {
   listPaymentsHandler,
   retryRefundHandler,
 } from "../controllers/adminPaymentsController.js";
+import {
+  createStaffHandler,
+  listStaffHandler,
+  resetStaffPasswordHandler,
+  setStaffActiveHandler,
+} from "../controllers/adminStaffController.js";
 import { requireAdmin } from "../middleware/auth.js";
 
 export function createAdminRouter(): Router {
@@ -41,6 +49,16 @@ export function createAdminRouter(): Router {
     requireAdmin,
     cancelAdminAppointmentHandler,
   );
+  router.post(
+    "/admin/appointments/:id/reschedule",
+    requireAdmin,
+    rescheduleAdminAppointmentHandler,
+  );
+  router.post(
+    "/admin/appointments/:id/no-show",
+    requireAdmin,
+    markAdminNoShowHandler,
+  );
   router.get("/admin/payments", requireAdmin, listPaymentsHandler);
   router.get("/admin/payments/:id", requireAdmin, getPaymentHandler);
   router.patch("/admin/payments/:id", requireAdmin, correctPaymentHandler);
@@ -49,5 +67,13 @@ export function createAdminRouter(): Router {
     requireAdmin,
     retryRefundHandler,
   );
+  router.get("/admin/staff", requireAdmin, listStaffHandler);
+  router.post("/admin/staff", requireAdmin, createStaffHandler);
+  router.post(
+    "/admin/staff/:id/reset-password",
+    requireAdmin,
+    resetStaffPasswordHandler,
+  );
+  router.patch("/admin/staff/:id", requireAdmin, setStaffActiveHandler);
   return router;
 }

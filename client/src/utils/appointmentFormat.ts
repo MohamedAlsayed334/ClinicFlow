@@ -23,7 +23,9 @@ export function formatCheckInBadgeLabel(checkedInAt: string | null): string {
 }
 
 export function getStatusBadgeClass(status: AppointmentDto["status"]): string {
-  return status === "confirmed" ? "cf-badge-success" : "cf-badge-danger";
+  if (status === "confirmed") return "cf-badge-success";
+  if (status === "no_show") return "cf-badge-warning";
+  return "cf-badge-danger";
 }
 
 export function getPaymentBadgeClass(
