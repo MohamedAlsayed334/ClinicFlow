@@ -15,6 +15,7 @@ Change nothing outside the current phase. If a phase is blocked, stop and report
 | 4 | `phase-4-public-pages` | Public pages with payment choice | **Merged** — issue #7 |
 | 5 | `phase-5-accounts-admin` | Patient, doctor, employee, and admin pages | **Merged** — issues #9, #12, #14, #16 |
 | 6 | `phase-6-polish` | Polish, QA, docs | **In progress** — issue #15 |
+| 7 | `phase-7-closed-loop` | Rate limits, staff management, reschedule, no-show, time off, dashboard metrics, seed scripts | **In progress** — step 1 (rate limits) done |
 
 PR #2 was closed because its commits predated the rebase of Phase 0; PR #3 carries the identical Phase 1 tree on top of current `main`. PR #4 is merged and carries the requirements refresh, including the doctor role, clinical records, and doctor images.
 
@@ -262,6 +263,38 @@ Finish with the phase report and known limitations.
 ```
 
 **Exit gate:** a fresh clone runs with `docker compose up` and every QA checklist item passes.
+
+## Phase 7 — Closed local clinic loop
+
+**Branch:** `phase-7-closed-loop`
+
+**Entry gate:** Phases 0–6 merged; the decision log in
+[docs/DECISIONS.md](docs/DECISIONS.md) holds the agreed contract.
+
+**Steps** (each one commit, each with the full verification gate):
+
+1. Rate limits on registration, guest booking, guest lookup, guest cancel, and
+   checkout, with dedicated tests and the requirements rows updated.
+2. Admin staff management at `/admin/staff`: create an employee with a
+   temporary password shown once, reset it, enable/disable. A disabled account
+   is rejected immediately; an admin cannot disable itself and no role change
+   is accepted from the UI.
+3. Reschedule: same doctor, same code, at least 3 hours before the appointment,
+   not after check-in, no money movement, from guest lookup, the employee desk,
+   and admin appointments.
+4. `no_show`: manual status from the employee desk and admin appointments;
+   frees the slot, blocks check-in, no automatic refund.
+5. Doctor time off: a date range that blocks slot generation; saving is refused
+   with `409` while confirmed appointments exist inside the range.
+6. Dashboard metrics: today's appointments per doctor, Cairo-day collections
+   and refunds, and 30-day attendance, cancellation, and no-show rates.
+7. Seed and scripts: `scripts/data/*.json` as the single seed source, `seed`,
+   `seed:demo`, `staff:create`, `db:reset` with the local-only guard, plus the
+   requirements and architecture updates that follow.
+
+**Exit gate:** a fresh clone can seed a demo clinic, an admin can run the whole
+loop from the admin area, staff and doctors can run their own loops, and every
+step's tests, lint, format check, and build pass in both apps.
 
 ## Between phases
 
