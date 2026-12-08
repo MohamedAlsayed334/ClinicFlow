@@ -122,7 +122,7 @@ export default function AdminDoctorsPage() {
                   <tbody>
                     {doctors.map((doctor) => (
                       <tr key={doctor.id}>
-                        <td>
+                        <td data-label={ar.admin.tableDoctor}>
                           <div className="d-flex align-items-center gap-2">
                             <DoctorImage
                               nameAr={doctor.nameAr}
@@ -136,7 +136,7 @@ export default function AdminDoctorsPage() {
                             </div>
                           </div>
                         </td>
-                        <td>
+                        <td data-label={ar.admin.tableSpecialtyArea}>
                           <div className="fw-semibold">
                             {doctor.specialty?.nameAr ?? "—"}
                           </div>
@@ -144,13 +144,19 @@ export default function AdminDoctorsPage() {
                             {doctor.area?.nameAr ?? "—"}
                           </div>
                         </td>
-                        <td className="cf-ltr-inline fw-semibold">
+                        <td
+                          data-label={ar.admin.tableFee}
+                          className="cf-ltr-inline fw-semibold"
+                        >
                           {`${doctor.consultationFee} ${ar.common.currency}`}
                         </td>
-                        <td className="small text-secondary">
+                        <td
+                          data-label={ar.admin.tableSchedule}
+                          className="small text-secondary"
+                        >
                           {scheduleSummary(doctor.weeklySchedule)}
                         </td>
-                        <td>
+                        <td data-label={ar.admin.tableStatus}>
                           <div className="d-flex flex-column gap-1">
                             <span
                               className={`cf-badge ${
@@ -176,7 +182,7 @@ export default function AdminDoctorsPage() {
                             </span>
                           </div>
                         </td>
-                        <td>
+                        <td data-label={ar.admin.tableActions}>
                           <div className="d-flex flex-wrap gap-2">
                             <Link
                               to={`/admin/doctors/${encodeURIComponent(

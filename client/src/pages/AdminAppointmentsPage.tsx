@@ -162,7 +162,7 @@ export default function AdminAppointmentsPage() {
               onSubmit={(event) => void handleApplyFilters(event)}
             >
               <div className="row g-3">
-                <div className="col-12 col-md-6">
+                <div className="col-12 col-lg-6">
                   <FormField
                     id="admin-appointments-search"
                     label={ar.admin.appointments.searchLabel}
@@ -183,7 +183,7 @@ export default function AdminAppointmentsPage() {
                   </FormField>
                 </div>
 
-                <div className="col-12 col-md-2">
+                <div className="col-6 col-lg-2">
                   <FormField
                     id="admin-appointments-status"
                     label={ar.admin.appointments.statusLabel}
@@ -210,7 +210,7 @@ export default function AdminAppointmentsPage() {
                   </FormField>
                 </div>
 
-                <div className="col-12 col-md-2">
+                <div className="col-6 col-lg-2">
                   <FormField
                     id="admin-appointments-payment-status"
                     label={ar.admin.appointments.paymentStatusLabel}
@@ -237,7 +237,7 @@ export default function AdminAppointmentsPage() {
                   </FormField>
                 </div>
 
-                <div className="col-12 col-md-2">
+                <div className="col-6 col-lg-2">
                   <FormField
                     id="admin-appointments-payment-method"
                     label={ar.admin.appointments.paymentMethodLabel}
@@ -329,13 +329,19 @@ export default function AdminAppointmentsPage() {
                     <tbody>
                       {items.map((appointment) => (
                         <tr key={appointment.id}>
-                          <td className="small">
+                          <td
+                            data-label={ar.admin.appointments.tableWhen}
+                            className="small text-nowrap"
+                          >
                             {formatCairoSlotSummary(appointment.startsAt)}
                           </td>
-                          <td className="cf-ltr-inline fw-semibold">
+                          <td
+                            data-label={ar.admin.appointments.tableCode}
+                            className="cf-ltr-inline fw-semibold"
+                          >
                             {appointment.code}
                           </td>
-                          <td>
+                          <td data-label={ar.admin.appointments.tablePatient}>
                             <div className="fw-semibold">
                               {appointment.patientName}
                             </div>
@@ -343,7 +349,7 @@ export default function AdminAppointmentsPage() {
                               {appointment.patientPhone}
                             </div>
                           </td>
-                          <td>
+                          <td data-label={ar.admin.appointments.tableDoctor}>
                             <div className="fw-semibold">
                               {appointment.doctor.nameAr}
                             </div>
@@ -351,7 +357,7 @@ export default function AdminAppointmentsPage() {
                               {appointment.doctor.clinicName}
                             </div>
                           </td>
-                          <td>
+                          <td data-label={ar.admin.appointments.tablePayment}>
                             <span
                               className={`cf-badge ${getPaymentBadgeClass(
                                 appointment.paymentStatus,
@@ -363,7 +369,7 @@ export default function AdminAppointmentsPage() {
                               )}
                             </span>
                           </td>
-                          <td>
+                          <td data-label={ar.admin.appointments.tableCheckIn}>
                             <span
                               className={`cf-badge ${getCheckInBadgeClass(
                                 appointment.checkedInAt,
@@ -372,7 +378,7 @@ export default function AdminAppointmentsPage() {
                               {formatCheckInBadgeLabel(appointment.checkedInAt)}
                             </span>
                           </td>
-                          <td>
+                          <td data-label={ar.admin.appointments.tableStatus}>
                             <span
                               className={`cf-badge ${getStatusBadgeClass(
                                 appointment.status,
@@ -381,7 +387,7 @@ export default function AdminAppointmentsPage() {
                               {formatAppointmentStatus(appointment.status)}
                             </span>
                           </td>
-                          <td>
+                          <td data-label={ar.admin.appointments.tableActions}>
                             <div className="d-flex flex-wrap gap-2">
                               <Button
                                 type="button"
