@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import express from "express";
 import cookieParser from "cookie-parser";
 import request from "supertest";
-import { UserRole } from "../models/User.js";
+import bcrypt from "bcrypt";
+import mongoose from "mongoose";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { User, UserRole } from "../models/User.js";
 import { errorHandler } from "./errorHandler.js";
 import {
   optionalAuth,
@@ -44,13 +47,39 @@ function createProbeApp(): express.Express {
 }
 
 const probe = createProbeApp();
+let mongoServer: MongoMemoryServer;
+const ids: Partial<Record<UserRole, string>> = {};
 
-function tokenFor(role: UserRole): string {
-  return signAuthToken({ id: "507f1f77bcf86cd799439011", role });
+async function seedUser(role: UserRole): Promise<string> {
+  const user = await User.create({
+    name: role,
+    email: `${role}@example.com`,
+    passwordHash: await bcrypt.hash("StrongPass123", 10),
+    role,
+    isActive: true,
+  });
+  return String(user._id);
 }
 
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await mongoose.connect(mongoServer.getUri());
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongoServer.stop();
+});
+
+beforeEach(async () => {
+  await User.deleteMany({});
+  for (const role of ["patient", "doctor", "employee", "admin"] as const) {
+    ids[role] = await seedUser(role);
+  }
+});
+
 function cookieFor(role: UserRole): string {
-  return `${AUTH_COOKIE_NAME}=${tokenFor(role)}`;
+  return `${AUTH_COOKIE_NAME}=${signAuthToken({ id: ids[role] as string, role })}`;
 }
 
 describe("optionalAuth", () => {
@@ -65,7 +94,7 @@ describe("optionalAuth", () => {
 
     expect(authenticated.status).toBe(200);
     expect(authenticated.body.user).toEqual({
-      sub: "507f1f77bcf86cd799439011",
+      sub: ids.patient,
       role: "patient",
     });
     expect(invalid.body.user).toBeNull();

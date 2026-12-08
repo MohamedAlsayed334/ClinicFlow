@@ -5,6 +5,7 @@ export const ar = {
   validationError: "يرجى التحقق من البيانات المدخلة",
   unauthenticated: "يرجى تسجيل الدخول أولاً",
   invalidCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
+  accountDisabled: "هذا الحساب موقوف. تواصل مع الإدارة.",
   forbidden: "ليس لديك صلاحية للقيام بهذا الإجراء",
   notFound: "العنصر المطلوب غير موجود",
   slotTaken: "الموعد ده اتحجز قبل لحظات، اختر موعد تاني",
@@ -38,6 +39,15 @@ export const ar = {
   invalidSignature: "توقيع الدفع الإلكتروني غير صالح",
   invalidPaymentAmount: "مبلغ الدفع غير صحيح",
   paymentAlreadySettled: "تم تسوية هذا الدفع بالفعل",
+
+  staff: {
+    notFound: "حساب الموظف غير موجود.",
+    created: "تم إنشاء حساب الموظف بنجاح.",
+    passwordReset: "تم إعادة تعيين كلمة المرور بنجاح.",
+    updated: "تم تحديث حالة الحساب بنجاح.",
+    cannotDisableSelf: "لا يمكنك إيقاف حسابك أنت.",
+    invalidRole: "لا يمكن تعديل هذا النوع من الحسابات من هنا.",
+  },
   paymentNotFound: "سجل الدفع غير موجود",
   checkoutFailed: "تعذر بدء عملية الدفع الإلكتروني، يرجى المحاولة مرة أخرى",
   refundFailed: "تعذر تنفيذ عملية الاسترداد الإلكتروني",

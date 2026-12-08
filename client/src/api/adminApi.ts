@@ -7,9 +7,11 @@ import type {
   AdminDoctorPayload,
   AdminDoctorsResponse,
   CorrectPaymentPayload,
+  CreateStaffPayload,
   DoctorAccountPayload,
   PaymentRecord,
   PaymentsResponse,
+  StaffUserDto,
   WeeklyScheduleEntry,
 } from "./types";
 
@@ -147,4 +149,47 @@ export async function retryPaymentRefund(id: string): Promise<PaymentRecord> {
     { method: "POST" },
   );
   return data.payment;
+}
+
+export async function listStaffUsers(): Promise<StaffUserDto[]> {
+  const data = await apiFetch<{ staff: StaffUserDto[] }>("/admin/staff");
+  return data.staff;
+}
+
+export async function createStaffUser(
+  payload: CreateStaffPayload,
+): Promise<StaffUserDto> {
+  const data = await apiFetch<{ staff: StaffUserDto }>("/admin/staff", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return data.staff;
+}
+
+export async function resetStaffPassword(
+  id: string,
+  password: string,
+): Promise<StaffUserDto> {
+  const data = await apiFetch<{ staff: StaffUserDto }>(
+    `/admin/staff/${encodeURIComponent(id)}/reset-password`,
+    {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    },
+  );
+  return data.staff;
+}
+
+export async function setStaffActive(
+  id: string,
+  isActive: boolean,
+): Promise<StaffUserDto> {
+  const data = await apiFetch<{ staff: StaffUserDto }>(
+    `/admin/staff/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
+    },
+  );
+  return data.staff;
 }

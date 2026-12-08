@@ -17,6 +17,12 @@ import {
   listPaymentsHandler,
   retryRefundHandler,
 } from "../controllers/adminPaymentsController.js";
+import {
+  createStaffHandler,
+  listStaffHandler,
+  resetStaffPasswordHandler,
+  setStaffActiveHandler,
+} from "../controllers/adminStaffController.js";
 import { requireAdmin } from "../middleware/auth.js";
 
 export function createAdminRouter(): Router {
@@ -49,5 +55,13 @@ export function createAdminRouter(): Router {
     requireAdmin,
     retryRefundHandler,
   );
+  router.get("/admin/staff", requireAdmin, listStaffHandler);
+  router.post("/admin/staff", requireAdmin, createStaffHandler);
+  router.post(
+    "/admin/staff/:id/reset-password",
+    requireAdmin,
+    resetStaffPasswordHandler,
+  );
+  router.patch("/admin/staff/:id", requireAdmin, setStaffActiveHandler);
   return router;
 }

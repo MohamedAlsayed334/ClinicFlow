@@ -7,6 +7,7 @@ export interface IUser extends Document {
   email: string;
   passwordHash: string;
   role: UserRole;
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,6 +29,7 @@ const userSchema = new Schema<IUser>(
       default: "patient",
       required: true,
     },
+    isActive: { type: Boolean, default: true, required: true },
   },
   { timestamps: true },
 );

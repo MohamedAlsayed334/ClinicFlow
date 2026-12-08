@@ -38,6 +38,7 @@ describe("POST /api/auth/register", () => {
       name: "مريض جديد",
       email: "patient@example.com",
       role: "patient",
+      isActive: true,
     });
     expect(res.body.user).not.toHaveProperty("passwordHash");
 
@@ -135,6 +136,7 @@ describe("POST /api/auth/login", () => {
       name: "مريض الدخول",
       email: "login@example.com",
       role: "patient",
+      isActive: true,
     });
     const cookies = res.headers["set-cookie"] as unknown as
       string[] | undefined;

@@ -8,6 +8,7 @@ import AdminAppointmentsPage from "./pages/AdminAppointmentsPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminDoctorFormPage from "./pages/AdminDoctorFormPage";
 import AdminDoctorsPage from "./pages/AdminDoctorsPage";
+import AdminStaffPage from "./pages/AdminStaffPage";
 import BookingConfirmationPage from "./pages/BookingConfirmationPage";
 import DoctorAppointmentsPage from "./pages/DoctorAppointmentsPage";
 import DoctorDetailPage from "./pages/DoctorDetailPage";
@@ -88,6 +89,7 @@ export function AppRoutes() {
             <Route path="doctors/new" element={<AdminDoctorFormPage />} />
             <Route path="doctors/:id/edit" element={<AdminDoctorFormPage />} />
             <Route path="appointments" element={<AdminAppointmentsPage />} />
+            <Route path="staff" element={<AdminStaffPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

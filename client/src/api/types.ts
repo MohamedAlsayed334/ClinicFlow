@@ -336,6 +336,21 @@ export interface DoctorAccountPayload {
   password: string;
 }
 
+export interface StaffUserDto {
+  id: string;
+  name: string;
+  email: string;
+  role: "employee";
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface CreateStaffPayload {
+  name: string;
+  email: string;
+  password: string;
+}
+
 export interface AdminAppointmentDto {
   id: string;
   code: string;
