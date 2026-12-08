@@ -105,17 +105,17 @@ export function Header() {
 
           <nav
             aria-label={ar.nav.primaryNavLabel}
-            className="d-none d-lg-flex align-items-center gap-1"
+            className="d-none d-xl-flex align-items-center gap-1"
           >
             {renderNavLinks()}
           </nav>
 
-          <div className="d-none d-lg-flex align-items-center gap-2">
+          <div className="d-none d-xl-flex align-items-center gap-2">
             {renderThemeToggle()}
             {renderAuthLinks()}
           </div>
 
-          <div className="d-flex d-lg-none align-items-center gap-2">
+          <div className="d-flex d-xl-none align-items-center gap-2">
             {renderThemeToggle()}
             <button
               type="button"
@@ -133,7 +133,7 @@ export function Header() {
         {menuOpen && (
           <div
             id="mobile-primary-nav"
-            className="d-lg-none border-top mt-2 pt-3 pb-2"
+            className="d-xl-none border-top mt-2 pt-3 pb-2"
           >
             <nav
               aria-label={ar.nav.mobileNavLabel}
