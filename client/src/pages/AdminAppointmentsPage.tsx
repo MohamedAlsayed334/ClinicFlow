@@ -6,6 +6,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from "../api/types";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { AdminPaymentsPanel } from "../components/AdminPaymentsPanel";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
@@ -14,7 +15,6 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
 import { FormField } from "../components/FormField";
-import { Layout } from "../components/Layout";
 import { Pagination } from "../components/Pagination";
 import { Spinner } from "../components/Spinner";
 import { ar } from "../content/ar";
@@ -129,23 +129,18 @@ export default function AdminAppointmentsPage() {
   };
 
   return (
-    <Layout>
-      <section className="py-4 py-md-5">
-        <div className="container">
-          <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-            <div>
-              <h1 className="h2 fw-bold mb-1">
-                {ar.admin.appointmentsPageTitle}
-              </h1>
-              <p className="text-secondary mb-0">
-                {ar.admin.appointmentsPageSubtitle}
-              </p>
-            </div>
-            <Button type="button" variant="outline" onClick={retry}>
-              {ar.admin.refreshButton}
-            </Button>
-          </div>
-
+    <div>
+      <AdminPageHeader
+        title={ar.admin.appointmentsPageTitle}
+        subtitle={ar.admin.appointmentsPageSubtitle}
+        actions={
+          <Button type="button" variant="outline" onClick={retry}>
+            {ar.admin.refreshButton}
+          </Button>
+        }
+      />
+      <section>
+        <div className="container px-0">
           <Alert variant="info" className="mb-4">
             {ar.admin.appointments.noClinicalNotice}
           </Alert>
@@ -449,6 +444,6 @@ export default function AdminAppointmentsPage() {
         onConfirm={() => void handleCancel()}
         onClose={() => setCancelTarget(null)}
       />
-    </Layout>
+    </div>
   );
 }

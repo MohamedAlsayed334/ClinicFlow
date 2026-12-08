@@ -15,12 +15,12 @@ import type {
   MetadataResponse,
   WeeklyScheduleEntry,
 } from "../api/types";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { ErrorState } from "../components/ErrorState";
 import { FormField } from "../components/FormField";
-import { Layout } from "../components/Layout";
 import { Spinner } from "../components/Spinner";
 import { WeeklyScheduleEditor } from "../components/WeeklyScheduleEditor";
 import { ar } from "../content/ar";
@@ -307,17 +307,15 @@ function AdminDoctorForm({
       <div className="container">
         <div className="row justify-content-center">
           <div className="col-12 col-lg-10">
-            <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-              <div>
-                <h1 className="h2 fw-bold mb-1">
-                  {isEdit ? ar.admin.formTitleEdit : ar.admin.formTitleNew}
-                </h1>
-                <p className="text-secondary mb-0">{ar.admin.formSubtitle}</p>
-              </div>
-              <Link to="/admin/doctors" className="btn cf-btn-outline">
-                {ar.admin.backToDoctors}
-              </Link>
-            </div>
+            <AdminPageHeader
+              title={isEdit ? ar.admin.formTitleEdit : ar.admin.formTitleNew}
+              subtitle={ar.admin.formSubtitle}
+              actions={
+                <Link to="/admin/doctors" className="btn cf-btn-outline">
+                  {ar.admin.backToDoctors}
+                </Link>
+              }
+            />
 
             {successMessage && (
               <Alert variant="success" className="mb-4">
@@ -772,7 +770,7 @@ export default function AdminDoctorFormPage() {
   );
 
   return (
-    <Layout>
+    <div>
       {loading && (
         <section className="py-4 py-md-5">
           <div className="container">
@@ -800,6 +798,6 @@ export default function AdminDoctorFormPage() {
           doctor={data.doctor}
         />
       )}
-    </Layout>
+    </div>
   );
 }

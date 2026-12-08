@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { deactivateAdminDoctor, listAdminDoctors } from "../api/adminApi";
 import type { AdminDoctorDto } from "../api/types";
+import { AdminPageHeader } from "../components/AdminPageHeader";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
@@ -9,7 +10,6 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DoctorImage } from "../components/DoctorImage";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
-import { Layout } from "../components/Layout";
 import { Spinner } from "../components/Spinner";
 import { ar } from "../content/ar";
 import { useAsyncQuery } from "../hooks/useAsyncQuery";
@@ -57,26 +57,23 @@ export default function AdminDoctorsPage() {
   };
 
   return (
-    <Layout>
-      <section className="py-4 py-md-5">
-        <div className="container">
-          <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
-            <div>
-              <h1 className="h2 fw-bold mb-1">{ar.admin.doctorsPageTitle}</h1>
-              <p className="text-secondary mb-0">
-                {ar.admin.doctorsPageSubtitle}
-              </p>
-            </div>
-            <div className="d-flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={retry}>
-                {ar.admin.refreshButton}
-              </Button>
-              <Link to="/admin/doctors/new" className="btn cf-btn-primary">
-                {ar.admin.addDoctorButton}
-              </Link>
-            </div>
-          </div>
-
+    <div>
+      <AdminPageHeader
+        title={ar.admin.doctorsPageTitle}
+        subtitle={ar.admin.doctorsPageSubtitle}
+        actions={
+          <>
+            <Button type="button" variant="outline" onClick={retry}>
+              {ar.admin.refreshButton}
+            </Button>
+            <Link to="/admin/doctors/new" className="btn cf-btn-primary">
+              {ar.admin.addDoctorButton}
+            </Link>
+          </>
+        }
+      />
+      <section>
+        <div className="container px-0">
           {successMessage && (
             <Alert variant="success" className="mb-4">
               {successMessage}
@@ -227,6 +224,6 @@ export default function AdminDoctorsPage() {
         onConfirm={() => void handleDeactivate()}
         onClose={() => setDeactivateTarget(null)}
       />
-    </Layout>
+    </div>
   );
 }
