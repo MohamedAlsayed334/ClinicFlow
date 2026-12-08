@@ -24,6 +24,11 @@ export interface WeeklyScheduleEntry {
   endTime: string;
 }
 
+export interface TimeOffEntry {
+  startDate: string;
+  endDate: string;
+}
+
 export interface DoctorListItem {
   id: string;
   nameAr: string;
@@ -307,6 +312,7 @@ export interface AdminDoctorDto {
   clinicAddress: string;
   imageUrl: string | null;
   weeklySchedule: WeeklyScheduleEntry[];
+  timeOff: TimeOffEntry[];
   isActive: boolean;
   hasAccount: boolean;
   createdAt: string;

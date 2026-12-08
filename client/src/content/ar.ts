@@ -629,6 +629,18 @@ export const ar = {
     invalidAccountPassword: "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
     accountRequiresBoth: "أدخل البريد وكلمة المرور معاً أو اتركهما فارغين.",
     accountSuccess: "تم إنشاء حساب دخول الطبيب.",
+    timeOffTitle: "إجازات الطبيب",
+    timeOffHint:
+      "حدد فترة إجازة لمنع حجز المواعيد خلالها. لا يمكن الحفظ إذا وُجدت مواعيد مؤكدة في الفترة.",
+    timeOffStartLabel: "من تاريخ",
+    timeOffEndLabel: "إلى تاريخ",
+    timeOffAddButton: "إضافة فترة إجازة",
+    timeOffRemoveButton: "حذف",
+    timeOffSaveButton: "حفظ الإجازات",
+    timeOffSaveSuccess: "تم حفظ الإجازات بنجاح.",
+    timeOffEmpty: "لا توجد إجازات مسجلة.",
+    timeOffInvalidRange:
+      "يجب أن يكون تاريخ البداية قبل تاريخ النهاية أو مساوياً له.",
     schedule: {
       title: "جدول الأسبوع",
       hint: "موعد واحد لكل يوم، بحدود 30 دقيقة. اتركه فارغاً إن لم يكن للطبيب جدول.",

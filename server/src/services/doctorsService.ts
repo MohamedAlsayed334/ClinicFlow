@@ -2,7 +2,11 @@ import { DateTime } from "luxon";
 import { Types } from "mongoose";
 import { ar } from "../content/ar.js";
 import { Appointment } from "../models/Appointment.js";
-import { Doctor, IWeeklyScheduleEntry } from "../models/Doctor.js";
+import {
+  Doctor,
+  ITimeOffEntry,
+  IWeeklyScheduleEntry,
+} from "../models/Doctor.js";
 import { createNotFoundError } from "../utils/errors.js";
 import { expireOverdueOnlineAppointments } from "./paymentsService.js";
 import {
@@ -73,6 +77,7 @@ interface PopulatedDoctorLean {
   clinicAddress: string;
   imageReference?: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
+  timeOff?: ITimeOffEntry[];
 }
 
 function buildWorkingHoursLabel(
@@ -217,7 +222,12 @@ export async function listDoctors(
 
   const mapped = doctors.map((doc) => {
     const taken = takenByDoctor.get(String(doc._id)) ?? [];
-    const days = generateDoctorSlots(doc.weeklySchedule, taken, now);
+    const days = generateDoctorSlots(
+      doc.weeklySchedule,
+      taken,
+      now,
+      doc.timeOff ?? [],
+    );
     const nextSlot = getNextAvailableSlot(days);
     return mapDoctorToDto(doc, nextSlot);
   });
@@ -264,7 +274,12 @@ export async function getDoctorById(
     .lean();
 
   const taken = appointments.map((appt) => appt.startsAt);
-  const days = generateDoctorSlots(doctor.weeklySchedule, taken, now);
+  const days = generateDoctorSlots(
+    doctor.weeklySchedule,
+    taken,
+    now,
+    doctor.timeOff ?? [],
+  );
   const nextSlot = getNextAvailableSlot(days);
 
   return {
@@ -287,7 +302,7 @@ export async function getDoctorSlots(
   await expireOverdueOnlineAppointments(now);
 
   const doctor = await Doctor.findOne({ _id: id, isActive: true })
-    .select("weeklySchedule")
+    .select("weeklySchedule timeOff")
     .lean();
 
   if (!doctor) {
@@ -304,7 +319,12 @@ export async function getDoctorSlots(
     .lean();
 
   const taken = appointments.map((appt) => appt.startsAt);
-  const days = generateDoctorSlots(doctor.weeklySchedule, taken, now);
+  const days = generateDoctorSlots(
+    doctor.weeklySchedule,
+    taken,
+    now,
+    (doctor as { timeOff?: ITimeOffEntry[] }).timeOff ?? [],
+  );
 
   return { days };
 }

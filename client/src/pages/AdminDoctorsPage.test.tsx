@@ -25,6 +25,7 @@ const DOCTOR: AdminDoctorDto = {
   clinicAddress: "شارع مكرم عبيد",
   imageUrl: null,
   weeklySchedule: [{ dayOfWeek: 0, startTime: "09:00", endTime: "17:00" }],
+  timeOff: [],
   isActive: true,
   hasAccount: true,
   createdAt: "2026-12-01T10:00:00.000Z",
