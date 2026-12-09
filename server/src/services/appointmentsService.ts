@@ -158,12 +158,17 @@ async function resolveRescheduleSlot(
     throw createValidationError({ startsAt: ar.invalidSlot });
   }
   const doctor = await Doctor.findOne({ _id: doctorId, isActive: true }).select(
-    "weeklySchedule",
+    "weeklySchedule timeOff",
   );
   if (!doctor) {
     throw createNotFoundError(ar.doctorNotFound);
   }
-  const days = generateDoctorSlots(doctor.weeklySchedule, [], now);
+  const days = generateDoctorSlots(
+    doctor.weeklySchedule,
+    [],
+    now,
+    doctor.timeOff ?? [],
+  );
   const startsAtMillis = startsAt.toMillis();
   const isGeneratedSlot = days.some((day) =>
     day.slots.some(
@@ -308,12 +313,17 @@ export async function bookAppointment(
   const doctor = await Doctor.findOne({
     _id: input.doctorId,
     isActive: true,
-  }).select("weeklySchedule nameAr clinicName clinicAddress");
+  }).select("weeklySchedule timeOff nameAr clinicName clinicAddress");
   if (!doctor) {
     throw createNotFoundError(ar.doctorNotFound);
   }
 
-  const days = generateDoctorSlots(doctor.weeklySchedule, [], now);
+  const days = generateDoctorSlots(
+    doctor.weeklySchedule,
+    [],
+    now,
+    doctor.timeOff ?? [],
+  );
   const startsAtMillis = startsAt.toMillis();
   const isGeneratedSlot = days.some((day) =>
     day.slots.some(

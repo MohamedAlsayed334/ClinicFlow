@@ -70,6 +70,20 @@ export async function replaceAdminDoctorSchedule(
   return data.doctor;
 }
 
+export async function replaceAdminDoctorTimeOff(
+  id: string,
+  timeOff: Array<{ startDate: string; endDate: string }>,
+): Promise<AdminDoctorDto> {
+  const data = await apiFetch<{ doctor: AdminDoctorDto }>(
+    `/admin/doctors/${encodeURIComponent(id)}/time-off`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ timeOff }),
+    },
+  );
+  return data.doctor;
+}
+
 export async function deactivateAdminDoctor(
   id: string,
 ): Promise<AdminDoctorDto> {

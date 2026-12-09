@@ -1,6 +1,6 @@
 import { DateTime } from "luxon";
 import { ar } from "../content/ar.js";
-import { IWeeklyScheduleEntry } from "../models/Doctor.js";
+import { ITimeOffEntry, IWeeklyScheduleEntry } from "../models/Doctor.js";
 
 const CAIRO_ZONE = "Africa/Cairo";
 const HORIZON_DAYS = 7;
@@ -38,10 +38,18 @@ function formatDayLabel(day: DateTime): string {
   return `${weekdayName} ${day.day}`;
 }
 
+function isDayBlocked(
+  dateStr: string,
+  timeOff: ReadonlyArray<ITimeOffEntry>,
+): boolean {
+  return timeOff.some((r) => dateStr >= r.startDate && dateStr <= r.endDate);
+}
+
 export function generateDoctorSlots(
   weeklySchedule: ReadonlyArray<IWeeklyScheduleEntry>,
   takenStartsAt: ReadonlyArray<Date>,
   now: Date = new Date(),
+  timeOff: ReadonlyArray<ITimeOffEntry> = [],
 ): GeneratedDaySlots[] {
   const nowCairo = DateTime.fromJSDate(now, { zone: CAIRO_ZONE });
   const todayStart = nowCairo.startOf("day");
@@ -56,6 +64,10 @@ export function generateDoctorSlots(
 
   for (let offset = 0; offset < HORIZON_DAYS; offset += 1) {
     const currentDay = todayStart.plus({ days: offset });
+    const dateStr = currentDay.toISODate();
+    if (!dateStr || isDayBlocked(dateStr, timeOff)) {
+      continue;
+    }
     const dayOfWeek = toDayOfWeek(currentDay.weekday);
     const entry = scheduleByDay.get(dayOfWeek);
     if (!entry) {

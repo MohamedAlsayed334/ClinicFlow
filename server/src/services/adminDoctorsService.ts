@@ -1,7 +1,13 @@
+import { DateTime } from "luxon";
 import { HydratedDocument, Types } from "mongoose";
 import { ar } from "../content/ar.js";
 import { Appointment } from "../models/Appointment.js";
-import { Doctor, IDoctor, IWeeklyScheduleEntry } from "../models/Doctor.js";
+import {
+  Doctor,
+  IDoctor,
+  ITimeOffEntry,
+  IWeeklyScheduleEntry,
+} from "../models/Doctor.js";
 import { Area } from "../models/Area.js";
 import { Specialty } from "../models/Specialty.js";
 import { resolveDoctorImageUrl } from "../utils/doctorImage.js";
@@ -30,6 +36,7 @@ export interface AdminDoctorDto {
   clinicAddress: string;
   imageUrl: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
+  timeOff: ITimeOffEntry[];
   isActive: boolean;
   hasAccount: boolean;
   createdAt: string;
@@ -55,6 +62,7 @@ interface DoctorLeanRecord {
   clinicAddress: string;
   imageReference?: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
+  timeOff?: ITimeOffEntry[];
   isActive: boolean;
   createdAt?: Date;
 }
@@ -129,6 +137,12 @@ function sortSchedule(
     }));
 }
 
+function sortTimeOff(timeOff: ReadonlyArray<ITimeOffEntry>): ITimeOffEntry[] {
+  return [...timeOff]
+    .map((e) => ({ startDate: e.startDate, endDate: e.endDate }))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+}
+
 function toAdminDoctorDto(doctor: DoctorLeanRecord): AdminDoctorDto {
   return {
     id: String(doctor._id),
@@ -153,6 +167,7 @@ function toAdminDoctorDto(doctor: DoctorLeanRecord): AdminDoctorDto {
       ? `/api/doctors/${String(doctor._id)}/image`
       : null,
     weeklySchedule: sortSchedule(doctor.weeklySchedule ?? []),
+    timeOff: sortTimeOff(doctor.timeOff ?? []),
     isActive: doctor.isActive,
     hasAccount: Boolean(doctor.userId),
     createdAt: (doctor.createdAt ?? new Date()).toISOString(),
@@ -215,6 +230,69 @@ function parseWeeklySchedule(
   });
 
   return sortSchedule(parsed);
+}
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseTimeOff(
+  raw: unknown,
+  fields: Record<string, string>,
+): ITimeOffEntry[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) {
+    fields.timeOff = ar.invalidTimeOff;
+    return [];
+  }
+  const parsed: ITimeOffEntry[] = [];
+  raw.forEach((entry, index) => {
+    if (typeof entry !== "object" || entry === null) {
+      fields[`timeOff[${index}]`] = ar.invalidTimeOffEntry;
+      return;
+    }
+    const r = entry as Record<string, unknown>;
+    const startDate = typeof r.startDate === "string" ? r.startDate : "";
+    const endDate = typeof r.endDate === "string" ? r.endDate : "";
+    if (!DATE_PATTERN.test(startDate) || !DateTime.fromISO(startDate).isValid) {
+      fields[`timeOff[${index}].startDate`] = ar.invalidTimeOffDate;
+      return;
+    }
+    if (!DATE_PATTERN.test(endDate) || !DateTime.fromISO(endDate).isValid) {
+      fields[`timeOff[${index}].endDate`] = ar.invalidTimeOffDate;
+      return;
+    }
+    if (endDate < startDate) {
+      fields[`timeOff[${index}].endDate`] = ar.invalidTimeOffRange;
+      return;
+    }
+    parsed.push({ startDate, endDate });
+  });
+  return sortTimeOff(parsed);
+}
+
+async function assertNoConfirmedAppointmentsInTimeOff(
+  doctorId: Types.ObjectId,
+  timeOff: ReadonlyArray<ITimeOffEntry>,
+): Promise<void> {
+  for (const range of timeOff) {
+    const start = DateTime.fromISO(range.startDate, {
+      zone: "Africa/Cairo",
+    }).startOf("day");
+    const end = DateTime.fromISO(range.endDate, { zone: "Africa/Cairo" }).endOf(
+      "day",
+    );
+    if (!start.isValid || !end.isValid) continue;
+    const conflict = await Appointment.exists({
+      doctor: doctorId,
+      status: "confirmed",
+      startsAt: {
+        $gte: start.toUTC().toJSDate(),
+        $lte: end.toUTC().toJSDate(),
+      },
+    });
+    if (conflict) {
+      throw new AppError(409, "TIME_OFF_CONFLICT", ar.timeOffConflict);
+    }
+  }
 }
 
 async function assertSpecialty(
@@ -351,6 +429,7 @@ export async function createAdminDoctor(
   const specialtyId = await assertSpecialty(body?.specialtyId, fields);
   const areaId = await assertArea(body?.areaId, fields);
   const weeklySchedule = parseWeeklySchedule(body?.weeklySchedule, fields);
+  const timeOff = parseTimeOff(body?.timeOff, fields);
   const imageReference = readImageReference(body?.imageReference, fields);
 
   if (Object.keys(fields).length > 0) {
@@ -370,6 +449,7 @@ export async function createAdminDoctor(
     clinicAddress: clinicAddress ?? "",
     imageReference: imageReference ?? null,
     weeklySchedule,
+    timeOff,
     isActive: true,
   });
 
@@ -509,6 +589,25 @@ export async function replaceAdminDoctorSchedule(
   doctor.weeklySchedule = weeklySchedule;
   await doctor.save();
   return fetchAdminDoctor(id);
+}
+
+export async function replaceAdminDoctorTimeOff(
+  id: string,
+  rawTimeOff: unknown,
+): Promise<AdminDoctorDto> {
+  const doctor = await requireDoctorDocument(id);
+  const fields: Record<string, string> = {};
+  const timeOff = parseTimeOff(rawTimeOff, fields);
+  if (Object.keys(fields).length > 0) {
+    throw createValidationError(fields);
+  }
+  await assertNoConfirmedAppointmentsInTimeOff(
+    doctor._id as Types.ObjectId,
+    timeOff,
+  );
+  doctor.timeOff = timeOff;
+  await doctor.save();
+  return fetchAdminDoctor(String(doctor._id));
 }
 
 export async function deleteAdminDoctor(id: string): Promise<AdminDoctorDto> {

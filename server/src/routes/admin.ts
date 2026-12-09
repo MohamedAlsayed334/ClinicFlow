@@ -5,6 +5,7 @@ import {
   deleteAdminDoctorHandler,
   listAdminDoctorsHandler,
   replaceAdminDoctorScheduleHandler,
+  replaceAdminDoctorTimeOffHandler,
   updateAdminDoctorHandler,
 } from "../controllers/adminDoctorsController.js";
 import {
@@ -36,6 +37,11 @@ export function createAdminRouter(): Router {
     "/admin/doctors/:id/schedule",
     requireAdmin,
     replaceAdminDoctorScheduleHandler,
+  );
+  router.put(
+    "/admin/doctors/:id/time-off",
+    requireAdmin,
+    replaceAdminDoctorTimeOffHandler,
   );
   router.delete("/admin/doctors/:id", requireAdmin, deleteAdminDoctorHandler);
   router.post(
