@@ -49,7 +49,7 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: <UsersIcon size={20} />,
   },
   {
-    to: "/employee/appointments",
+    to: "/admin/reception",
     label: ar.admin.nav.employeeDesk,
     icon: <UserCheckIcon size={20} />,
   },

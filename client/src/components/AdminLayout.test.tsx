@@ -49,6 +49,10 @@ function renderAdminLayout(
                 path="/admin/appointments"
                 element={<div>appointments-view</div>}
               />
+              <Route
+                path="/admin/reception"
+                element={<div>reception-view</div>}
+              />
             </Route>
           </Routes>
         </AuthContext.Provider>
@@ -92,6 +96,18 @@ describe("AdminLayout", () => {
     expect(doctorsLink).toHaveAttribute("aria-current", "page");
     expect(doctorsLink).toHaveClass("cf-admin-nav-link--active");
     expect(dashboardLink).not.toHaveAttribute("aria-current", "page");
+  });
+
+  it("targets the admin reception route and marks it active there", () => {
+    renderAdminLayout("/admin/reception");
+
+    const receptionLink = screen.getByRole("link", {
+      name: ar.admin.nav.employeeDesk,
+    });
+
+    expect(receptionLink).toHaveAttribute("href", "/admin/reception");
+    expect(receptionLink).toHaveAttribute("aria-current", "page");
+    expect(receptionLink).toHaveClass("cf-admin-nav-link--active");
   });
 
   it("toggles the mobile navigation button", () => {

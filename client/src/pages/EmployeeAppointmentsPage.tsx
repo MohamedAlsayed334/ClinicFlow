@@ -36,6 +36,10 @@ interface LookupFieldErrors {
 
 type LookupPhase = "idle" | "loading" | "not_found" | "error" | "success";
 
+interface EmployeeAppointmentsPageProps {
+  standalone?: boolean;
+}
+
 interface QueueSectionProps {
   titleId: string;
   title: string;
@@ -85,7 +89,9 @@ function QueueSection({
   );
 }
 
-export default function EmployeeAppointmentsPage() {
+export default function EmployeeAppointmentsPage({
+  standalone = true,
+}: EmployeeAppointmentsPageProps) {
   const { data, loading, error, retry } = useAsyncQuery(
     "employee-appointments",
     listEmployeeAppointments,
@@ -278,224 +284,177 @@ export default function EmployeeAppointmentsPage() {
 
   const isQueueEmpty = today.length === 0 && upcoming.length === 0;
 
-  return (
-    <Layout>
-      <section className="py-4 py-md-5">
-        <div className="container">
-          <div className="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
-            <div>
-              <h1 className="h2 fw-bold mb-1">{ar.employeeDesk.pageTitle}</h1>
-              <p className="text-secondary mb-0">
-                {ar.employeeDesk.pageSubtitle}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={loading}
-              onClick={() => {
-                setUpdatedItems({});
-                setSuccessMessage(null);
-                retry();
-              }}
-            >
-              {ar.employeeDesk.refreshButton}
-            </Button>
-          </div>
-
-          {successMessage && (
-            <Alert variant="success" className="mb-4">
-              {successMessage}
-            </Alert>
-          )}
-          {rescheduleTarget && (
-            <Card className="mb-4">
-              <h2 className="h5 fw-bold mb-2">
-                {ar.employeeDesk.actionReschedule}
-              </h2>
-              <p className="text-secondary small mb-2">
-                {rescheduleTarget.code} — {rescheduleTarget.patientName}
-              </p>
-              {rescheduleError && (
-                <p className="text-danger" role="alert">
-                  {rescheduleError}
-                </p>
-              )}
-              {rescheduleLoading ? (
-                <Spinner />
-              ) : (
-                <div className="d-flex flex-column gap-2">
-                  <select
-                    className="form-select cf-form-control"
-                    value={rescheduleSlot}
-                    onChange={(e) => setRescheduleSlot(e.target.value)}
-                  >
-                    <option value="">{ar.lookup.rescheduleSelectSlot}</option>
-                    {rescheduleSlots.map((s) => (
-                      <option key={s.startsAt} value={s.startsAt}>
-                        {new Date(s.startsAt).toLocaleString("ar-EG")}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="d-flex gap-2">
-                    <Button
-                      type="button"
-                      onClick={() => void submitReschedule()}
-                      disabled={!rescheduleSlot || rescheduleBusy}
-                    >
-                      {rescheduleBusy
-                        ? ar.common.loading
-                        : ar.employeeDesk.actionReschedule}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setRescheduleTarget(null)}
-                    >
-                      {ar.common.close}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </Card>
-          )}
-
-          <Card className="mb-4">
-            <h2 className="h5 fw-bold mb-1">{ar.employeeDesk.lookupTitle}</h2>
-            <p className="text-secondary small mb-3">
-              {ar.employeeDesk.lookupSubtitle}
+  const page = (
+    <section className="py-4 py-md-5">
+      <div className="container">
+        <div className="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-4">
+          <div>
+            <h1 className="h2 fw-bold mb-1">{ar.employeeDesk.pageTitle}</h1>
+            <p className="text-secondary mb-0">
+              {ar.employeeDesk.pageSubtitle}
             </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={loading}
+            onClick={() => {
+              setUpdatedItems({});
+              setSuccessMessage(null);
+              retry();
+            }}
+          >
+            {ar.employeeDesk.refreshButton}
+          </Button>
+        </div>
 
-            <form
-              noValidate
-              onSubmit={(event) => void handleLookupSubmit(event)}
-            >
-              <div className="row g-3">
-                <div className="col-12 col-md-5">
-                  <FormField
-                    id="employee-lookup-code"
-                    label={ar.lookup.codeLabel}
-                    error={fieldErrors.code}
-                  >
-                    {({ id, describedBy, invalid }) => (
-                      <input
-                        id={id}
-                        type="text"
-                        dir="ltr"
-                        className={`form-control cf-form-control text-uppercase ${
-                          invalid ? "is-invalid" : ""
-                        }`.trim()}
-                        value={code}
-                        placeholder={ar.lookup.codePlaceholder}
-                        aria-invalid={invalid}
-                        aria-describedby={describedBy}
-                        onChange={(event) => setCode(event.target.value)}
-                      />
-                    )}
-                  </FormField>
-                </div>
-
-                <div className="col-12 col-md-7">
-                  <PhoneField
-                    id="employee-lookup-phone"
-                    label={ar.lookup.phoneLabel}
-                    value={phone}
-                    placeholder={ar.lookup.phonePlaceholder}
-                    error={fieldErrors.phone}
-                    onChange={setPhone}
-                  />
-                </div>
-              </div>
-
-              <div className="d-flex flex-wrap gap-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  loading={lookupPhase === "loading"}
+        {successMessage && (
+          <Alert variant="success" className="mb-4">
+            {successMessage}
+          </Alert>
+        )}
+        {rescheduleTarget && (
+          <Card className="mb-4">
+            <h2 className="h5 fw-bold mb-2">
+              {ar.employeeDesk.actionReschedule}
+            </h2>
+            <p className="text-secondary small mb-2">
+              {rescheduleTarget.code} — {rescheduleTarget.patientName}
+            </p>
+            {rescheduleError && (
+              <p className="text-danger" role="alert">
+                {rescheduleError}
+              </p>
+            )}
+            {rescheduleLoading ? (
+              <Spinner />
+            ) : (
+              <div className="d-flex flex-column gap-2">
+                <select
+                  className="form-select cf-form-control"
+                  value={rescheduleSlot}
+                  onChange={(e) => setRescheduleSlot(e.target.value)}
                 >
-                  <SearchIcon size={18} />
-                  <span>
-                    {lookupPhase === "loading"
-                      ? ar.employeeDesk.lookupSubmitting
-                      : ar.employeeDesk.lookupSubmit}
-                  </span>
-                </Button>
-                {lookupPhase !== "idle" && (
-                  <Button type="button" variant="outline" onClick={clearLookup}>
-                    {ar.employeeDesk.lookupClear}
+                  <option value="">{ar.lookup.rescheduleSelectSlot}</option>
+                  {rescheduleSlots.map((s) => (
+                    <option key={s.startsAt} value={s.startsAt}>
+                      {new Date(s.startsAt).toLocaleString("ar-EG")}
+                    </option>
+                  ))}
+                </select>
+                <div className="d-flex gap-2">
+                  <Button
+                    type="button"
+                    onClick={() => void submitReschedule()}
+                    disabled={!rescheduleSlot || rescheduleBusy}
+                  >
+                    {rescheduleBusy
+                      ? ar.common.loading
+                      : ar.employeeDesk.actionReschedule}
                   </Button>
-                )}
-              </div>
-            </form>
-
-            {lookupPhase === "not_found" && (
-              <Alert
-                variant="warning"
-                title={ar.employeeDesk.lookupNotFoundTitle}
-                className="mt-3"
-              >
-                {ar.employeeDesk.lookupNotFoundBody}
-              </Alert>
-            )}
-
-            {lookupPhase === "error" && (
-              <Alert
-                variant="danger"
-                title={ar.employeeDesk.lookupErrorTitle}
-                className="mt-3"
-              >
-                {lookupError}
-              </Alert>
-            )}
-
-            {lookupPhase === "success" && lookupResult && (
-              <div className="mt-4">
-                <EmployeeAppointmentCard
-                  appointment={lookupResult}
-                  highlightBadge={ar.employeeDesk.lookupResultBadge}
-                  onCheckIn={handleCheckIn}
-                  onRecordCash={handleRecordCash}
-                  onReschedule={(a) => void openReschedule(a)}
-                  onNoShow={handleNoShow}
-                />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setRescheduleTarget(null)}
+                  >
+                    {ar.common.close}
+                  </Button>
+                </div>
               </div>
             )}
           </Card>
+        )}
 
-          {loading && !data && <Spinner label={ar.employeeDesk.loadingLabel} />}
+        <Card className="mb-4">
+          <h2 className="h5 fw-bold mb-1">{ar.employeeDesk.lookupTitle}</h2>
+          <p className="text-secondary small mb-3">
+            {ar.employeeDesk.lookupSubtitle}
+          </p>
 
-          {error && !data && (
-            <ErrorState
-              title={ar.employeeDesk.errorTitle}
-              message={error.message}
-              onRetry={retry}
-            />
+          <form noValidate onSubmit={(event) => void handleLookupSubmit(event)}>
+            <div className="row g-3">
+              <div className="col-12 col-md-5">
+                <FormField
+                  id="employee-lookup-code"
+                  label={ar.lookup.codeLabel}
+                  error={fieldErrors.code}
+                >
+                  {({ id, describedBy, invalid }) => (
+                    <input
+                      id={id}
+                      type="text"
+                      dir="ltr"
+                      className={`form-control cf-form-control text-uppercase ${
+                        invalid ? "is-invalid" : ""
+                      }`.trim()}
+                      value={code}
+                      placeholder={ar.lookup.codePlaceholder}
+                      aria-invalid={invalid}
+                      aria-describedby={describedBy}
+                      onChange={(event) => setCode(event.target.value)}
+                    />
+                  )}
+                </FormField>
+              </div>
+
+              <div className="col-12 col-md-7">
+                <PhoneField
+                  id="employee-lookup-phone"
+                  label={ar.lookup.phoneLabel}
+                  value={phone}
+                  placeholder={ar.lookup.phonePlaceholder}
+                  error={fieldErrors.phone}
+                  onChange={setPhone}
+                />
+              </div>
+            </div>
+
+            <div className="d-flex flex-wrap gap-2">
+              <Button
+                type="submit"
+                variant="primary"
+                loading={lookupPhase === "loading"}
+              >
+                <SearchIcon size={18} />
+                <span>
+                  {lookupPhase === "loading"
+                    ? ar.employeeDesk.lookupSubmitting
+                    : ar.employeeDesk.lookupSubmit}
+                </span>
+              </Button>
+              {lookupPhase !== "idle" && (
+                <Button type="button" variant="outline" onClick={clearLookup}>
+                  {ar.employeeDesk.lookupClear}
+                </Button>
+              )}
+            </div>
+          </form>
+
+          {lookupPhase === "not_found" && (
+            <Alert
+              variant="warning"
+              title={ar.employeeDesk.lookupNotFoundTitle}
+              className="mt-3"
+            >
+              {ar.employeeDesk.lookupNotFoundBody}
+            </Alert>
           )}
 
-          {data && isQueueEmpty && (
-            <EmptyState
-              title={ar.employeeDesk.emptyTitle}
-              description={ar.employeeDesk.emptyBody}
-            />
+          {lookupPhase === "error" && (
+            <Alert
+              variant="danger"
+              title={ar.employeeDesk.lookupErrorTitle}
+              className="mt-3"
+            >
+              {lookupError}
+            </Alert>
           )}
 
-          {data && !isQueueEmpty && (
-            <div className="d-flex flex-column gap-5">
-              <QueueSection
-                titleId="employee-today-title"
-                title={ar.employeeDesk.todayTitle}
-                emptyText={ar.employeeDesk.noTodayItems}
-                items={today}
-                onCheckIn={handleCheckIn}
-                onRecordCash={handleRecordCash}
-                onReschedule={(a) => void openReschedule(a)}
-                onNoShow={handleNoShow}
-              />
-              <QueueSection
-                titleId="employee-upcoming-title"
-                title={ar.employeeDesk.upcomingTitle}
-                emptyText={ar.employeeDesk.noUpcomingItems}
-                items={upcoming}
+          {lookupPhase === "success" && lookupResult && (
+            <div className="mt-4">
+              <EmployeeAppointmentCard
+                appointment={lookupResult}
+                highlightBadge={ar.employeeDesk.lookupResultBadge}
                 onCheckIn={handleCheckIn}
                 onRecordCash={handleRecordCash}
                 onReschedule={(a) => void openReschedule(a)}
@@ -503,8 +462,52 @@ export default function EmployeeAppointmentsPage() {
               />
             </div>
           )}
-        </div>
-      </section>
-    </Layout>
+        </Card>
+
+        {loading && !data && <Spinner label={ar.employeeDesk.loadingLabel} />}
+
+        {error && !data && (
+          <ErrorState
+            title={ar.employeeDesk.errorTitle}
+            message={error.message}
+            onRetry={retry}
+          />
+        )}
+
+        {data && isQueueEmpty && (
+          <EmptyState
+            title={ar.employeeDesk.emptyTitle}
+            description={ar.employeeDesk.emptyBody}
+          />
+        )}
+
+        {data && !isQueueEmpty && (
+          <div className="d-flex flex-column gap-5">
+            <QueueSection
+              titleId="employee-today-title"
+              title={ar.employeeDesk.todayTitle}
+              emptyText={ar.employeeDesk.noTodayItems}
+              items={today}
+              onCheckIn={handleCheckIn}
+              onRecordCash={handleRecordCash}
+              onReschedule={(a) => void openReschedule(a)}
+              onNoShow={handleNoShow}
+            />
+            <QueueSection
+              titleId="employee-upcoming-title"
+              title={ar.employeeDesk.upcomingTitle}
+              emptyText={ar.employeeDesk.noUpcomingItems}
+              items={upcoming}
+              onCheckIn={handleCheckIn}
+              onRecordCash={handleRecordCash}
+              onReschedule={(a) => void openReschedule(a)}
+              onNoShow={handleNoShow}
+            />
+          </div>
+        )}
+      </div>
+    </section>
   );
+
+  return standalone ? <Layout>{page}</Layout> : page;
 }

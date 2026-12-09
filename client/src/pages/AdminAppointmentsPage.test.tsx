@@ -107,6 +107,39 @@ describe("AdminAppointmentsPage", () => {
     ).toBeNull();
   });
 
+  it("groups appointment operations in an aligned action tray", async () => {
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(jsonResponse(appointmentsResponse())),
+    ) as typeof fetch;
+
+    renderPage();
+
+    const actionTray = await screen.findByRole("group", {
+      name: ar.admin.appointments.tableActions,
+    });
+
+    expect(
+      within(actionTray).getByRole("button", {
+        name: ar.admin.appointments.paymentsButton,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(actionTray).getByRole("button", {
+        name: ar.admin.appointments.actionReschedule,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(actionTray).getByRole("button", {
+        name: ar.admin.appointments.actionNoShow,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(actionTray).getByRole("button", {
+        name: ar.admin.appointments.cancelButton,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("applies the search and status filters to the request", async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve(jsonResponse(appointmentsResponse())),

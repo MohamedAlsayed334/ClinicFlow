@@ -454,7 +454,11 @@ export default function AdminAppointmentsPage() {
                             </span>
                           </td>
                           <td data-label={ar.admin.appointments.tableActions}>
-                            <div className="d-flex flex-wrap gap-2">
+                            <div
+                              className="cf-appointment-actions"
+                              role="group"
+                              aria-label={ar.admin.appointments.tableActions}
+                            >
                               <Button
                                 type="button"
                                 variant="outline"
