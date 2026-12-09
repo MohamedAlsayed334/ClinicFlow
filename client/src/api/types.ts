@@ -394,6 +394,50 @@ export interface AdminAppointmentsResponse {
   pageSize: number;
 }
 
+export interface AdminDoctorTodayMetric {
+  doctorId: string;
+  nameAr: string;
+  total: number;
+  confirmed: number;
+  cancelled: number;
+  noShow: number;
+  checkedIn: number;
+}
+
+export interface AdminMetrics {
+  today: {
+    date: string;
+    perDoctor: AdminDoctorTodayMetric[];
+    totals: {
+      appointments: number;
+      confirmed: number;
+      cancelled: number;
+      noShow: number;
+      checkedIn: number;
+    };
+  };
+  collectionsToday: {
+    date: string;
+    cashPaid: number;
+    onlinePaid: number;
+    refunds: number;
+    net: number;
+  };
+  last30Days: {
+    from: string;
+    to: string;
+    totals: {
+      appointments: number;
+      attended: number;
+      cancelled: number;
+      noShow: number;
+    };
+    attendanceRate: number;
+    cancellationRate: number;
+    noShowRate: number;
+  };
+}
+
 export interface PaymentRecord {
   id: string;
   appointmentId: string;

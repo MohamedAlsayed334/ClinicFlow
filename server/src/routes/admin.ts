@@ -20,6 +20,7 @@ import {
   listPaymentsHandler,
   retryRefundHandler,
 } from "../controllers/adminPaymentsController.js";
+import { getAdminMetricsHandler } from "../controllers/adminMetricsController.js";
 import {
   createStaffHandler,
   listStaffHandler,
@@ -65,6 +66,7 @@ export function createAdminRouter(): Router {
     requireAdmin,
     markAdminNoShowHandler,
   );
+  router.get("/admin/metrics", requireAdmin, getAdminMetricsHandler);
   router.get("/admin/payments", requireAdmin, listPaymentsHandler);
   router.get("/admin/payments/:id", requireAdmin, getPaymentHandler);
   router.patch("/admin/payments/:id", requireAdmin, correctPaymentHandler);

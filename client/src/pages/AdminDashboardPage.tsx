@@ -1,6 +1,10 @@
 import { Link } from "react-router-dom";
-import { listAdminAppointments, listAdminDoctors } from "../api/adminApi";
-import type { AdminAppointmentDto } from "../api/types";
+import {
+  getAdminMetrics,
+  listAdminAppointments,
+  listAdminDoctors,
+} from "../api/adminApi";
+import type { AdminAppointmentDto, AdminMetrics } from "../api/types";
 import { AdminStatCard } from "../components/AdminStatCard";
 import { Card } from "../components/Card";
 import { EmptyState } from "../components/EmptyState";
@@ -93,9 +97,23 @@ async function loadNextAppointments(): Promise<AdminAppointmentDto[]> {
   return lastPage.items.slice().reverse().slice(0, NEXT_APPOINTMENTS_LIMIT);
 }
 
+function formatEgp(amount: number | null | undefined): string {
+  if (amount === null || amount === undefined) return "—";
+  return `${amount} EGP`;
+}
+
+function formatPercent(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  return `${value}%`;
+}
+
 export default function AdminDashboardPage() {
   const { user } = useAuth();
   const doctorStats = useAsyncQuery("admin-dashboard-doctors", loadDoctorStats);
+  const metrics = useAsyncQuery<AdminMetrics>(
+    "admin-dashboard-metrics",
+    getAdminMetrics,
+  );
   const upcomingConfirmed = useAsyncQuery(
     "admin-dashboard-upcoming-confirmed",
     loadUpcomingConfirmedTotal,
@@ -214,6 +232,194 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </section>
+
+      <Card>
+        <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">
+          <div>
+            <h2 className="h5 fw-bold mb-1">
+              {ar.admin.dashboard.metricsTitle}
+            </h2>
+            <p className="text-secondary small mb-0">
+              {ar.admin.dashboard.metricsSubtitle}
+            </p>
+          </div>
+        </div>
+
+        <div className="row g-3 mb-4">
+          <div className="col-12 col-sm-6 col-xl-3">
+            <AdminStatCard
+              title={ar.admin.dashboard.collectionsTodayLabel}
+              icon={<CheckCircleIcon size={20} />}
+              tone="success"
+              value={metrics.data?.collectionsToday.net ?? null}
+              valueText={
+                metrics.data
+                  ? formatEgp(metrics.data.collectionsToday.net)
+                  : undefined
+              }
+              unitLabel={ar.admin.dashboard.collectionsTodayUnit}
+              emptyLabel={ar.admin.dashboard.collectionsTodayEmpty}
+              loading={metrics.loading}
+              error={metrics.error?.message ?? null}
+              onRetry={metrics.retry}
+            />
+          </div>
+          <div className="col-12 col-sm-6 col-xl-3">
+            <AdminStatCard
+              title={ar.admin.dashboard.cashTodayLabel}
+              icon={<CheckCircleIcon size={20} />}
+              value={metrics.data?.collectionsToday.cashPaid ?? null}
+              valueText={
+                metrics.data
+                  ? formatEgp(metrics.data.collectionsToday.cashPaid)
+                  : undefined
+              }
+              unitLabel={ar.admin.dashboard.cashTodayUnit}
+              emptyLabel={ar.admin.dashboard.cashTodayEmpty}
+              loading={metrics.loading}
+              error={metrics.error?.message ?? null}
+              onRetry={metrics.retry}
+            />
+          </div>
+          <div className="col-12 col-sm-6 col-xl-3">
+            <AdminStatCard
+              title={ar.admin.dashboard.onlineTodayLabel}
+              icon={<CheckCircleIcon size={20} />}
+              tone="info"
+              value={metrics.data?.collectionsToday.onlinePaid ?? null}
+              valueText={
+                metrics.data
+                  ? formatEgp(metrics.data.collectionsToday.onlinePaid)
+                  : undefined
+              }
+              unitLabel={ar.admin.dashboard.onlineTodayUnit}
+              emptyLabel={ar.admin.dashboard.onlineTodayEmpty}
+              loading={metrics.loading}
+              error={metrics.error?.message ?? null}
+              onRetry={metrics.retry}
+            />
+          </div>
+          <div className="col-12 col-sm-6 col-xl-3">
+            <AdminStatCard
+              title={ar.admin.dashboard.refundsTodayLabel}
+              icon={<XCircleIcon size={20} />}
+              tone="danger"
+              value={metrics.data?.collectionsToday.refunds ?? null}
+              valueText={
+                metrics.data
+                  ? formatEgp(metrics.data.collectionsToday.refunds)
+                  : undefined
+              }
+              unitLabel={ar.admin.dashboard.refundsTodayUnit}
+              emptyLabel={ar.admin.dashboard.refundsTodayEmpty}
+              loading={metrics.loading}
+              error={metrics.error?.message ?? null}
+              onRetry={metrics.retry}
+            />
+          </div>
+        </div>
+
+        <div className="row g-3 mb-4">
+          <div className="col-12 col-md-4">
+            <AdminStatCard
+              title={ar.admin.dashboard.attendanceRateLabel}
+              icon={<UserCheckIcon size={20} />}
+              tone="success"
+              value={metrics.data?.last30Days.attendanceRate ?? null}
+              valueText={
+                metrics.data
+                  ? formatPercent(metrics.data.last30Days.attendanceRate)
+                  : undefined
+              }
+              unitLabel={ar.admin.dashboard.attendanceRateUnit}
+              emptyLabel={ar.admin.dashboard.attendanceRateEmpty}
+              loading={metrics.loading}
+              error={metrics.error?.message ?? null}
+              onRetry={metrics.retry}
+            />
+          </div>
+          <div className="col-12 col-md-4">
+            <AdminStatCard
+              title={ar.admin.dashboard.cancellationRateLabel}
+              icon={<XCircleIcon size={20} />}
+              tone="danger"
+              value={metrics.data?.last30Days.cancellationRate ?? null}
+              valueText={
+                metrics.data
+                  ? formatPercent(metrics.data.last30Days.cancellationRate)
+                  : undefined
+              }
+              unitLabel={ar.admin.dashboard.cancellationRateUnit}
+              emptyLabel={ar.admin.dashboard.cancellationRateEmpty}
+              loading={metrics.loading}
+              error={metrics.error?.message ?? null}
+              onRetry={metrics.retry}
+            />
+          </div>
+          <div className="col-12 col-md-4">
+            <AdminStatCard
+              title={ar.admin.dashboard.noShowRateLabel}
+              icon={<XCircleIcon size={20} />}
+              tone="danger"
+              value={metrics.data?.last30Days.noShowRate ?? null}
+              valueText={
+                metrics.data
+                  ? formatPercent(metrics.data.last30Days.noShowRate)
+                  : undefined
+              }
+              unitLabel={ar.admin.dashboard.noShowRateUnit}
+              emptyLabel={ar.admin.dashboard.noShowRateEmpty}
+              loading={metrics.loading}
+              error={metrics.error?.message ?? null}
+              onRetry={metrics.retry}
+            />
+          </div>
+        </div>
+
+        <h3 className="h6 fw-bold mb-2">
+          {ar.admin.dashboard.todayAppointmentsTitle}
+        </h3>
+        {metrics.loading ? (
+          <div className="d-flex justify-content-center py-3">
+            <Spinner label={ar.common.loading} />
+          </div>
+        ) : metrics.error ? (
+          <ErrorState
+            title={ar.admin.dashboard.metricsTitle}
+            message={metrics.error.message}
+            onRetry={metrics.retry}
+          />
+        ) : !metrics.data || metrics.data.today.perDoctor.length === 0 ? (
+          <EmptyState title={ar.admin.dashboard.todayAppointmentsEmpty} />
+        ) : (
+          <div className="table-responsive">
+            <table className="table align-middle mb-0">
+              <thead>
+                <tr>
+                  <th scope="col">{ar.admin.dashboard.todayColumnDoctor}</th>
+                  <th scope="col">{ar.admin.dashboard.todayColumnTotal}</th>
+                  <th scope="col">{ar.admin.dashboard.todayColumnConfirmed}</th>
+                  <th scope="col">{ar.admin.dashboard.todayColumnCheckedIn}</th>
+                  <th scope="col">{ar.admin.dashboard.todayColumnCancelled}</th>
+                  <th scope="col">{ar.admin.dashboard.todayColumnNoShow}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.data.today.perDoctor.map((row) => (
+                  <tr key={row.doctorId}>
+                    <td className="fw-semibold">{row.nameAr}</td>
+                    <td>{row.total}</td>
+                    <td>{row.confirmed}</td>
+                    <td>{row.checkedIn}</td>
+                    <td>{row.cancelled}</td>
+                    <td>{row.noShow}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       <Card>
         <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-3">

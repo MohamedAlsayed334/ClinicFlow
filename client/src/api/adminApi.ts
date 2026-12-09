@@ -6,6 +6,7 @@ import type {
   AdminDoctorDto,
   AdminDoctorPayload,
   AdminDoctorsResponse,
+  AdminMetrics,
   CorrectPaymentPayload,
   CreateStaffPayload,
   DoctorAccountPayload,
@@ -106,6 +107,11 @@ export async function createDoctorAccount(
     },
   );
   return data.user;
+}
+
+export async function getAdminMetrics(): Promise<AdminMetrics> {
+  const data = await apiFetch<{ metrics: AdminMetrics }>("/admin/metrics");
+  return data.metrics;
 }
 
 export function listAdminAppointments(
