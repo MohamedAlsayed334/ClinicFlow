@@ -16,6 +16,7 @@ interface AdminStatCardProps {
   error: string | null;
   onRetry: () => void;
   tone?: AdminStatTone;
+  valueText?: string;
 }
 
 export function AdminStatCard({
@@ -28,6 +29,7 @@ export function AdminStatCard({
   error,
   onRetry,
   tone = "primary",
+  valueText,
 }: AdminStatCardProps) {
   return (
     <Card className="cf-stat-card">
@@ -53,19 +55,21 @@ export function AdminStatCard({
               {ar.common.retry}
             </Button>
           </div>
-        ) : value === null ? (
+        ) : value === null && valueText === undefined ? (
           <p className="small text-secondary mb-0">{emptyLabel}</p>
         ) : (
           <>
             <p
               className={`cf-stat-value mb-1 ${
-                value === 0 ? "cf-stat-value--empty" : ""
+                value === 0 && valueText === undefined
+                  ? "cf-stat-value--empty"
+                  : ""
               }`.trim()}
             >
-              {value}
+              {valueText ?? value}
             </p>
             <p className="small text-secondary mb-0">
-              {value === 0 ? emptyLabel : unitLabel}
+              {value === 0 && valueText === undefined ? emptyLabel : unitLabel}
             </p>
           </>
         )}

@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { listAdminAppointments, listAdminDoctors } from "../api/adminApi";
+import {
+  getAdminMetrics,
+  listAdminAppointments,
+  listAdminDoctors,
+} from "../api/adminApi";
 import type {
   AdminAppointmentDto,
   AdminAppointmentsQuery,
@@ -15,6 +19,7 @@ import AdminDashboardPage from "./AdminDashboardPage";
 vi.mock("../api/adminApi", () => ({
   listAdminDoctors: vi.fn(),
   listAdminAppointments: vi.fn(),
+  getAdminMetrics: vi.fn(),
 }));
 
 const ADMIN: AuthUser = {
@@ -103,10 +108,51 @@ function getStatCardText(title: string): string {
   return card.textContent ?? "";
 }
 
+const METRICS = {
+  today: {
+    date: "2026-12-09",
+    perDoctor: [
+      {
+        doctorId: "d1",
+        nameAr: "د. أحمد",
+        total: 2,
+        confirmed: 1,
+        cancelled: 0,
+        noShow: 1,
+        checkedIn: 1,
+      },
+    ],
+    totals: {
+      appointments: 2,
+      confirmed: 1,
+      cancelled: 0,
+      noShow: 1,
+      checkedIn: 1,
+    },
+  },
+  collectionsToday: {
+    date: "2026-12-09",
+    cashPaid: 200,
+    onlinePaid: 150,
+    refunds: 50,
+    net: 300,
+  },
+  last30Days: {
+    from: "2026-11-10",
+    to: "2026-12-09",
+    totals: { appointments: 10, attended: 7, cancelled: 2, noShow: 1 },
+    attendanceRate: 70,
+    cancellationRate: 20,
+    noShowRate: 10,
+  },
+};
+
 describe("AdminDashboardPage", () => {
   beforeEach(() => {
     vi.mocked(listAdminDoctors).mockReset();
     vi.mocked(listAdminAppointments).mockReset();
+    vi.mocked(getAdminMetrics).mockReset();
+    vi.mocked(getAdminMetrics).mockResolvedValue(METRICS);
   });
 
   it("shows KPI totals and the 5 nearest upcoming appointments", async () => {
@@ -175,6 +221,18 @@ describe("AdminDashboardPage", () => {
     );
     expect(getStatCardText(ar.admin.dashboard.cancelledLabel)).toContain("3");
 
+    expect(getStatCardText(ar.admin.dashboard.collectionsTodayLabel)).toContain(
+      "300 EGP",
+    );
+    expect(getStatCardText(ar.admin.dashboard.refundsTodayLabel)).toContain(
+      "50 EGP",
+    );
+    expect(getStatCardText(ar.admin.dashboard.attendanceRateLabel)).toContain(
+      "70%",
+    );
+
+    expect(await screen.findByText("د. أحمد")).toBeInTheDocument();
+
     const list = screen.getByRole("list");
     const items = within(list).getAllByRole("listitem");
     expect(items).toHaveLength(5);
@@ -190,6 +248,27 @@ describe("AdminDashboardPage", () => {
       page: 1,
       pageSize: 1,
     });
+    vi.mocked(getAdminMetrics).mockResolvedValue({
+      ...METRICS,
+      today: {
+        ...METRICS.today,
+        perDoctor: [],
+        totals: {
+          appointments: 0,
+          confirmed: 0,
+          cancelled: 0,
+          noShow: 0,
+          checkedIn: 0,
+        },
+      },
+      collectionsToday: {
+        ...METRICS.collectionsToday,
+        cashPaid: 0,
+        onlinePaid: 0,
+        refunds: 0,
+        net: 0,
+      },
+    });
 
     renderDashboard();
 
@@ -198,6 +277,9 @@ describe("AdminDashboardPage", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(ar.admin.dashboard.totalDoctorsEmpty),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(ar.admin.dashboard.todayAppointmentsEmpty),
     ).toBeInTheDocument();
   });
 
