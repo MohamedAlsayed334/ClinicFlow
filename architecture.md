@@ -842,7 +842,7 @@ A doctor sees only appointments assigned to them. Opening a patient file returns
 |---|---|
 | Server scaffold, health endpoint with database check, error handler, env/db config | Implemented |
 | Models, validation helpers, Luxon slot generator, seed, public read endpoints | Implemented |
-| Seed data and ops CLIs | `server/seeds/` — excluded from the production build |
+| Seed data and ops CLIs | `server/seeds/` — one `seed` populates every model; excluded from the production build |
 | Auth, doctor accounts, appointments, employee, Stripe payments/refunds, clinical records, admin API | Implemented |
 | Client foundation and public pages | Implemented |
 | Patient records, doctor workspace, employee desk, admin UI | Implemented |

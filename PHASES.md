@@ -289,9 +289,11 @@ Finish with the phase report and known limitations.
 6. Dashboard metrics: today's appointments per doctor, Cairo-day collections
    and refunds, and 30-day attendance, cancellation, and no-show rates.
 7. Seed and scripts: `server/seeds/data/*.json` as the single seed source,
-   one `seeds/cli.ts` entry for `seed`, `seed:demo`, `staff:create`, and
-   `db:reset` with the local-only guard, plus the requirements and
-   architecture updates that follow. Seed tooling is excluded from the
+   one `seeds/cli.ts` entry for `seed`, `staff:create`, and `db:reset` with the
+   local-only guard, plus the requirements and architecture updates that
+   follow. The single `seed` command populates every model (all roles,
+   appointment and payment statuses, visits, prescriptions, time off, webhook
+   events) so every screen can be tested. Seed tooling is excluded from the
    production build.
 
 **Exit gate:** a fresh clone can seed a demo clinic, an admin can run the whole

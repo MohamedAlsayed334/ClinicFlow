@@ -5,7 +5,10 @@ import { Area } from "../src/models/Area.js";
 import { Appointment } from "../src/models/Appointment.js";
 import { Doctor } from "../src/models/Doctor.js";
 import { Payment } from "../src/models/Payment.js";
+import { Prescription } from "../src/models/Prescription.js";
 import { Specialty } from "../src/models/Specialty.js";
+import { StripeWebhookEvent } from "../src/models/StripeWebhookEvent.js";
+import { Visit } from "../src/models/Visit.js";
 
 const LOCAL_HOSTS = ["127.0.0.1", "localhost", "mongo:27017"];
 
@@ -23,11 +26,14 @@ export async function runDbReset(
   }
   await connectDb();
   await Promise.all([
+    Prescription.deleteMany({}),
+    Visit.deleteMany({}),
     Payment.deleteMany({}),
     Appointment.deleteMany({}),
     Doctor.deleteMany({}),
     Specialty.deleteMany({}),
     Area.deleteMany({}),
+    StripeWebhookEvent.deleteMany({}),
     User.deleteMany({}),
   ]);
 }

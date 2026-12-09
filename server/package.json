@@ -9,7 +9,6 @@
     "typecheck": "tsc",
     "start": "node dist/index.js",
     "seed": "tsx seeds/cli.ts seed",
-    "seed:demo": "tsx seeds/cli.ts seed --demo",
     "staff:create": "tsx seeds/cli.ts staff",
     "db:reset": "tsx seeds/cli.ts reset",
     "lint": "eslint .",

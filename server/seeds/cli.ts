@@ -7,7 +7,7 @@ import { runSeed } from "./seed.js";
 import { runStaffCreate } from "./staff.js";
 
 const USAGE =
-  "Usage: tsx seeds/cli.ts <seed [--demo] | staff --email <email> --password <password> [--name <name>] | reset [--force] [--yes]>";
+  "Usage: tsx seeds/cli.ts <seed | staff --email <email> --password <password> [--name <name>] | reset [--force] [--yes]>";
 
 function hasFlag(name: string): boolean {
   return process.argv.includes(`--${name}`);
@@ -20,13 +20,8 @@ function getArg(name: string): string | undefined {
 }
 
 async function seedCommand(): Promise<void> {
-  const demo = hasFlag("demo");
-  await runSeed({ demo });
-  process.stdout.write(
-    demo
-      ? "Demo seed completed successfully.\n"
-      : "Seed completed successfully.\n",
-  );
+  await runSeed();
+  process.stdout.write("Seed completed successfully.\n");
 }
 
 async function staffCommand(): Promise<void> {
