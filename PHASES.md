@@ -15,7 +15,7 @@ Change nothing outside the current phase. If a phase is blocked, stop and report
 | 4 | `phase-4-public-pages` | Public pages with payment choice | **Merged** — issue #7 |
 | 5 | `phase-5-accounts-admin` | Patient, doctor, employee, and admin pages | **Merged** — issues #9, #12, #14, #16 |
 | 6 | `phase-6-polish` | Polish, QA, docs | **In progress** — issue #15 |
-| 7 | `phase-7-closed-loop` | Rate limits, staff management, reschedule, no-show, time off, dashboard metrics, seed scripts | **In progress** — step 1 (rate limits) done |
+| 7 | `phase-7-closed-loop` | Rate limits, staff management, reschedule, no-show, time off, dashboard metrics, seed scripts | **In progress** — steps 1-5 merged (PRs #34-#36); step 6 (scripts/docs) in progress |
 
 PR #2 was closed because its commits predated the rebase of Phase 0; PR #3 carries the identical Phase 1 tree on top of current `main`. PR #4 is merged and carries the requirements refresh, including the doctor role, clinical records, and doctor images.
 
@@ -288,9 +288,13 @@ Finish with the phase report and known limitations.
    with `409` while confirmed appointments exist inside the range.
 6. Dashboard metrics: today's appointments per doctor, Cairo-day collections
    and refunds, and 30-day attendance, cancellation, and no-show rates.
-7. Seed and scripts: `scripts/data/*.json` as the single seed source, `seed`,
-   `seed:demo`, `staff:create`, `db:reset` with the local-only guard, plus the
-   requirements and architecture updates that follow.
+7. Seed and scripts: `server/seeds/data/*.json` as the single seed source,
+   one `seeds/cli.ts` entry for `seed`, `staff:create`, and `db:reset` with the
+   local-only guard, plus the requirements and architecture updates that
+   follow. The single `seed` command populates every model (all roles,
+   appointment and payment statuses, visits, prescriptions, time off, webhook
+   events) so every screen can be tested. Seed tooling is excluded from the
+   production build.
 
 **Exit gate:** a fresh clone can seed a demo clinic, an admin can run the whole
 loop from the admin area, staff and doctors can run their own loops, and every

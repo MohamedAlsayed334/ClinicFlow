@@ -28,9 +28,8 @@ After you filter this file, each ticked item will be folded into `requirements.m
   - Why excluded: you chose admin-created doctor accounts (`FR-AD6`) so clinical access is granted deliberately.
   - To add: registration plus admin approval and a link to an existing `Doctor` profile before clinical endpoints unlock.
 
-- [ ] **F6 — Employee management UI**
-  - Why excluded: employee/admin accounts are seeded from env; doctor accounts are created in the admin doctor form. A separate staff CRUD module is not needed for v1 reception work.
-  - To add: admin create/edit/disable staff, role assignment rules, and tests that staff cannot escalate their own role.
+- [x] **F6 — Employee management UI** (implemented in Phase 7)
+  - Admin can create/list/edit/disable front-desk employee accounts from the admin staff page (`/admin/staff`) and via `POST/PATCH /api/admin/staff`. Staff cannot escalate their own role; doctor/admin role changes remain out of scope.
 
 - [ ] **F7 — Multiple languages**
   - Why excluded: Arabic-only RTL is a fixed product decision; all strings live in the Arabic content files.

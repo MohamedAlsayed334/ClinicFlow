@@ -109,10 +109,17 @@ After setting `MONGODB_URI`, admin credentials, and employee credentials in `ser
 
 ```bash
 cd server
-npm run seed
+npm run seed          # seed the whole clinic (all models)
 ```
 
-The seed is idempotent and recreates specialties, areas, doctors, appointments, payments, the admin user, and the employee user. Doctor accounts are created later by an admin and are not seeded.
+Seed data lives in `server/seeds/data/` (`specialties.json`, `areas.json`, `doctors.json`) and the CLIs live in `server/seeds/`. That folder is tooling: it is type-checked and linted but excluded from the production `dist/` build. Run every command from `server/`.
+
+- `npm run seed` clears/recreates the seeded collections (specialties, areas, doctors, appointments, payments, visits, prescriptions, webhook events) and upserts all seed accounts. It does **not** delete other users.
+- One seed call covers past, today, and future appointments, every appointment and payment status, two visits with prescriptions, a time-off range, and sample Stripe webhook events, so every screen has data.
+- `npm run staff:create -- --email ... --password ... [--name ...]` creates an extra front-desk employee.
+- `npm run db:reset` is a **dangerous local-only** full reset (type `RESET` to confirm; refuses non-local URI without `--force`). Run `npm run seed` after it.
+
+The seed creates admin and employee logins from env, plus a doctor login (`doctor@clinic.test`) linked to a seeded doctor and two patient logins (`patient1@clinic.test`, `patient2@clinic.test`). Their dev-only passwords are in [`server/seeds/README.md`](server/seeds/README.md).
 
 ## Linting and Formatting
 
@@ -143,9 +150,12 @@ npm run format:check  # check formatting without fixing
 ## Accounts and Roles
 
 - Patients register at `/register` and land on their appointments.
-- The admin account is created by `npm run seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; log in at `/login` and you are redirected to `/admin/doctors`.
+- The admin account is created by `npm run seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; log in at `/login` and you are redirected to `/admin`.
 - The front-desk account is created by `npm run seed` from `EMPLOYEE_EMAIL` and `EMPLOYEE_PASSWORD`; it lands on `/employee/appointments`.
-- Doctor accounts are not seeded. An admin creates or links one from the doctor form and hands over the temporary password.
+- Extra front-desk accounts: `npm run staff:create ...` or the admin staff UI.
+- Doctor account: `npm run seed` creates `doctor@clinic.test` linked to a seeded doctor; the admin can still create/link others from the doctor form.
+
+See [`server/seeds/README.md`](server/seeds/README.md) for the full account/reference table.
 
 ## Payments (Stripe test mode)
 
