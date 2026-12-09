@@ -14,12 +14,12 @@ Every capability is described as a user story in section 2 using the form **As a
 | Booking | Guest books with name + mobile; registration is optional; patients may also book with an account |
 | Slot length | 30 minutes |
 | Horizon | Today plus the next 6 Cairo days (7 days total) |
-| Cancellation | Guest and patient cancellation only when the appointment starts at least 3 hours from now; admin may cancel any appointment; employee may not cancel |
+| Cancellation / reschedule / no-show | Guest and patient cancellation/reschedule only when the appointment starts at least 3 hours from now; admin may cancel any appointment and reschedule within the same time-off/3-hour rules; employee may not cancel but may reschedule/no-show. No-show is manual (employee/admin), frees the slot, blocks later check-in, and does not trigger a refund. |
 | Guest lookup/cancel | Booking code + mobile number |
-| Employee | Verify arriving patients by code + mobile, check them in, and record offline cash payment at the doctor's fixed fee. No booking creation, doctor management, fee changes, card charges, online refunds, or clinical records. |
+| Employee | Verify arriving patients by code + mobile, check them in, mark no-show, reschedule (same doctor, same rules), and record offline cash payment at the doctor's fixed fee. No booking creation, doctor management, fee changes, card charges, online refunds, or clinical records. |
 | Doctor | See today's and upcoming assigned appointments, open a patient's history, record a visit note, and issue a prescription. Doctor accounts are created by an admin, never by self-registration. |
 | Payment | Patient chooses online or offline at booking. Online uses Stripe hosted checkout in **test mode** and is confirmed only by a signed webhook. Offline is recorded as cash by an employee at the clinic. Cancellation of a paid online appointment refunds through Stripe. |
-| Admin | Manage doctors, weekly schedules, consultation fees, doctor photos and doctor accounts, appointments, and payment corrections; cancel any appointment; perform all employee actions. Specialties and areas are fixed seeded lists. |
+| Admin | Manage doctors, weekly schedules, consultation fees, doctor photos and doctor accounts, front-desk staff accounts, appointments, and payment corrections; cancel/reschedule/no-show any appointment; perform all employee actions; view operational dashboard metrics. Specialties and areas are fixed seeded lists. |
 | Runtime | Local only: `npm run dev` or `docker compose up` |
 | Database | MongoDB. Local MongoDB is supported for development; MongoDB Atlas is the target for grading/demo |
 | Timezone | Business logic uses `Africa/Cairo`; storage uses UTC; Luxon handles conversion |
@@ -53,12 +53,13 @@ As a guest, I want to enter only my booking code and mobile number, so that I ca
 - Given a wrong code or a wrong mobile, when I look up, then both return the same Arabic not-found response so codes cannot be probed.
 - Given correct details, when I look up, then I see doctor, date, time, clinic, check-in badge, payment badge, and whether I can cancel.
 
-**US-G4 — Cancel a distant appointment**
+**US-G4 — Cancel or reschedule a distant appointment**
 
-As a guest, I want to cancel my appointment when it is far enough away, so that another patient can book the slot.
+As a guest, I want to cancel or reschedule my appointment when it is far enough away, so that I can fix a conflict without losing my booking code.
 
 - Given the appointment starts at least 3 hours from now, when I confirm cancellation, then it is cancelled and the slot is released.
-- Given the appointment starts in less than 3 hours, when I try, then the cancel control is hidden or disabled with an Arabic explanation.
+- Given the appointment starts at least 3 hours from now, when I reschedule to another available slot for the same doctor, then the same booking code is kept, the old slot is released, and no money movement happens.
+- Given the appointment starts in less than 3 hours, when I try to cancel or reschedule, then the action is blocked with an Arabic explanation.
 
 ### 2.2 Patient
 
@@ -101,7 +102,14 @@ As a doctor, I want an account created by the admin and a guarded workspace, so 
 - Given an admin created my doctor account, when I log in, then I am redirected to `/doctor/appointments`.
 - Given I am not a doctor, when I open a doctor route or endpoint, then I receive `401` or `403`.
 
-**US-D2 — See my day**
+**US-D2 — Manage my availability (admin-managed time off)**
+
+As an admin, I want to record doctor time off, so that blocked dates do not generate bookable slots.
+
+- Given a doctor has time off covering a day/range, when slots are generated, then no slots inside that range are offered.
+- Given confirmed appointments conflict with a new time-off range, when I save it, then the API refuses with `409`.
+
+**US-D3 — See my day**
 
 As a doctor, I want to see today's and upcoming appointments assigned to me, so that I can prepare for each patient.
 
@@ -247,7 +255,7 @@ As an admin, I want the system to prevent me from reading or editing clinical no
 | FR-B6 | The confirmation page shows the code, copy button, patient details, doctor, date/time, clinic, payment method, payment status badge, check-in badge, cancellation control when `canCancel` is true, and a reminder to keep the code. | Guest can complete the booking flow without an account. |
 | FR-B7 | On `SLOT_TAKEN`, the client shows an inline Arabic alert, refreshes slots, and clears the selection. | Confirm button stays disabled until a new slot is chosen. |
 
-### 4.3 Cancellation
+### 4.3 Cancellation, reschedule, and no-show
 
 | ID | Requirement | Acceptance |
 |---|---|---|
@@ -255,6 +263,8 @@ As an admin, I want the system to prevent me from reading or editing clinical no
 | FR-C2 | Cancellation records `cancelledAt` and `cancelledBy` (`guest`, `patient`, `employee`, `admin`, or `system`). | Admin cancellation ignores the 3-hour rule; the checkout timeout uses `system`; employee endpoints cannot cancel. |
 | FR-C3 | The UI hides or disables cancel when `canCancel` is false and explains why. | Confirmation dialog used before cancelling. |
 | FR-C4 | An online appointment whose checkout is not completed within 15 minutes is auto-cancelled by the system. | `cancelledBy: "system"`; the slot becomes available again. |
+| FR-C5 | Reschedule is same-doctor only, keeps the same booking code, requires the same 3-hour window, is blocked after check-in, and moves the appointment to an available slot (no payment/money movement). | Guest, patient, employee desk, and admin can reschedule through their respective endpoints; invalid/late/conflicting requests return typed errors. |
+| FR-C6 | No-show is manual (employee/admin only). Marking no-show frees the slot and blocks later check-in; it does not trigger a refund. | Status becomes `no_show` and the appointment appears in history/reports/filters. |
 
 ### 4.4 Accounts and roles
 

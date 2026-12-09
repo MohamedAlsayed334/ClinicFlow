@@ -15,7 +15,7 @@ Change nothing outside the current phase. If a phase is blocked, stop and report
 | 4 | `phase-4-public-pages` | Public pages with payment choice | **Merged** — issue #7 |
 | 5 | `phase-5-accounts-admin` | Patient, doctor, employee, and admin pages | **Merged** — issues #9, #12, #14, #16 |
 | 6 | `phase-6-polish` | Polish, QA, docs | **In progress** — issue #15 |
-| 7 | `phase-7-closed-loop` | Rate limits, staff management, reschedule, no-show, time off, dashboard metrics, seed scripts | **In progress** — step 1 (rate limits) done |
+| 7 | `phase-7-closed-loop` | Rate limits, staff management, reschedule, no-show, time off, dashboard metrics, seed scripts | **In progress** — steps 1-5 merged (PRs #34-#36); step 6 (scripts/docs) in progress |
 
 PR #2 was closed because its commits predated the rebase of Phase 0; PR #3 carries the identical Phase 1 tree on top of current `main`. PR #4 is merged and carries the requirements refresh, including the doctor role, clinical records, and doctor images.
 

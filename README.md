@@ -89,7 +89,7 @@ Docker notes:
 
 - There is no database container. With a local MongoDB, the server container cannot reach `127.0.0.1` on your machine. Use `host.docker.internal` in `MONGODB_URI` (for example `mongodb://host.docker.internal:27017/clinicflow`), or use Atlas.
 - `VITE_API_URL` is baked into the client at build time. `docker-compose.yml` passes it as a build argument and defaults to `http://localhost:4000/api`; export `VITE_API_URL` before `docker compose up --build` to change it.
-- Seed from a second terminal with `docker compose exec server npm run seed`.
+- Seed from a second terminal with `docker compose exec server npm run seed` (or `npm run seed:demo`).
 - Keep `CLIENT_ORIGIN` at `http://localhost:5173` so cookies and CORS match the browser origin.
 
 ## Running Tests
@@ -109,10 +109,18 @@ After setting `MONGODB_URI`, admin credentials, and employee credentials in `ser
 
 ```bash
 cd server
-npm run seed
+npm run seed          # base seed
+# or: npm run seed:demo
 ```
 
-The seed is idempotent and recreates specialties, areas, doctors, appointments, payments, the admin user, and the employee user. Doctor accounts are created later by an admin and are not seeded.
+Seed data lives in `scripts/data/` (`specialties.json`, `areas.json`, `doctors.json`). The scripts run from `server/`.
+
+- `npm run seed` clears/recreates specialties, areas, doctors, appointments, and payments, and upserts the admin + employee users from env (does not delete other users).
+- `npm run seed:demo` does the same plus extra demo appointments/payments.
+- `npm run staff:create -- --email ... --password ... [--name ...]` creates a front-desk employee.
+- `npm run db:reset` is a **dangerous local-only** full reset (type `RESET` to confirm; refuses non-local URI without `--force`). Run `npm run seed` after it.
+
+Doctor accounts are not seeded; an admin creates/links them from the doctor form. See [`scripts/README.md`](scripts/README.md) for the account reference.
 
 ## Linting and Formatting
 
@@ -143,9 +151,12 @@ npm run format:check  # check formatting without fixing
 ## Accounts and Roles
 
 - Patients register at `/register` and land on their appointments.
-- The admin account is created by `npm run seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; log in at `/login` and you are redirected to `/admin/doctors`.
+- The admin account is created by `npm run seed` from `ADMIN_EMAIL` and `ADMIN_PASSWORD`; log in at `/login` and you are redirected to `/admin`.
 - The front-desk account is created by `npm run seed` from `EMPLOYEE_EMAIL` and `EMPLOYEE_PASSWORD`; it lands on `/employee/appointments`.
+- Extra front-desk accounts: `npm run staff:create ...` or the admin staff UI.
 - Doctor accounts are not seeded. An admin creates or links one from the doctor form and hands over the temporary password.
+
+See [`scripts/README.md`](scripts/README.md) for the full account/reference table.
 
 ## Payments (Stripe test mode)
 
