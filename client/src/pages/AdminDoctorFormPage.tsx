@@ -765,11 +765,20 @@ function TimeOffEditor({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const update = (index: number, patch: Partial<TimeOffEntry>) => {
     setEntries((prev) =>
       prev.map((e, i) => (i === index ? { ...e, ...patch } : e)),
     );
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      const startKey = `timeOff[${index}].startDate`;
+      const endKey = `timeOff[${index}].endDate`;
+      return Object.fromEntries(
+        Object.entries(next).filter(([k]) => k !== startKey && k !== endKey),
+      );
+    });
   };
 
   const add = () => {
@@ -781,6 +790,7 @@ function TimeOffEditor({
   const remove = (index: number) => {
     setSuccess(null);
     setError(null);
+    setFieldErrors({});
     setEntries((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -788,16 +798,26 @@ function TimeOffEditor({
     setSaving(true);
     setError(null);
     setSuccess(null);
-    for (const e of entries) {
-      if (!e.startDate || !e.endDate || e.endDate < e.startDate) {
-        setError(ar.admin.timeOffInvalidRange);
-        setSaving(false);
-        return;
+    const nextErrors: Record<string, string> = {};
+    entries.forEach((e, index) => {
+      if (!e.startDate)
+        nextErrors[`timeOff[${index}].startDate`] =
+          ar.admin.timeOffInvalidRange;
+      if (!e.endDate)
+        nextErrors[`timeOff[${index}].endDate`] = ar.admin.timeOffInvalidRange;
+      if (e.startDate && e.endDate && e.endDate < e.startDate) {
+        nextErrors[`timeOff[${index}].endDate`] = ar.admin.timeOffInvalidRange;
       }
+    });
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setSaving(false);
+      return;
     }
     try {
       const updated = await replaceAdminDoctorTimeOff(doctorId, entries);
       setEntries(updated.timeOff ?? []);
+      setFieldErrors({});
       setSuccess(ar.admin.timeOffSaveSuccess);
     } catch (err) {
       setError(err instanceof Error ? err.message : ar.common.unexpectedError);
@@ -824,41 +844,53 @@ function TimeOffEditor({
         <p className="text-secondary small">{ar.admin.timeOffEmpty}</p>
       ) : (
         <div className="d-flex flex-column gap-3 mb-3">
-          {entries.map((entry, index) => (
-            <div key={index} className="row g-2 align-items-end">
-              <div className="col-12 col-md-5">
-                <label className="form-label small fw-semibold">
-                  {ar.admin.timeOffStartLabel}
-                </label>
-                <input
-                  type="date"
-                  className="form-control cf-form-control"
-                  value={entry.startDate}
-                  onChange={(e) => update(index, { startDate: e.target.value })}
-                />
+          {entries.map((entry, index) => {
+            const startErr = fieldErrors[`timeOff[${index}].startDate`];
+            const endErr = fieldErrors[`timeOff[${index}].endDate`];
+            return (
+              <div key={index} className="row g-2 align-items-end">
+                <div className="col-12 col-md-5">
+                  <label className="form-label small fw-semibold">
+                    {ar.admin.timeOffStartLabel}
+                  </label>
+                  <input
+                    type="date"
+                    className={`form-control cf-form-control${startErr ? " is-invalid" : ""}`}
+                    value={entry.startDate}
+                    onChange={(e) =>
+                      update(index, { startDate: e.target.value })
+                    }
+                  />
+                  {startErr && (
+                    <div className="invalid-feedback d-block">{startErr}</div>
+                  )}
+                </div>
+                <div className="col-12 col-md-5">
+                  <label className="form-label small fw-semibold">
+                    {ar.admin.timeOffEndLabel}
+                  </label>
+                  <input
+                    type="date"
+                    className={`form-control cf-form-control${endErr ? " is-invalid" : ""}`}
+                    value={entry.endDate}
+                    onChange={(e) => update(index, { endDate: e.target.value })}
+                  />
+                  {endErr && (
+                    <div className="invalid-feedback d-block">{endErr}</div>
+                  )}
+                </div>
+                <div className="col-12 col-md-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => remove(index)}
+                  >
+                    {ar.admin.timeOffRemoveButton}
+                  </Button>
+                </div>
               </div>
-              <div className="col-12 col-md-5">
-                <label className="form-label small fw-semibold">
-                  {ar.admin.timeOffEndLabel}
-                </label>
-                <input
-                  type="date"
-                  className="form-control cf-form-control"
-                  value={entry.endDate}
-                  onChange={(e) => update(index, { endDate: e.target.value })}
-                />
-              </div>
-              <div className="col-12 col-md-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => remove(index)}
-                >
-                  {ar.admin.timeOffRemoveButton}
-                </Button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       <div className="d-flex flex-wrap gap-2">

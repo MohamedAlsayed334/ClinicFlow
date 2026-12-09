@@ -303,7 +303,11 @@ export async function getDoctorSlots(
 
   const doctor = await Doctor.findOne({ _id: id, isActive: true })
     .select("weeklySchedule timeOff")
-    .lean();
+    .lean<{
+      weeklySchedule: IWeeklyScheduleEntry[];
+      timeOff?: ITimeOffEntry[];
+      _id: Types.ObjectId;
+    }>();
 
   if (!doctor) {
     throw createNotFoundError(ar.doctorNotFound);
@@ -323,7 +327,7 @@ export async function getDoctorSlots(
     doctor.weeklySchedule,
     taken,
     now,
-    (doctor as { timeOff?: ITimeOffEntry[] }).timeOff ?? [],
+    doctor.timeOff ?? [],
   );
 
   return { days };

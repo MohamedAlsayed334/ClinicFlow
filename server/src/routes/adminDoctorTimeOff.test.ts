@@ -50,6 +50,45 @@ beforeEach(async () => {
 });
 
 describe("PUT /api/admin/doctors/:id/time-off", () => {
+  it("returns 401 without auth and 403 for non-admin", async () => {
+    const specialty = await Specialty.create({ nameAr: "باطنة" });
+    const area = await Area.create({ nameAr: "مدينة نصر" });
+    const doctor = await Doctor.create({
+      nameAr: "د. أحمد",
+      titleAr: "أخصائي",
+      specialty: specialty._id,
+      area: area._id,
+      yearsOfExperience: 5,
+      rating: 4.5,
+      reviewCount: 10,
+      consultationFee: 200,
+      clinicName: "عيادة",
+      clinicAddress: "عنوان",
+      weeklySchedule: [],
+      timeOff: [],
+      isActive: true,
+    });
+
+    const unauth = await request(api)
+      .put(`/api/admin/doctors/${doctor._id}/time-off`)
+      .send({ timeOff: [] });
+    expect(unauth.status).toBe(401);
+
+    const employee = await User.create({
+      name: "موظف",
+      email: "employee@example.com",
+      passwordHash: await bcrypt.hash("StrongPass123", 10),
+      role: "employee",
+      isActive: true,
+    });
+    const employeeCookie = `token=${signAuthToken({ id: String(employee._id), role: "employee" })}`;
+    const forbidden = await request(api)
+      .put(`/api/admin/doctors/${doctor._id}/time-off`)
+      .set("Cookie", employeeCookie)
+      .send({ timeOff: [] });
+    expect(forbidden.status).toBe(403);
+  });
+
   it("saves time off and blocks slots in that range", async () => {
     const admin = await createAdmin();
     const specialty = await Specialty.create({ nameAr: "باطنة" });
@@ -159,5 +198,125 @@ describe("PUT /api/admin/doctors/:id/time-off", () => {
     const slots = await request(api).get(`/api/doctors/${doctor._id}/slots`);
     expect(slots.status).toBe(200);
     expect(slots.body.days).toEqual([]);
+  });
+
+  it("rejects booking a slot inside time off", async () => {
+    const admin = await createAdmin();
+    const specialty = await Specialty.create({ nameAr: "قلب" });
+    const area = await Area.create({ nameAr: "المنيل" });
+    const doctor = await Doctor.create({
+      nameAr: "د. هدى",
+      titleAr: "أخصائية",
+      specialty: specialty._id,
+      area: area._id,
+      yearsOfExperience: 8,
+      rating: 4.9,
+      reviewCount: 30,
+      consultationFee: 300,
+      clinicName: "عيادة",
+      clinicAddress: "عنوان",
+      weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+        dayOfWeek,
+        startTime: "09:00",
+        endTime: "10:00",
+      })),
+      timeOff: [],
+      isActive: true,
+    });
+
+    // pick a real generated slot first
+    const slotsRes = await request(api).get(`/api/doctors/${doctor._id}/slots`);
+    expect(slotsRes.status).toBe(200);
+    const slot = slotsRes.body.days[0].slots[0].startsAt as string;
+    const day = slot.slice(0, 10); // YYYY-MM-DD
+
+    const save = await request(api)
+      .put(`/api/admin/doctors/${doctor._id}/time-off`)
+      .set("Cookie", admin.cookie)
+      .send({ timeOff: [{ startDate: day, endDate: day }] });
+    expect(save.status).toBe(200);
+
+    const book = await request(api)
+      .post("/api/appointments")
+      .send({
+        doctorId: String(doctor._id),
+        startsAt: slot,
+        patientName: "مريض اختبار",
+        patientPhone: "01012345678",
+        paymentMethod: "cash",
+      });
+    expect(book.status).toBe(400);
+    expect(book.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("rejects booking a slot inside time off via reschedule", async () => {
+    const admin = await createAdmin();
+    const specialty = await Specialty.create({ nameAr: "عظام" });
+    const area = await Area.create({ nameAr: "الهرم" });
+    const doctor = await Doctor.create({
+      nameAr: "د. عمر",
+      titleAr: "أخصائي",
+      specialty: specialty._id,
+      area: area._id,
+      yearsOfExperience: 9,
+      rating: 4.6,
+      reviewCount: 12,
+      consultationFee: 250,
+      clinicName: "عيادة",
+      clinicAddress: "عنوان",
+      weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+        dayOfWeek,
+        startTime: "09:00",
+        endTime: "11:00",
+      })),
+      timeOff: [],
+      isActive: true,
+    });
+
+    const slotsRes = await request(api).get(`/api/doctors/${doctor._id}/slots`);
+    expect(slotsRes.status).toBe(200);
+    // pick slots at least 4 hours in the future to satisfy reschedule window, on different days
+    const minMs = Date.now() + 4 * 60 * 60 * 1000;
+    const futureDays = (
+      slotsRes.body.days as Array<{
+        date: string;
+        slots: Array<{ startsAt: string }>;
+      }>
+    )
+      .map((d) => ({
+        date: d.date,
+        slots: d.slots
+          .map((s) => s.startsAt)
+          .filter((iso) => new Date(iso).getTime() >= minMs),
+      }))
+      .filter((d) => d.slots.length > 0);
+    expect(futureDays.length).toBeGreaterThanOrEqual(2);
+    const slotA = futureDays[0].slots[0] as string;
+    const slotB = futureDays[1].slots[0] as string;
+    const dayB = futureDays[1].date as string;
+
+    const book = await request(api)
+      .post("/api/appointments")
+      .send({
+        doctorId: String(doctor._id),
+        startsAt: slotA,
+        patientName: "مريض اختبار",
+        patientPhone: "01012345678",
+        paymentMethod: "cash",
+      });
+    expect(book.status).toBe(201);
+    const code = book.body.appointment.code as string;
+
+    const save = await request(api)
+      .put(`/api/admin/doctors/${doctor._id}/time-off`)
+      .set("Cookie", admin.cookie)
+      .send({ timeOff: [{ startDate: dayB, endDate: dayB }] });
+    expect(save.status).toBe(200);
+
+    const reschedule = await request(api)
+      .post("/api/appointments/reschedule")
+      .send({ code, phone: "01012345678", startsAt: slotB });
+    expect(reschedule.status).toBe(400);
+    expect(reschedule.body.error.code).toBe("VALIDATION_ERROR");
   });
 });
