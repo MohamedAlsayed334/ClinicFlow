@@ -320,6 +320,7 @@ end note
 
 - `client/` is a Vite SPA on port 5173 in development; it owns all Arabic UI strings and RTL presentation.
 - `server/` is an Express app on port 4000; all product rules, role checks, and clinical ownership checks are enforced here.
+- `server/seeds/` holds the seed data and the local ops CLIs (`seed`, `seed:demo`, `staff:create`, `db:reset`). It is tooling, not runtime: `tsconfig.build.json` compiles `src/` only, so it never reaches `dist/`.
 - `GET /api/doctors/:id/image` proxies the doctor's image from the allowlisted external database; the client renders the local seeded SVG when the image is missing.
 - `POST /api/payments/checkout` returns a Stripe hosted-checkout URL; Stripe calls `POST /api/payments/webhook` with a signed event.
 - `docker-compose.yml` starts both containers from Node 20 Alpine images. No database container is defined because MongoDB is external to the app host.
@@ -841,6 +842,7 @@ A doctor sees only appointments assigned to them. Opening a patient file returns
 |---|---|
 | Server scaffold, health endpoint with database check, error handler, env/db config | Implemented |
 | Models, validation helpers, Luxon slot generator, seed, public read endpoints | Implemented |
+| Seed data and ops CLIs | `server/seeds/` — excluded from the production build |
 | Auth, doctor accounts, appointments, employee, Stripe payments/refunds, clinical records, admin API | Implemented |
 | Client foundation and public pages | Implemented |
 | Patient records, doctor workspace, employee desk, admin UI | Implemented |

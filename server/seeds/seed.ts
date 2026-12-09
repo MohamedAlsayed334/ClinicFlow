@@ -1,33 +1,18 @@
-import crypto from "crypto";
 import bcrypt from "bcrypt";
-import mongoose from "mongoose";
-import { env } from "./config/env.js";
-import { ar } from "./content/ar.js";
-import { connectDb } from "./config/db.js";
-import { User } from "./models/User.js";
-import { Specialty } from "./models/Specialty.js";
-import { Area } from "./models/Area.js";
-import { Doctor } from "./models/Doctor.js";
-import { Appointment } from "./models/Appointment.js";
-import { Payment } from "./models/Payment.js";
-import { generateDoctorSlots } from "./services/slotGenerator.js";
-import {
-  loadSeedAreas,
-  loadSeedDoctors,
-  loadSeedSpecialties,
-  resolveSchedule,
-} from "./seedData.js";
-
-const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-function generateBookingCode(): string {
-  const bytes = crypto.randomBytes(8);
-  let code = "";
-  for (let i = 0; i < 8; i += 1) {
-    code += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
-  }
-  return code;
-}
+import type mongoose from "mongoose";
+import { env } from "../src/config/env.js";
+import { connectDb } from "../src/config/db.js";
+import { ar } from "../src/content/ar.js";
+import { User } from "../src/models/User.js";
+import { Specialty } from "../src/models/Specialty.js";
+import { Area } from "../src/models/Area.js";
+import { Doctor } from "../src/models/Doctor.js";
+import { Appointment } from "../src/models/Appointment.js";
+import { Payment } from "../src/models/Payment.js";
+import { generateDoctorSlots } from "../src/services/slotGenerator.js";
+import { generateBookingCode } from "../src/utils/bookingCode.js";
+import { loadSeedAreas, loadSeedDoctors, loadSeedSpecialties } from "./data.js";
+import { resolveSchedule } from "./schedules.js";
 
 export interface SeedOptions {
   demo?: boolean;
@@ -246,71 +231,4 @@ async function seedDemoData(
       });
     }
   }
-}
-
-export async function runStaffCreate(options: {
-  name?: string;
-  email: string;
-  password: string;
-}): Promise<{ id: string; email: string; name: string; role: "employee" }> {
-  await connectDb();
-  const email = options.email.trim().toLowerCase();
-  const existing = await User.findOne({ email });
-  if (existing) {
-    throw new Error("EMAIL_EXISTS");
-  }
-  const passwordHash = await bcrypt.hash(options.password, 10);
-  const user = await User.create({
-    name: options.name?.trim() || ar.employeeSeedName,
-    email,
-    passwordHash,
-    role: "employee",
-    isActive: true,
-  });
-  return {
-    id: String(user._id),
-    email: user.email,
-    name: user.name,
-    role: "employee",
-  };
-}
-
-export async function runDbReset(
-  options: { force?: boolean } = {},
-): Promise<void> {
-  const isLocalUri =
-    env.MONGODB_URI.includes("127.0.0.1") ||
-    env.MONGODB_URI.includes("localhost") ||
-    env.MONGODB_URI.includes("mongo:27017");
-  if (!isLocalUri && !options.force) {
-    throw new Error(
-      "Refusing to reset a non-local MongoDB URI without --force. Set a local MONGODB_URI or pass --force explicitly.",
-    );
-  }
-  await connectDb();
-  await Promise.all([
-    Payment.deleteMany({}),
-    Appointment.deleteMany({}),
-    Doctor.deleteMany({}),
-    Specialty.deleteMany({}),
-    Area.deleteMany({}),
-    User.deleteMany({}),
-  ]);
-}
-
-async function main(): Promise<void> {
-  try {
-    await runSeed();
-    process.stdout.write("Seed completed successfully.\n");
-    process.exitCode = 0;
-  } catch (err: unknown) {
-    process.stderr.write(`Seed failed: ${String(err)}\n`);
-    process.exitCode = 1;
-  } finally {
-    await mongoose.disconnect();
-  }
-}
-
-if (require.main === module) {
-  void main();
 }

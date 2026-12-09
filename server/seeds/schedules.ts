@@ -1,27 +1,11 @@
-import fs from "fs";
-import path from "path";
 import { DateTime } from "luxon";
-import type { IWeeklyScheduleEntry } from "./models/Doctor.js";
+import type { IWeeklyScheduleEntry } from "../src/models/Doctor.js";
 
 export type ScheduleKey =
   | "STANDARD_SCHEDULE"
   | "SHORT_WITH_SATURDAY_SCHEDULE"
   | "EVENING_SCHEDULE"
   | "WITHOUT_TODAY";
-
-export interface SeedDoctorJson {
-  nameAr: string;
-  titleAr: string;
-  specialtyName: string;
-  areaName: string;
-  yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
-  consultationFee: number;
-  clinicName: string;
-  clinicAddress: string;
-  weeklySchedule: ScheduleKey;
-}
 
 const STANDARD_SCHEDULE: IWeeklyScheduleEntry[] = [
   { dayOfWeek: 0, startTime: "10:00", endTime: "18:00" },
@@ -77,36 +61,4 @@ export function resolveSchedule(
       throw new Error(`Unknown schedule key: ${String(_exhaustive)}`);
     }
   }
-}
-
-function resolveDataDir(): string {
-  const candidates = [
-    path.resolve(process.cwd(), "../scripts/data"),
-    path.resolve(process.cwd(), "scripts/data"),
-    path.resolve(__dirname, "../../scripts/data"),
-    path.resolve(__dirname, "../../../scripts/data"),
-  ];
-  for (const candidate of candidates) {
-    if (fs.existsSync(path.join(candidate, "doctors.json"))) return candidate;
-  }
-  throw new Error(
-    `Seed data directory not found. Looked in: ${candidates.join(", ")}`,
-  );
-}
-
-function readJson<T>(fileName: string): T {
-  const full = path.join(resolveDataDir(), fileName);
-  return JSON.parse(fs.readFileSync(full, "utf8")) as T;
-}
-
-export function loadSeedSpecialties(): string[] {
-  return readJson<string[]>("specialties.json");
-}
-
-export function loadSeedAreas(): string[] {
-  return readJson<string[]>("areas.json");
-}
-
-export function loadSeedDoctors(): SeedDoctorJson[] {
-  return readJson<SeedDoctorJson[]>("doctors.json");
 }

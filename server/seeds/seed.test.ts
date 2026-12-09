@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { env } from "./config/env.js";
-import { createApp } from "./app.js";
-import { User } from "./models/User.js";
+import { env } from "../src/config/env.js";
+import { createApp } from "../src/app.js";
+import { User } from "../src/models/User.js";
 import { runSeed } from "./seed.js";
 
 const ADMIN_EMAIL = "admin@clinic.example";

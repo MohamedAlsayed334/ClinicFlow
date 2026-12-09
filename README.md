@@ -113,14 +113,14 @@ npm run seed          # base seed
 # or: npm run seed:demo
 ```
 
-Seed data lives in `scripts/data/` (`specialties.json`, `areas.json`, `doctors.json`). The scripts run from `server/`.
+Seed data lives in `server/seeds/data/` (`specialties.json`, `areas.json`, `doctors.json`) and the CLIs live in `server/seeds/`. That folder is tooling: it is type-checked and linted but excluded from the production `dist/` build. Run every command from `server/`.
 
 - `npm run seed` clears/recreates specialties, areas, doctors, appointments, and payments, and upserts the admin + employee users from env (does not delete other users).
 - `npm run seed:demo` does the same plus extra demo appointments/payments.
 - `npm run staff:create -- --email ... --password ... [--name ...]` creates a front-desk employee.
 - `npm run db:reset` is a **dangerous local-only** full reset (type `RESET` to confirm; refuses non-local URI without `--force`). Run `npm run seed` after it.
 
-Doctor accounts are not seeded; an admin creates/links them from the doctor form. See [`scripts/README.md`](scripts/README.md) for the account reference.
+Doctor accounts are not seeded; an admin creates/links them from the doctor form. See [`server/seeds/README.md`](server/seeds/README.md) for the account reference.
 
 ## Linting and Formatting
 
@@ -156,7 +156,7 @@ npm run format:check  # check formatting without fixing
 - Extra front-desk accounts: `npm run staff:create ...` or the admin staff UI.
 - Doctor accounts are not seeded. An admin creates or links one from the doctor form and hands over the temporary password.
 
-See [`scripts/README.md`](scripts/README.md) for the full account/reference table.
+See [`server/seeds/README.md`](server/seeds/README.md) for the full account/reference table.
 
 ## Payments (Stripe test mode)
 
