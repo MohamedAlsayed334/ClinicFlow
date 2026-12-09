@@ -455,6 +455,7 @@ describe("Admin routes", () => {
     ["/admin/doctors", ar.admin.doctorsPageTitle],
     ["/admin/appointments", ar.admin.appointmentsPageTitle],
     ["/admin/doctors/new", ar.admin.formTitleNew],
+    ["/admin/reception", ar.employeeDesk.pageTitle],
   ])("allows an admin to open %s", async (path, heading) => {
     mockSession("admin");
 

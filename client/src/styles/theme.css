@@ -741,6 +741,19 @@ select.cf-form-control {
   white-space: nowrap;
 }
 
+.cf-appointment-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  min-inline-size: 17rem;
+}
+
+.cf-appointment-actions .btn {
+  min-height: 44px;
+  inline-size: 100%;
+  justify-content: center;
+}
+
 @media (max-width: 991.98px) {
   .cf-admin-table {
     min-width: 0;
@@ -791,6 +804,11 @@ select.cf-form-control {
 
   .cf-admin-table tbody td .cf-badge {
     align-self: flex-start;
+  }
+
+  .cf-admin-table .cf-appointment-actions {
+    min-inline-size: 0;
+    inline-size: 100%;
   }
 }
 
@@ -981,6 +999,7 @@ select:focus-visible {
   gap: 0.5rem;
   color: var(--color-ink);
   font-weight: 800;
+  text-decoration: none;
 }
 
 .cf-admin-brand-tag {
@@ -1031,6 +1050,7 @@ select:focus-visible {
   color: var(--color-ink-secondary);
   font-weight: 600;
   font-size: 0.9375rem;
+  text-decoration: none;
   transition:
     background-color 0.15s ease,
     color 0.15s ease,
