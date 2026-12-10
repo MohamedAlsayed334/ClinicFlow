@@ -182,6 +182,54 @@ export default function DoctorDetailPage() {
                 </div>
               </div>
 
+              {doctor.bioAr ||
+              doctor.servicesAr.length > 0 ||
+              doctor.languagesAr.length > 0 ? (
+                <div className="row mb-4">
+                  <div className="col-12">
+                    <Card>
+                      <h2 className="h5 fw-bold mb-2">
+                        {ar.doctorDetail.aboutDoctorTitle}
+                      </h2>
+                      {doctor.bioAr && (
+                        <p className="text-secondary mb-3">{doctor.bioAr}</p>
+                      )}
+                      {doctor.servicesAr.length > 0 && (
+                        <div className="mb-3">
+                          <div className="fw-semibold mb-2">
+                            {ar.doctorDetail.servicesTitle}
+                          </div>
+                          <div className="cf-chip-group">
+                            {doctor.servicesAr.map((service) => (
+                              <span key={service} className="cf-specialty-pill">
+                                {service}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {doctor.languagesAr.length > 0 && (
+                        <div>
+                          <div className="fw-semibold mb-2">
+                            {ar.doctorDetail.languagesTitle}
+                          </div>
+                          <div className="cf-chip-group">
+                            {doctor.languagesAr.map((language) => (
+                              <span
+                                key={language}
+                                className="cf-specialty-pill"
+                              >
+                                {language}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </Card>
+                  </div>
+                </div>
+              ) : null}
+
               <div className="row justify-content-center">
                 <div className="col-12 col-lg-10">
                   <Card>

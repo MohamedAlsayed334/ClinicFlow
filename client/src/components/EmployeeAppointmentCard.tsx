@@ -155,6 +155,12 @@ export function EmployeeAppointmentCard({
                 {appointment.patientPhone}
               </span>
             </div>
+            {appointment.bookedByName && (
+              <div className="small text-secondary mt-1">
+                {`${ar.employeeDesk.bookedByLabel}: `}
+                <span className="fw-semibold">{appointment.bookedByName}</span>
+              </div>
+            )}
           </div>
         </div>
 

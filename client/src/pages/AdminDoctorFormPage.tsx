@@ -40,13 +40,11 @@ interface AdminDoctorFormValues {
   nameAr: string;
   titleAr: string;
   specialtyId: string;
-  areaId: string;
   yearsOfExperience: string;
-  rating: string;
-  reviewCount: string;
   consultationFee: string;
-  clinicName: string;
-  clinicAddress: string;
+  bioAr: string;
+  servicesAr: string;
+  languagesAr: string;
   imageReference: string;
   weeklySchedule: WeeklyScheduleEntry[];
   accountEmail: string;
@@ -58,13 +56,11 @@ function emptyValues(): AdminDoctorFormValues {
     nameAr: "",
     titleAr: "",
     specialtyId: "",
-    areaId: "",
     yearsOfExperience: "0",
-    rating: "0",
-    reviewCount: "0",
     consultationFee: "",
-    clinicName: "",
-    clinicAddress: "",
+    bioAr: "",
+    servicesAr: "",
+    languagesAr: "",
     imageReference: "",
     weeklySchedule: [],
     accountEmail: "",
@@ -77,13 +73,11 @@ function toFormValues(doctor: AdminDoctorDto): AdminDoctorFormValues {
     nameAr: doctor.nameAr,
     titleAr: doctor.titleAr,
     specialtyId: doctor.specialty?.id ?? "",
-    areaId: doctor.area?.id ?? "",
     yearsOfExperience: String(doctor.yearsOfExperience),
-    rating: String(doctor.rating),
-    reviewCount: String(doctor.reviewCount),
     consultationFee: String(doctor.consultationFee),
-    clinicName: doctor.clinicName,
-    clinicAddress: doctor.clinicAddress,
+    bioAr: doctor.bioAr,
+    servicesAr: doctor.servicesAr.join("، "),
+    languagesAr: doctor.languagesAr.join("، "),
     imageReference: "",
     weeklySchedule: sortWeeklySchedule(doctor.weeklySchedule),
     accountEmail: "",
@@ -102,6 +96,22 @@ function parseIntInRange(raw: string, min: number, max: number): number | null {
   return value;
 }
 
+function splitList(raw: string): string[] {
+  return Array.from(
+    new Set(
+      raw
+        .split(/[،,\n]+/)
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0),
+    ),
+  );
+}
+
+function validateList(raw: string): boolean {
+  const items = splitList(raw);
+  return items.length <= 20 && items.every((item) => item.length <= 80);
+}
+
 function validate(values: AdminDoctorFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
 
@@ -116,23 +126,8 @@ function validate(values: AdminDoctorFormValues): Record<string, string> {
   if (!values.specialtyId) {
     errors.specialtyId = ar.admin.invalidSpecialty;
   }
-  if (!values.areaId) {
-    errors.areaId = ar.admin.invalidArea;
-  }
   if (parseIntInRange(values.yearsOfExperience, 0, 60) === null) {
     errors.yearsOfExperience = ar.admin.invalidYears;
-  }
-  const rating = Number(values.rating);
-  if (
-    values.rating.trim() === "" ||
-    !Number.isFinite(rating) ||
-    rating < 0 ||
-    rating > 5
-  ) {
-    errors.rating = ar.admin.invalidRating;
-  }
-  if (parseIntInRange(values.reviewCount, 0, 1_000_000) === null) {
-    errors.reviewCount = ar.admin.invalidReviewCount;
   }
   const fee = Number(values.consultationFee);
   if (
@@ -143,13 +138,14 @@ function validate(values: AdminDoctorFormValues): Record<string, string> {
   ) {
     errors.consultationFee = ar.admin.invalidFee;
   }
-  const clinicName = values.clinicName.trim();
-  if (clinicName.length < 2 || clinicName.length > 120) {
-    errors.clinicName = ar.admin.invalidClinicName;
+  if (values.bioAr.trim().length > 1000) {
+    errors.bioAr = ar.admin.invalidBio;
   }
-  const clinicAddress = values.clinicAddress.trim();
-  if (clinicAddress.length < 2 || clinicAddress.length > 120) {
-    errors.clinicAddress = ar.admin.invalidClinicAddress;
+  if (!validateList(values.servicesAr)) {
+    errors.servicesAr = ar.admin.invalidServices;
+  }
+  if (!validateList(values.languagesAr)) {
+    errors.languagesAr = ar.admin.invalidLanguages;
   }
 
   Object.assign(errors, validateWeeklySchedule(values.weeklySchedule));
@@ -176,13 +172,11 @@ function toPayload(
     nameAr: values.nameAr.trim(),
     titleAr: values.titleAr.trim(),
     specialtyId: values.specialtyId,
-    areaId: values.areaId,
     yearsOfExperience: Number(values.yearsOfExperience),
-    rating: Number(values.rating),
-    reviewCount: Number(values.reviewCount),
     consultationFee: Number(values.consultationFee),
-    clinicName: values.clinicName.trim(),
-    clinicAddress: values.clinicAddress.trim(),
+    bioAr: values.bioAr.trim(),
+    servicesAr: splitList(values.servicesAr),
+    languagesAr: splitList(values.languagesAr),
     weeklySchedule: values.weeklySchedule,
   };
 
@@ -416,36 +410,6 @@ function AdminDoctorForm({
                     </FormField>
                   </div>
 
-                  <div className="col-12 col-md-6">
-                    <FormField
-                      id="admin-doctor-area"
-                      label={ar.admin.areaLabel}
-                      error={fieldErrors.areaId}
-                    >
-                      {({ id, describedBy, invalid }) => (
-                        <select
-                          id={id}
-                          className={`form-select cf-form-control ${
-                            invalid ? "is-invalid" : ""
-                          }`.trim()}
-                          value={values.areaId}
-                          aria-invalid={invalid}
-                          aria-describedby={describedBy}
-                          onChange={(event) =>
-                            updateField("areaId", event.target.value)
-                          }
-                        >
-                          <option value="">{ar.admin.choosePlaceholder}</option>
-                          {metadata.areas.map((area) => (
-                            <option key={area.id} value={area.id}>
-                              {area.nameAr}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </FormField>
-                  </div>
-
                   <div className="col-6 col-md-3">
                     <FormField
                       id="admin-doctor-years"
@@ -468,61 +432,6 @@ function AdminDoctorForm({
                           aria-describedby={describedBy}
                           onChange={(event) =>
                             updateField("yearsOfExperience", event.target.value)
-                          }
-                        />
-                      )}
-                    </FormField>
-                  </div>
-
-                  <div className="col-6 col-md-3">
-                    <FormField
-                      id="admin-doctor-rating"
-                      label={ar.admin.ratingLabel}
-                      error={fieldErrors.rating}
-                    >
-                      {({ id, describedBy, invalid }) => (
-                        <input
-                          id={id}
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          max={5}
-                          step={0.1}
-                          className={`form-control cf-form-control ${
-                            invalid ? "is-invalid" : ""
-                          }`.trim()}
-                          value={values.rating}
-                          aria-invalid={invalid}
-                          aria-describedby={describedBy}
-                          onChange={(event) =>
-                            updateField("rating", event.target.value)
-                          }
-                        />
-                      )}
-                    </FormField>
-                  </div>
-
-                  <div className="col-6 col-md-3">
-                    <FormField
-                      id="admin-doctor-reviews"
-                      label={ar.admin.reviewCountLabel}
-                      error={fieldErrors.reviewCount}
-                    >
-                      {({ id, describedBy, invalid }) => (
-                        <input
-                          id={id}
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          step={1}
-                          className={`form-control cf-form-control ${
-                            invalid ? "is-invalid" : ""
-                          }`.trim()}
-                          value={values.reviewCount}
-                          aria-invalid={invalid}
-                          aria-describedby={describedBy}
-                          onChange={(event) =>
-                            updateField("reviewCount", event.target.value)
                           }
                         />
                       )}
@@ -555,24 +464,25 @@ function AdminDoctorForm({
                     </FormField>
                   </div>
 
-                  <div className="col-12 col-md-6">
+                  <div className="col-12">
                     <FormField
-                      id="admin-doctor-clinic-name"
-                      label={ar.admin.clinicNameLabel}
-                      error={fieldErrors.clinicName}
+                      id="admin-doctor-bio"
+                      label={ar.admin.bioLabel}
+                      hint={ar.admin.bioHint}
+                      error={fieldErrors.bioAr}
                     >
                       {({ id, describedBy, invalid }) => (
-                        <input
+                        <textarea
                           id={id}
-                          type="text"
+                          rows={4}
                           className={`form-control cf-form-control ${
                             invalid ? "is-invalid" : ""
                           }`.trim()}
-                          value={values.clinicName}
+                          value={values.bioAr}
                           aria-invalid={invalid}
                           aria-describedby={describedBy}
                           onChange={(event) =>
-                            updateField("clinicName", event.target.value)
+                            updateField("bioAr", event.target.value)
                           }
                         />
                       )}
@@ -581,9 +491,10 @@ function AdminDoctorForm({
 
                   <div className="col-12 col-md-6">
                     <FormField
-                      id="admin-doctor-clinic-address"
-                      label={ar.admin.clinicAddressLabel}
-                      error={fieldErrors.clinicAddress}
+                      id="admin-doctor-services"
+                      label={ar.admin.servicesLabel}
+                      hint={ar.admin.servicesHint}
+                      error={fieldErrors.servicesAr}
                     >
                       {({ id, describedBy, invalid }) => (
                         <input
@@ -592,11 +503,36 @@ function AdminDoctorForm({
                           className={`form-control cf-form-control ${
                             invalid ? "is-invalid" : ""
                           }`.trim()}
-                          value={values.clinicAddress}
+                          value={values.servicesAr}
                           aria-invalid={invalid}
                           aria-describedby={describedBy}
                           onChange={(event) =>
-                            updateField("clinicAddress", event.target.value)
+                            updateField("servicesAr", event.target.value)
+                          }
+                        />
+                      )}
+                    </FormField>
+                  </div>
+
+                  <div className="col-12 col-md-6">
+                    <FormField
+                      id="admin-doctor-languages"
+                      label={ar.admin.languagesLabel}
+                      hint={ar.admin.languagesHint}
+                      error={fieldErrors.languagesAr}
+                    >
+                      {({ id, describedBy, invalid }) => (
+                        <input
+                          id={id}
+                          type="text"
+                          className={`form-control cf-form-control ${
+                            invalid ? "is-invalid" : ""
+                          }`.trim()}
+                          value={values.languagesAr}
+                          aria-invalid={invalid}
+                          aria-describedby={describedBy}
+                          onChange={(event) =>
+                            updateField("languagesAr", event.target.value)
                           }
                         />
                       )}

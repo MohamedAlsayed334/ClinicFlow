@@ -1,14 +1,19 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { lookupAppointment } from "../api/appointmentsApi";
 import { ApiError } from "../api/client";
 import {
   checkInEmployeeAppointment,
+  createEmployeeAppointment,
   listEmployeeAppointments,
   markEmployeeNoShow,
   recordEmployeeCashPayment,
   rescheduleEmployeeAppointment,
 } from "../api/employeeApi";
-import { fetchDoctorById, fetchDoctorSlots } from "../api/publicApi";
+import {
+  fetchDoctorById,
+  fetchDoctorSlots,
+  fetchDoctors,
+} from "../api/publicApi";
 import type { QueueAppointmentDto } from "../api/types";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
@@ -86,6 +91,248 @@ function QueueSection({
         </div>
       )}
     </section>
+  );
+}
+
+function DeskBookingForm({
+  onBooked,
+}: {
+  onBooked: (appointment: QueueAppointmentDto) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [doctors, setDoctors] = useState<Array<{ id: string; nameAr: string }>>(
+    [],
+  );
+  const [doctorId, setDoctorId] = useState("");
+  const [slots, setSlots] = useState<Array<{ startsAt: string }>>([]);
+  const [startsAt, setStartsAt] = useState("");
+  const [patientName, setPatientName] = useState("");
+  const [patientPhone, setPatientPhone] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [loadingSlots, setLoadingSlots] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!open || doctors.length > 0) {
+      return;
+    }
+    let active = true;
+    fetchDoctors({ pageSize: 20 })
+      .then((data) => {
+        if (active) {
+          setDoctors(Array.isArray(data?.items) ? data.items : []);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [open, doctors.length]);
+
+  const selectDoctor = async (nextDoctorId: string) => {
+    setDoctorId(nextDoctorId);
+    setSlots([]);
+    setStartsAt("");
+    if (!nextDoctorId) {
+      return;
+    }
+    setLoadingSlots(true);
+    try {
+      const data = await fetchDoctorSlots(nextDoctorId);
+      setSlots(
+        Array.isArray(data?.days)
+          ? data.days.flatMap((day) => day.slots ?? [])
+          : [],
+      );
+    } catch {
+      setSlots([]);
+    } finally {
+      setLoadingSlots(false);
+    }
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const errors: Record<string, string> = {};
+    const name = patientName.trim();
+    if (!doctorId) {
+      errors.doctorId = ar.employeeDesk.bookingSelectDoctorFirst;
+    }
+    if (!startsAt) {
+      errors.startsAt = ar.employeeDesk.bookingSlotRequired;
+    }
+    if (name.length < 3 || name.length > 60) {
+      errors.patientName = ar.employeeDesk.bookingInvalidName;
+    }
+    if (!isValidPhone(patientPhone)) {
+      errors.patientPhone = ar.employeeDesk.bookingInvalidPhone;
+    }
+    setFieldErrors(errors);
+    setError(null);
+    if (Object.keys(errors).length > 0) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const appointment = await createEmployeeAppointment({
+        doctorId,
+        startsAt,
+        patientName: name,
+        patientPhone: normalizePhone(patientPhone),
+        paymentMethod: "cash",
+      });
+      onBooked(appointment);
+      setDoctorId("");
+      setStartsAt("");
+      setPatientName("");
+      setPatientPhone("");
+      setFieldErrors({});
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setFieldErrors(err.fields ?? {});
+        setError(err.message);
+      } else {
+        setError(ar.common.unexpectedError);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Card className="mb-4">
+      <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+        <div>
+          <h2 className="h5 fw-bold mb-1">{ar.employeeDesk.bookingTitle}</h2>
+          <p className="text-secondary small mb-0">
+            {ar.employeeDesk.bookingSubtitle}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setOpen((previous) => !previous)}
+        >
+          {open ? ar.common.close : ar.employeeDesk.bookingOpenButton}
+        </Button>
+      </div>
+
+      {error && (
+        <Alert variant="danger" className="mb-3">
+          {error}
+        </Alert>
+      )}
+
+      {open && (
+        <form noValidate onSubmit={(event) => void handleSubmit(event)}>
+          <div className="row g-3">
+            <div className="col-12 col-md-6">
+              <FormField
+                id="desk-booking-doctor"
+                label={ar.employeeDesk.bookingDoctorLabel}
+                error={fieldErrors.doctorId}
+              >
+                {({ id, describedBy, invalid }) => (
+                  <select
+                    id={id}
+                    className={`form-select cf-form-control ${
+                      invalid ? "is-invalid" : ""
+                    }`.trim()}
+                    value={doctorId}
+                    aria-invalid={invalid}
+                    aria-describedby={describedBy}
+                    onChange={(event) => void selectDoctor(event.target.value)}
+                  >
+                    <option value="">{ar.admin.choosePlaceholder}</option>
+                    {doctors.map((doctor) => (
+                      <option key={doctor.id} value={doctor.id}>
+                        {doctor.nameAr}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+            </div>
+
+            <div className="col-12 col-md-6">
+              <FormField
+                id="desk-booking-slot"
+                label={ar.employeeDesk.bookingSlotLabel}
+                error={fieldErrors.startsAt}
+              >
+                {({ id, describedBy, invalid }) => (
+                  <select
+                    id={id}
+                    className={`form-select cf-form-control ${
+                      invalid ? "is-invalid" : ""
+                    }`.trim()}
+                    value={startsAt}
+                    disabled={!doctorId || loadingSlots}
+                    aria-invalid={invalid}
+                    aria-describedby={describedBy}
+                    onChange={(event) => setStartsAt(event.target.value)}
+                  >
+                    <option value="">
+                      {loadingSlots
+                        ? ar.common.loading
+                        : ar.employeeDesk.bookingSlotLabel}
+                    </option>
+                    {slots.map((slot) => (
+                      <option key={slot.startsAt} value={slot.startsAt}>
+                        {new Date(slot.startsAt).toLocaleString("ar-EG")}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+            </div>
+
+            <div className="col-12 col-md-6">
+              <FormField
+                id="desk-booking-name"
+                label={ar.employeeDesk.bookingPatientNameLabel}
+                error={fieldErrors.patientName}
+              >
+                {({ id, describedBy, invalid }) => (
+                  <input
+                    id={id}
+                    type="text"
+                    className={`form-control cf-form-control ${
+                      invalid ? "is-invalid" : ""
+                    }`.trim()}
+                    value={patientName}
+                    aria-invalid={invalid}
+                    aria-describedby={describedBy}
+                    onChange={(event) => setPatientName(event.target.value)}
+                  />
+                )}
+              </FormField>
+            </div>
+
+            <div className="col-12 col-md-6">
+              <PhoneField
+                id="desk-booking-phone"
+                label={ar.employeeDesk.bookingPatientPhoneLabel}
+                value={patientPhone}
+                placeholder={ar.lookup.phonePlaceholder}
+                error={fieldErrors.patientPhone}
+                onChange={setPatientPhone}
+              />
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <Button type="submit" loading={submitting}>
+              {submitting
+                ? ar.employeeDesk.bookingSubmitting
+                : ar.employeeDesk.bookingSubmit}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Card>
   );
 }
 
@@ -364,6 +611,13 @@ export default function EmployeeAppointmentsPage({
             )}
           </Card>
         )}
+
+        <DeskBookingForm
+          onBooked={(appointment) => {
+            applyUpdate(appointment, ar.employeeDesk.bookingSuccess);
+            retry();
+          }}
+        />
 
         <Card className="mb-4">
           <h2 className="h5 fw-bold mb-1">{ar.employeeDesk.lookupTitle}</h2>

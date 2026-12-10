@@ -10,8 +10,8 @@ const FOUND_APPOINTMENT: AppointmentDto = {
   doctor: {
     id: "doc-1",
     nameAr: "د. كريم حسن",
-    clinicName: "مركز المعادي الطبي",
-    clinicAddress: "شارع 9، المعادي",
+    clinicName: "عيادة طبّي",
+    clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
   },
   patientName: "منى علي",
   patientPhone: "01012345678",

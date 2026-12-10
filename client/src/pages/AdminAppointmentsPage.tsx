@@ -414,6 +414,11 @@ export default function AdminAppointmentsPage() {
                             <div className="small text-secondary cf-ltr-inline">
                               {appointment.patientPhone}
                             </div>
+                            {appointment.bookedByName && (
+                              <div className="small text-secondary">
+                                {`${ar.employeeDesk.bookedByLabel}: ${appointment.bookedByName}`}
+                              </div>
+                            )}
                           </td>
                           <td data-label={ar.admin.appointments.tableDoctor}>
                             <div className="fw-semibold">

@@ -6,5 +6,5 @@ export function formatDoctorExperience(years: number): string {
 }
 
 export function formatDoctorClinicLocation(doctor: DoctorListItem): string {
-  return `${doctor.clinicName} • ${doctor.area.nameAr} — ${doctor.clinicAddress}`;
+  return `${doctor.clinicName} — ${doctor.clinicAddress}`;
 }

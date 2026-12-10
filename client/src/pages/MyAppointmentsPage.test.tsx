@@ -21,8 +21,8 @@ const UPCOMING_CASH: AppointmentDto = {
   doctor: {
     id: "doc-1",
     nameAr: "د. كريم حسن",
-    clinicName: "مركز المعادي الطبي",
-    clinicAddress: "شارع 9، المعادي",
+    clinicName: "عيادة طبّي",
+    clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
   },
   patientName: "منى علي",
   patientPhone: "01012345678",
@@ -45,8 +45,8 @@ const UPCOMING_ONLINE_LATER: AppointmentDto = {
   doctor: {
     id: "doc-2",
     nameAr: "د. مريم أحمد",
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد، مدينة نصر",
+    clinicName: "عيادة طبّي",
+    clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
   },
   startsAt: "2026-12-22T08:00:00.000Z",
   endsAt: "2026-12-22T08:30:00.000Z",
@@ -63,8 +63,8 @@ const PAST_REFUND_PENDING: AppointmentDto = {
   doctor: {
     id: "doc-3",
     nameAr: "د. سلمى فؤاد",
-    clinicName: "عيادة النور",
-    clinicAddress: "شارع النصر",
+    clinicName: "عيادة طبّي",
+    clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
   },
   startsAt: "2026-11-10T09:00:00.000Z",
   endsAt: "2026-11-10T09:30:00.000Z",
@@ -139,7 +139,7 @@ describe("MyAppointmentsPage", () => {
     renderPage();
 
     expect(
-      (await screen.findAllByText(/شارع 9، المعادي/)).length,
+      (await screen.findAllByText(/١٢ شارع مكرم عبيد/)).length,
     ).toBeGreaterThan(0);
 
     expect(cardHeadings("المواعيد القادمة")).toEqual([

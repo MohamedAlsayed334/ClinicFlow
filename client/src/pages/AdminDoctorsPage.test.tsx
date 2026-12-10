@@ -16,13 +16,11 @@ const DOCTOR: AdminDoctorDto = {
   nameAr: "د. مريم أحمد",
   titleAr: "طبيبة أطفال",
   specialty: { id: "spec-1", nameAr: "أطفال" },
-  area: { id: "area-1", nameAr: "مدينة نصر" },
   yearsOfExperience: 8,
-  rating: 4.8,
-  reviewCount: 120,
+  bioAr: "",
+  servicesAr: [],
+  languagesAr: [],
   consultationFee: 300,
-  clinicName: "عيادة الشفاء",
-  clinicAddress: "شارع مكرم عبيد",
   imageUrl: null,
   weeklySchedule: [{ dayOfWeek: 0, startTime: "09:00", endTime: "17:00" }],
   timeOff: [],
@@ -110,7 +108,6 @@ describe("AdminDoctorsPage", () => {
 
     expect(await screen.findByText(DOCTOR.nameAr)).toBeInTheDocument();
     expect(screen.getByText("أطفال")).toBeInTheDocument();
-    expect(screen.getByText("مدينة نصر")).toBeInTheDocument();
     expect(screen.getByText("300 EGP")).toBeInTheDocument();
     expect(screen.getByText("الأحد 09:00–17:00")).toBeInTheDocument();
     expect(screen.getByText(ar.admin.activeBadge)).toBeInTheDocument();
