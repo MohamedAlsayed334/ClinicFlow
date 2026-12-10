@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عرض تقديمي — نظام طبّي لإدارة العيادة الطبية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-soft: #ccfbf1;
+      --primary-tint: #f0fdfa;
+      --navy: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --bg: #eef4f7;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e2e8f0;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --info: #0284c7;
+      --info-soft: #e0f2fe;
+      --shadow-slide: 0 22px 50px -15px rgba(15, 23, 42, 0.14);
+      --shadow-card: 0 6px 18px -6px rgba(15, 23, 42, 0.08);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: "Cairo", "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .deck-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 24px 86px;
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
+      height: 4px;
+      background: rgba(13, 148, 136, 0.14);
+      z-index: 50;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-dark), var(--primary));
+      transition: width 0.3s ease;
+      width: 8.33%;
+    }
+
+    .slides-viewport {
+      width: 100%;
+      max-width: 1220px;
+      aspect-ratio: 16 / 9;
+      position: relative;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-slide);
+      border: 1px solid var(--border);
+      padding: 42px 52px 34px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: slideFade 0.28s ease;
+    }
+
+    @keyframes slideFade {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Slide Header & Footer */
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-shrink: 0;
+    }
+
+    .section-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary-tint);
+      color: var(--primary-dark);
+      border: 1px solid var(--primary-soft);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .section-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .slide-title {
+      font-size: 31px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .slide-lead {
+      font-size: 16px;
+      color: var(--slate);
+      margin-bottom: 20px;
+      max-width: 820px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      margin-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* Title Slide (Slide 1) */
+    .slide--hero {
+      background: linear-gradient(145deg, #ffffff 0%, #f0fdfa 58%, #e4f7f4 100%);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+      height: 100%;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .hero-title {
+      font-size: 56px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+
+    .hero-title span {
+      color: var(--primary);
+    }
+
+    .hero-subtitle {
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--slate);
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    .hero-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .metric-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .metric-chip strong {
+      font-size: 20px;
+      color: var(--primary-dark);
+      font-weight: 800;
+    }
+
+    .metric-chip span {
+      font-size: 14px;
+      color: var(--slate);
+      font-weight: 600;
+    }
+
+    .hero-visual {
+      background: var(--surface);
+      border: 1px solid var(--primary-soft);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .hero-visual-caption {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: var(--primary-tint);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card--white {
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .card--primary {
+      background: var(--primary-tint);
+      border-color: var(--primary-soft);
+    }
+
+    .card--danger {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+    }
+
+    .card--success {
+      background: var(--success-soft);
+      border-color: #a7f3d0;
+    }
+
+    .card--amber {
+      background: var(--amber-soft);
+      border-color: #fde68a;
+    }
+
+    .card--info {
+      background: var(--info-soft);
+      border-color: #bae6fd;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .icon-box--danger {
+      background: var(--danger);
+    }
+
+    .icon-box--amber {
+      background: var(--amber);
+    }
+
+    .icon-box--info {
+      background: var(--info);
+    }
+
+    .icon-box--navy {
+      background: var(--navy);
+    }
+
+    /* Lists */
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .clean-list li {
+      position: relative;
+      padding-inline-start: 20px;
+      font-size: 14.5px;
+      color: var(--slate);
+      line-height: 1.5;
+    }
+
+    .clean-list li::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      top: 9px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .clean-list--danger li::before {
+      background: var(--danger);
+    }
+
+    .clean-list--amber li::before {
+      background: var(--amber);
+    }
+
+    .clean-list li strong {
+      color: var(--navy);
+    }
+
+    /* Tables */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 14px;
+    }
+
+    .data-table th {
+      background: var(--primary-dark);
+      color: #ffffff;
+      font-weight: 700;
+      text-align: start;
+      padding: 12px 14px;
+    }
+
+    .data-table td {
+      padding: 11px 14px;
+      border-top: 1px solid var(--border);
+      color: var(--slate);
+      vertical-align: middle;
+    }
+
+    .data-table tr:nth-child(even) td {
+      background: var(--surface-muted);
+    }
+
+    .compare-table th:first-child {
+      background: #991b1b;
+      width: 48%;
+    }
+
+    .compare-table th:last-child {
+      background: var(--primary-dark);
+      width: 52%;
+    }
+
+    .badge-yes {
+      display: inline-block;
+      background: var(--success-soft);
+      color: var(--success);
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+    }
+
+    .badge-no {
+      display: inline-block;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+    }
+
+    .badge-rule {
+      display: inline-block;
+      background: var(--amber-soft);
+      color: #92400e;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+    }
+
+    /* Flowcharts */
+    .flow-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    .flow-row--5 {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .flow-step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--radius-md);
+      padding: 16px 14px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary-tint);
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2px;
+    }
+
+    .flow-step h4 {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .flow-step p {
+      font-size: 13px;
+      color: var(--slate);
+      line-height: 1.5;
+    }
+
+    /* Specialties Strip */
+    .chips-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--primary-tint);
+      border: 1px solid var(--primary-soft);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+    }
+
+    .chips-label {
+      font-weight: 800;
+      color: var(--primary-dark);
+      font-size: 14.5px;
+      margin-inline-end: 6px;
+    }
+
+    .specialty-chip {
+      background: var(--surface);
+      border: 1px solid var(--primary-soft);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.08);
+    }
+
+    .callout-bar {
+      background: var(--navy);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .callout-bar strong {
+      color: #5eead4;
+    }
+
+    /* Architecture Diagram */
+    .arch-stack {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .arch-col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .arch-col-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      border-bottom: 2px solid var(--primary-soft);
+      padding-bottom: 8px;
+    }
+
+    .layer-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: center;
+    }
+
+    .layer-arrow {
+      text-align: center;
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .tech-tag {
+      display: inline-block;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--navy);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .tags-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    /* Closing Slide */
+    .slide--closing {
+      background: linear-gradient(155deg, #ffffff 0%, #f0fdfa 65%, #e2f5f3 100%);
+    }
+
+    /* Controls Dock */
+    .controls-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+      z-index: 60;
+    }
+
+    .dock-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+
+    .dock-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .dock-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .dock-btn--primary {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .dock-btn--primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .dock-counter {
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 0 10px;
+      color: #ccfbf1;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    /* Overview Modal */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+
+    .overview-modal.open {
+      display: flex;
+    }
+
+    .overview-panel {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      max-width: 980px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 26px;
+      box-shadow: var(--shadow-slide);
+    }
+
+    .overview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .overview-item {
+      text-align: start;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .overview-item:hover,
+    .overview-item.current {
+      border-color: var(--primary);
+      background: var(--primary-tint);
+    }
+
+    .overview-item small {
+      display: block;
+      color: var(--primary-dark);
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .overview-item span {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    @media (max-width: 1024px) {
+      .slides-viewport {
+        aspect-ratio: auto;
+      }
+      .slide {
+        position: static;
+        min-height: 620px;
+        padding: 28px 24px;
+      }
+      .hero-grid,
+      .grid-2,
+      .grid-3,
+      .grid-4,
+      .flow-row,
+      .flow-row--5,
+      .arch-stack,
+      .overview-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 0;
+      }
+
+      body {
+        background: #ffffff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .progress-track,
+      .controls-dock,
+      .overview-modal {
+        display: none !important;
+      }
+
+      .deck-shell {
+        padding: 0;
+        display: block;
+      }
+
+      .slides-viewport {
+        max-width: none;
+        aspect-ratio: auto;
+      }
+
+      .slide {
+        position: static !important;
+        display: flex !important;
+        width: 297mm;
+        height: 210mm;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+        padding: 14mm 18mm 12mm;
+      }
+
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <main class="deck-shell">
+    <div class="slides-viewport" id="slidesViewport">
+      <!-- الشريحة 1: العنوان -->
+      <section class="slide slide--hero active" data-title="شريحة العنوان: نظام طبّي">
+        <div class="slide-body">
+          <div class="hero-grid">
+            <div>
+              <div class="hero-badge">نظام تشغيل متكامل لعيادة طبية واحدة</div>
+              <h1 class="hero-title">منصة <span>«طبّي»</span></h1>
+              <p class="hero-subtitle">
+                نظام تشغيل رقمي عربي بالكامل يجمع بين حجز المواعيد، وتشغيل مكتب الاستقبال والمدفوعات النقدية، وإدارة الملفات الطبية بقيادة الطبيب داخل عيادة واحدة.
+              </p>
+              <div class="hero-metrics">
+                <div class="metric-chip">
+                  <strong>1</strong>
+                  <span>عيادة متكاملة</span>
+                </div>
+                <div class="metric-chip">
+                  <strong>5</strong>
+                  <span>أقسام طبية</span>
+                </div>
+                <div class="metric-chip">
+                  <strong>5</strong>
+                  <span>أدوار مستخدمين</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="hero-visual">
+              <svg width="168" height="168" viewBox="0 0 180 180" fill="none" aria-label="شعار طبي للعيادة">
+                <circle cx="90" cy="90" r="82" fill="#f0fdfa" stroke="#ccfbf1" stroke-width="4" />
+                <rect x="44" y="42" width="92" height="96" rx="18" fill="#ffffff" stroke="#0d9488" stroke-width="4" />
+                <path d="M90 64V116M64 90H116" stroke="#0d9488" stroke-width="11" stroke-linecap="round" />
+                <circle cx="136" cy="46" r="16" fill="#0f766e" />
+                <path d="M129 46L134 51L144 41" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <div class="hero-visual-caption">عيادة طبّي — إدارة متكاملة في مكان واحد</div>
+              <p style="font-size: 13.5px; color: var(--slate);">
+                مواعيد العمل اليومية: من 9 صباحاً إلى 9 مساءً
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>نظام طبّي لإدارة العيادة الطبية</span>
+          <span>الشريحة 1 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 2: المشكلة والحل -->
+      <section class="slide" data-title="المشكلة والحل">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">المشكلة والحل: من الإدارة الورقية إلى التشغيل المنضبط</h2>
+          <p class="slide-lead">
+            يعالج «طبّي» فجوات التشغيل اليومي في العيادة الواحدة عبر تحويل الحجز والسجل الطبي إلى مسار رقمي موثوق.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <table class="data-table compare-table">
+            <thead>
+              <tr>
+                <th>العمل التقليدي (بدون النظام)</th>
+                <th>ما يقدمه نظام «طبّي»</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>الحجز بالهاتف ودفتر المواعيد الورقي ضمن ساعات العمل فقط.</td>
+                <td><strong>حجز ذاتي على مدار 24/7</strong> للزوار والمرضى، أو حجز فوري من مكتب الاستقبال.</td>
+              </tr>
+              <tr>
+                <td>احتمال تعارض المواعيد لنفس الطبيب دون تنبيه مسبق.</td>
+                <td><strong>منع التعارض في قاعدة البيانات</strong> عبر قيد فريد يضمن موعداً واحداً لكل فترة.</td>
+              </tr>
+              <tr>
+                <td>عدم وضوح تفاصيل الموعد أو رقمه لدى المريض.</td>
+                <td><strong>كود حجز فريد من 8 أحرف وأرقام</strong> مع صفحة تأكيد واضحة للحالة والدفع.</td>
+              </tr>
+              <tr>
+                <td>استقبال بطيء يتطلب البحث اليدوي والسؤال عن بيانات كل مريض.</td>
+                <td><strong>استعلام فوري بالكود والموبايل</strong> لتسجيل الحضور وتحصيل النقدي بضغطة واحدة.</td>
+              </tr>
+              <tr>
+                <td>ضياع أوراق الزيارات السابقة وصعوبة تتبع الروشتات.</td>
+                <td><strong>ملف طبي رقمي محفوظ</strong> يربط كل زيارة وتشخيص وروشتة بحساب المريض.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="slide-footer">
+          <span>تركيز على حل مشكلات التشغيل الفعلية داخل عيادة واحدة</span>
+          <span>الشريحة 2 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 3: الأدوار والصلاحيات -->
+      <section class="slide" data-title="الأدوار والصلاحيات (5 أدوار)">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">الأدوار والصلاحيات: 5 أدوار بمسؤوليات محددة</h2>
+          <p class="slide-lead">
+            صلاحية كل مستخدم تُستخرج من رمز التحقق بالخادم، مع فصل تام بين المهام الإدارية والمالية والسريرية.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>الدور</th>
+                <th>آلية الدخول</th>
+                <th>الصلاحيات الأساسية</th>
+                <th>حدود الوصول</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>1. الزائر</strong></td>
+                <td>بدون حساب</td>
+                <td>البحث عن الأطباء، حجز موعد، الاستعلام والإلغاء أو إعادة الجدولة بالكود والموبايل.</td>
+                <td>لا يملك سجلاً طبياً ولا لوحة حساب.</td>
+              </tr>
+              <tr>
+                <td><strong>2. المريض المسجّل</strong></td>
+                <td>تسجيل ذاتي (بريد + كلمة مرور)</td>
+                <td>حجز ببيانات معبأة تلقائياً، تتبع مواعيده، وقراءة زياراته وروشتاته.</td>
+                <td>قراءة فقط لسجله الطبي؛ يُمنع من سجلات غيره.</td>
+              </tr>
+              <tr>
+                <td><strong>3. موظف الاستقبال</strong></td>
+                <td>حساب ينشئه الأدمن</td>
+                <td>الحجز للمريض، التحقق بالكود والموبايل، تسجيل الحضور والغياب، إعادة الجدولة، وتحصيل الكاش.</td>
+                <td>لا يغيّر سعر الكشف ولا يلغي الموعد ولا يقرأ السجل الطبي.</td>
+              </tr>
+              <tr>
+                <td><strong>4. الطبيب</strong></td>
+                <td>حساب ينشئه الأدمن فقط</td>
+                <td>عرض مواعيده المخصصة، فتح ملف المريض المسند له، وكتابة الزيارات والروشتات.</td>
+                <td>يصل فقط لمرضاه؛ ويكتب الزيارة بعد تسجيل الحضور فقط.</td>
+              </tr>
+              <tr>
+                <td><strong>5. الأدمن</strong></td>
+                <td>حساب من إعدادات النظام</td>
+                <td>إدارة الأطباء والجداول والإجازات والأسعار والحسابات، متابعة المدفوعات النقدية وتصحيحها، وصلاحيات الاستقبال.</td>
+                <td>ممنوع برمجياً من قراءة أو تعديل نصوص الزيارات والروشتات.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="callout-bar">
+            <span>قاعدة أمان أساسية: <strong>لا يوجد تسجيل ذاتي لأي دور غير المريض</strong> — حسابات الأطباء والاستقبال تُدار مركزياً فقط.</span>
+            <span>فصل صلاحيات صارم</span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>مصفوفة الصلاحيات المطبقة على جميع نقاط النهاية بالخادم</span>
+          <span>الشريحة 3 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 4: رحلة المريض — الجزء الأول -->
+      <section class="slide" data-title="رحلة المريض: الاكتشاف واختيار الموعد">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">رحلة المريض: التصفح الذكي واختيار الموعد الدقيق</h2>
+          <p class="slide-lead">
+            تجربة عربية سلسة تبدأ من بيانات العيادة الموحدة وتنتهي باختيار فترة زمنية متاحة خلال 7 أيام.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="flow-row">
+            <div class="flow-step">
+              <span class="step-num">1</span>
+              <h4>استعراض العيادة والأقسام</h4>
+              <p>يفتح المريض الرئيسية ليرى اسم العيادة وعنوانها وساعات عملها والأقسام الـ 5 المتاحة.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">2</span>
+              <h4>تصفية بطاقات الأطباء</h4>
+              <p>يصفّي حسب القسم أو الحد الأقصى للسعر، ويرتب حسب أقرب موعد أو السعر مع عرض أقرب فترة متاحة.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">3</span>
+              <h4>ملف الطبيب الكامل</h4>
+              <p>يطلع على النبذة العربية، الخدمات، اللغات، سعر الكشف الثابت، والجدول الأسبوعي دون تقييمات.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">4</span>
+              <h4>تحديد اليوم والفترة</h4>
+              <p>يختار يوماً من أفق 7 أيام (اليوم + 6 أيام) ثم يحدد فترة زمنية من المواعيد المتاحة.</p>
+            </div>
+          </div>
+
+          <div class="chips-bar" style="margin-bottom: 14px;">
+            <span class="chips-label">الأقسام الـ 5 داخل العيادة:</span>
+            <span class="specialty-chip">عيون</span>
+            <span class="specialty-chip">باطنة</span>
+            <span class="specialty-chip">جلدية</span>
+            <span class="specialty-chip">أطفال (طبيبان)</span>
+            <span class="specialty-chip">أسنان</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card--primary">
+              <div class="card-head">حساب المواعيد لحظياً</div>
+              <p style="font-size: 14px; color: var(--slate);">
+                تُشتق الفترات المتاحة مباشرة عند الطلب من الجدول الأسبوعي مع استبعاد الإجازات والأوقات الماضية والمواعيد المؤكدة.
+              </p>
+            </div>
+            <div class="card">
+              <div class="card-head">جاهزية للمشاركة والوصول</div>
+              <p style="font-size: 14px; color: var(--slate);">
+                روابط البحث قابلة للمشاركة عبر معاملات البحث، والأطباء غير المتاحين حالياً يظهرون في نهاية الترتيب بوضوح.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>توليد الفترات المتاحة لحظياً حسب الجدول الأسبوعي وإجازات الأطباء</span>
+          <span>الشريحة 4 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 5: رحلة المريض — الجزء الثاني -->
+      <section class="slide" data-title="رحلة المريض: التأكيد والحضور والملف الطبي">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">رحلة المريض: من كود الحجز إلى قراءة الزيارة والروشتة</h2>
+          <p class="slide-lead">
+            يكمل المريض حجزه كزائر أو بحساب مسجّل، ويتابع حالة الموعد ونتائج الكشف في مسار واحد واضح.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="flow-row flow-row--5">
+            <div class="flow-step">
+              <span class="step-num">1</span>
+              <h4>تأكيد البيانات</h4>
+              <p>إدخال الاسم والموبايل (مع تعبئة الاسم تلقائياً للمسجّل) وتوضيح رسوم الكشف للدفع نقداً بالعيادة.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">2</span>
+              <h4>استلام كود الحجز</h4>
+              <p>يصدر كود فريد من 8 أحرف وأرقام مع زر نسخ وبطاقة تفاصيل شاملة للموعد والعيادة.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">3</span>
+              <h4>التعديل أو الإلغاء</h4>
+              <p>الإلغاء أو إعادة الجدولة متاحان للزائر والمريض قبل الموعد بـ 3 ساعات على الأقل.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">4</span>
+              <h4>تسجيل الحضور</h4>
+              <p>عند الوصول للعيادة يتحقق الاستقبال بالكود والموبايل ويسجّل الحضور وتحصيل الكاش.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">5</span>
+              <h4>الزيارة والروشتة</h4>
+              <p>بعد الكشف يفتح المريض المسجّل صفحة سجلاته لقراءة الأعراض والتشخيص والملاحظات والأدوية.</p>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box">8</span>
+                <span>إدارة الحجز بالكود</span>
+              </div>
+              <p style="font-size: 13.5px; color: var(--slate);">
+                إعادة الجدولة تحافظ على نفس كود الحجز لنفس الطبيب وتُحرّر الموعد القديم فوراً.
+              </p>
+            </div>
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box icon-box--amber">3</span>
+                <span>قاعدة الـ 3 ساعات</span>
+              </div>
+              <p style="font-size: 13.5px; color: var(--slate);">
+                تُمنع محاولة الإلغاء أو إعادة الجدولة من الزائر والمريض إذا تبقى أقل من 3 ساعات على الموعد.
+              </p>
+            </div>
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box icon-box--info">؟</span>
+                <span>فصل الزائر عن الحساب</span>
+              </div>
+              <p style="font-size: 13.5px; color: var(--slate);">
+                حجز الزائر السابق لا يُربط تلقائياً بأي حساب يُنشأ لاحقاً، حفاظاً على دقة ملكية السجلات.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>مسار مترابط من تأكيد الموعد حتى استعراض السجل الطبي</span>
+          <span>الشريحة 5 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 6: رحلة العيادة — مكتب الاستقبال -->
+      <section class="slide" data-title="رحلة العيادة: مكتب الاستقبال">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">رحلة العيادة: مهام وضوابط مكتب الاستقبال</h2>
+          <p class="slide-lead">
+            يدير موظف الاستقبال طابور الوصول والحجز المباشر وتحصيل الكاش بانسيابية، مع حواجز تمنع الأخطاء المالية والاختراق السريري.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="flow-row flow-row--5">
+            <div class="flow-step">
+              <span class="step-num">1</span>
+              <h4>مواعيد اليوم</h4>
+              <p>استعراض مواعيد اليوم والقادمة مع شارات الحضور والدفع واسم الموظف منشئ الحجز.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">2</span>
+              <h4>الحجز للمريض</h4>
+              <p>حجز موعد لمريض مباشرة من المكتب مع حفظ اسم الموظف في الحجز لسهولة المراجعة.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">3</span>
+              <h4>التحقق بالكود والموبايل</h4>
+              <p>البحث الدقيق عبر كود الحجز ورقم الموبايل للوصول الفوري إلى بطاقة الموعد.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">4</span>
+              <h4>الحضور والغياب</h4>
+              <p>تسجيل الحضور (حتى لو لم يُسدد الدفع بعد)، أو تسجيل الغياب يدوياً لتحرير الفترة.</p>
+            </div>
+            <div class="flow-step">
+              <span class="step-num">5</span>
+              <h4>تحصيل الكاش الثابت</h4>
+              <p>تسجيل الدفع النقدي بقيمة كشف الطبيب الثابتة دون وجود أي حقل لإدخال أو تعديل المبلغ.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card card--success">
+              <div class="card-head">ما يملكه موظف الاستقبال</div>
+              <ul class="clean-list">
+                <li><strong>إعادة الجدولة:</strong> لنفس الطبيب ووفق قاعدة الـ 3 ساعات وقبل تسجيل الحضور.</li>
+                <li><strong>تسجيل الغياب:</strong> يحرّر الفترة الزمنية لإعادة الحجز ويمنع تسجيل الحضور لاحقاً.</li>
+              </ul>
+            </div>
+            <div class="card card--danger">
+              <div class="card-head">ما يُمنع منه الموظف برمجياً</div>
+              <ul class="clean-list clean-list--danger">
+                <li><strong>المالية والأسعار:</strong> لا يغيّر سعر الكشف المحدد للطبيب، ولا يعدّل سجلات السداد السابقة.</li>
+                <li><strong>الإلغاء والملف الطبي:</strong> لا يلغي المواعيد، ولا يرى أي نص للزيارة أو الروشتة.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>انضباط مالي كامل: لا مجال لتعديل سعر الكشف من شاشة الاستقبال</span>
+          <span>الشريحة 6 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 7: رحلة العيادة — الطبيب والأدمن -->
+      <section class="slide" data-title="رحلة العيادة: الطبيب والأدمن">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">رحلة العيادة: تكامل المسار الطبي مع الإدارة المركزية</h2>
+          <p class="slide-lead">
+            يتفرغ الطبيب للرعاية السريرية لمرضاه فقط، بينما يضبط الأدمن بنية العيادة والأطباء والحسابات والمدفوعات.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card card--primary" style="padding: 24px;">
+              <div class="card-head">
+                <span class="icon-box">ط</span>
+                <span>دور الطبيب — الرعاية والملف الطبي</span>
+              </div>
+              <ul class="clean-list" style="margin-top: 6px;">
+                <li><strong>مواعيده فقط:</strong> يرى مواعيد اليوم والمواعيد القادمة المسندة إليه مع شارات الحضور والدفع.</li>
+                <li><strong>ملف المريض التاريخي:</strong> يطلع على الزيارات والروشتات السابقة فقط للمريض الذي لديه موعد معه.</li>
+                <li><strong>الزيارة بعد الحضور فقط:</strong> لا يمكن تسجيل الأعراض والتشخيص والملاحظات إلا بعد تسجيل حضور المريض.</li>
+                <li><strong>إصدار الروشتة:</strong> إضافة الدواء والجرعة والتكرار والمدة، مع حصرية تعديل الزيارة للطبيب الكاتب فقط.</li>
+              </ul>
+            </div>
+
+            <div class="card card--white" style="padding: 24px; border-color: #cbd5e1;">
+              <div class="card-head">
+                <span class="icon-box icon-box--navy">إ</span>
+                <span>دور الأدمن — إدارة العيادة والرقابة</span>
+              </div>
+              <ul class="clean-list" style="margin-top: 6px;">
+                <li><strong>إدارة الأطباء:</strong> إضافة الأطباء، تحديد الأسعار والنبذة والخدمات واللغات والصور، والحذف الناعم دون المساس بالمواعيد المستقبلية.</li>
+                <li><strong>الجداول والإجازات:</strong> استبدال الجدول الأسبوعي للأطباء وتسجيل الإجازات مع رفض التعارض مع المواعيد المؤكدة.</li>
+                <li><strong>إنشاء الحسابات:</strong> إنشاء وربط حسابات الأطباء وإضافة موظفي الاستقبال.</li>
+                <li><strong>المواعيد والمدفوعات:</strong> إلغاء أي موعد، متابعة المدفوعات النقدية، تصحيح مبالغ السداد بتدقيق، وتغطية مكتب الاستقبال.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>تكامل الأدوار: الاستقبال يهيّئ الحضور، الطبيب يوثّق العلاج، والأدمن يضبط التشغيل</span>
+          <span>الشريحة 7 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 8: الخصوصية وعزل البيانات الطبية -->
+      <section class="slide" data-title="الخصوصية وعزل البيانات الطبية">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">الخصوصية: عزل تام للبيانات الطبية ومنع تسريب المعلومات</h2>
+          <p class="slide-lead">
+            صُممت نقاط النهاية على مبدأ أقل صلاحية ممكنة لحماية خصوصية المرضى ومنع تخمين الأكواد أو كشف المصادر.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card card--primary">
+              <div class="card-head">
+                <span class="icon-box">1</span>
+                <span>عزل السجل الطبي</span>
+              </div>
+              <ul class="clean-list">
+                <li><strong>الطبيب:</strong> يصل فقط لمرضاه المسندين إليه، ولا يعدّل زيارة طبيب آخر.</li>
+                <li><strong>المريض:</strong> يقرأ سجلاته الخاصة فقط، وأي طلب لسجل آخر يُرفض برمز 403.</li>
+                <li><strong>الإدارة والاستقبال:</strong> حظر كامل على قراءة أو تعديل نصوص الزيارات والروشتات.</li>
+              </ul>
+            </div>
+
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box icon-box--amber">2</span>
+                <span>منع تخمين الأكواد</span>
+              </div>
+              <ul class="clean-list">
+                <li><strong>رد موحّد (404):</strong> عند البحث أو الإلغاء أو تسجيل الحضور بكود أو موبايل خاطئ، يعود النظام بنفس الرد الموحّد.</li>
+                <li><strong>منع الفحص الآلي:</strong> لا يمكن للمهاجم تمييز إن كان كود الحجز صحيحاً أم لا عبر تغيّر رسالة الخطأ.</li>
+                <li><strong>توليد عشوائي آمن:</strong> الأكواد من 8 أحرف وأرقام عشوائية مشفرة غير متسلسلة.</li>
+              </ul>
+            </div>
+
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box icon-box--info">3</span>
+                <span>عزل البيانات والصور</span>
+              </div>
+              <ul class="clean-list">
+                <li><strong>إخفاء كلمات المرور:</strong> عدم إرجاع قيمة تجزئة كلمة المرور في أي استجابة أو سجل.</li>
+                <li><strong>وسيط صور الأطباء:</strong> المتصفح يطلب الصورة من الخادم فقط ولا يتصل بالمصدر الخارجي مباشرة.</li>
+                <li><strong>بديل محلي آمن:</strong> عند غياب الصورة يظهر رسم متجه محلي دون أي خطأ عرض.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>حماية خصوصية المريض أولوية معمارية على مستوى الخادم والواجهة</span>
+          <span>الشريحة 8 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 9: الأمان والموثوقية التشغيلية -->
+      <section class="slide" data-title="الأمان والموثوقية التشغيلية">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">الأمان والموثوقية: دفاعات الخادم وسلامة العمليات</h2>
+          <p class="slide-lead">
+            تتحقق الموثوقية عبر قيود قاعدة البيانات الصارمة والتحقق من المدخلات وحماية بوابات الدخول والطلبات.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2">
+            <div class="card card--white" style="padding: 22px;">
+              <div class="card-head">
+                <span class="icon-box">أ</span>
+                <span>ضوابط الأمان والتحقق</span>
+              </div>
+              <ul class="clean-list" style="margin-top: 6px;">
+                <li><strong>تشفير كلمات المرور:</strong> استخدام خوارزمية bcrypt بمعامل تكلفة 10 على الأقل.</li>
+                <li><strong>جلسات JWT آمنة:</strong> حفظ الرمز في ملف تعريف ارتباط <code>httpOnly</code> مع <code>sameSite=lax</code> صالح 7 أيام، وحجب CORS خارج نطاق الواجهة.</li>
+                <li><strong>حدود معدل الطلبات (لكل عنوان IP):</strong>
+                  10 محاولات دخول / 15 دقيقة • 20 تسجيلاً / ساعة • 30 حجز زائر / 15 دقيقة • 20 استعلاماً / 15 دقيقة • 10 إلغاءات / 15 دقيقة.
+                </li>
+                <li><strong>حماية Helmet والتحقق:</strong> ترويسات أمان قياسية والتحقق الكامل من المدخلات على الخادم.</li>
+              </ul>
+            </div>
+
+            <div class="card card--primary" style="padding: 22px;">
+              <div class="card-head">
+                <span class="icon-box icon-box--navy">م</span>
+                <span>موثوقية المواعيد والتشغيل</span>
+              </div>
+              <ul class="clean-list" style="margin-top: 6px;">
+                <li><strong>منع الحجز المزدوج ذرياً:</strong> فهرس فريد جزئي في MongoDB على (الطبيب + وقت البدء) للمواعيد المؤكدة يحسم التنافس المتزامن لصالح طلب واحد فقط.</li>
+                <li><strong>قاعدة الـ 3 ساعات:</strong> منع الإلغاء أو إعادة الجدولة قبل الموعد بأقل من 3 ساعات للزائر والمريض، وحظر إعادة الجدولة بعد تسجيل الحضور.</li>
+                <li><strong>تحرير الفترات تلقائياً:</strong> عند الإلغاء أو تسجيل الغياب، تعود الفترة الزمنية متاحة للحجز من جديد.</li>
+                <li><strong>ثبات الواجهة والبيانات:</strong> التزام كل شاشة بحالات التحميل والخطأ والفراغ والنجاح بوضوح.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>حالات الواجهة الأربع في كل شاشة: التحميل، الخطأ، الفراغ، والنجاح</span>
+          <span>الشريحة 9 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 10: البنية التقنية للنظام -->
+      <section class="slide" data-title="البنية التقنية للنظام">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">البنية التقنية: TypeScript صارم وطبقات معمارية نظيفة</h2>
+          <p class="slide-lead">
+            بنية منفصلة بين واجهة عربية متجاوبة وخادم طبقي أحادي الاتجاه يضمن سهولة الصيانة وجودة الشيفرة.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="arch-stack">
+            <div class="arch-col">
+              <div class="arch-col-title">الواجهة الأمامية (منفذ 5173)</div>
+              <div class="tags-wrap">
+                <span class="tech-tag">React 19</span>
+                <span class="tech-tag">TypeScript</span>
+                <span class="tech-tag">Vite</span>
+                <span class="tech-tag">React Router</span>
+                <span class="tech-tag">Bootstrap 5 RTL</span>
+                <span class="tech-tag">Cairo</span>
+              </div>
+              <ul class="clean-list" style="margin-top: 6px;">
+                <li>اتجاه من اليمين إلى اليسار مع خصائص CSS منطقية.</li>
+                <li>نصوص عربية مركزية بالكامل وأرقام غربية (0-9).</li>
+                <li>تصميم يستجيب للهاتف (عرض 390 بكسل دون تمرير أفقي).</li>
+              </ul>
+            </div>
+
+            <div class="arch-col" style="border-color: var(--primary-soft); background: var(--primary-tint);">
+              <div class="arch-col-title">تدفق طبقات الخادم (منفذ 4000)</div>
+              <div class="layer-box">المسارات وحراس الصلاحيات (Express)</div>
+              <div class="layer-arrow">↓</div>
+              <div class="layer-box">المتحكمات (التحقق من المدخلات فقط)</div>
+              <div class="layer-arrow">↓</div>
+              <div class="layer-box">الخدمات ومولّد الفترات والوحدة السريرية</div>
+              <div class="layer-arrow">↓</div>
+              <div class="layer-box">نماذج Mongoose وقواعد البيانات</div>
+            </div>
+
+            <div class="arch-col">
+              <div class="arch-col-title">البيانات والتكاملات</div>
+              <div class="tags-wrap">
+                <span class="tech-tag">Node.js 20</span>
+                <span class="tech-tag">MongoDB</span>
+                <span class="tech-tag">Mongoose</span>
+                <span class="tech-tag">Luxon</span>
+              </div>
+              <ul class="clean-list" style="margin-top: 6px;">
+                <li>7 مجموعات بيانات: المستخدمون، التخصصات، الأطباء، المواعيد، المدفوعات، الزيارات، والروشتات.</li>
+                <li>معالجة الوقت والتواريخ عبر Luxon والتخزين بصيغة UTC.</li>
+                <li>تحقق موحّد للبيانات في الخادم والواجهة معاً.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>تطبيق TypeScript الصارم وفحص ESLint وPrettier في التطبيقين</span>
+          <span>الشريحة 10 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 11: الاختبارات الآلية والبيانات التجريبية والتشغيل -->
+      <section class="slide" data-title="الاختبارات والبيانات التجريبية والتشغيل">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">الجودة والبيانات التجريبية والتشغيل المحلي السريع</h2>
+          <p class="slide-lead">
+            منظومة اختبارات آلية معزولة مع بيانات بذرة شاملة وتغليف جاهز عبر Docker Compose للتجربة الفورية.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-3">
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box">خ</span>
+                <span>الاختبارات الآلية</span>
+              </div>
+              <ul class="clean-list">
+                <li><strong>الخادم:</strong> Vitest وSupertest مع <code>mongodb-memory-server</code>.</li>
+                <li><strong>الواجهة:</strong> Vitest مع React Testing Library.</li>
+                <li><strong>تغطية القواعد الحرجة:</strong> منع الحجز المزدوج، قاعدة 3 ساعات، توليد الفترات، التحقق من الهاتف، الحراس، والعزل السريري.</li>
+              </ul>
+            </div>
+
+            <div class="card card--primary">
+              <div class="card-head">
+                <span class="icon-box icon-box--navy">ب</span>
+                <span>البيانات التجريبية الجاهزة</span>
+              </div>
+              <ul class="clean-list">
+                <li><strong>العيادة والفريق:</strong> 5 أقسام طبية و6 أطباء (بهم نبذة وخدمات ولغات وجداول متنوعة).</li>
+                <li><strong>حالات متكاملة:</strong> 10 مواعيد (ماضي، اليوم، مستقبل) تشمل المؤكد والملغى والغياب، مع سجلات مدفوعات نقدية.</li>
+                <li><strong>سجل وحسابات:</strong> زيارتان و3 روشتات وحسابات جاهزة للأدمن والاستقبال وطبيب ومريضَين.</li>
+              </ul>
+            </div>
+
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box icon-box--info">د</span>
+                <span>التشغيل عبر Docker Compose</span>
+              </div>
+              <ul class="clean-list">
+                <li><strong>حاويتان خفيفتان:</strong> صور Node.js 20 للخادم (4000) والواجهة (5173).</li>
+                <li><strong>قاعدة البيانات:</strong> يتصل الخادم بقاعدة MongoDB محلية أو سحابية (Atlas).</li>
+                <li><strong>أمر واحد للتشغيل:</strong> بناء وتشغيل التطبيقين محلياً مع أمر بذرة سريع لتعبئة العيادة.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>اختبارات معزولة تماماً عن قواعد البيانات الحية باستخدام بيئة ذاكرة مؤقتة</span>
+          <span>الشريحة 11 من 12</span>
+        </div>
+      </section>
+
+      <!-- الشريحة 12: خاتمة وملخص القيمة -->
+      <section class="slide slide--closing" data-title="خاتمة وملخص القيمة">
+        <div class="slide-top" style="justify-content: flex-end;">
+          <span class="brand-mark">طبّي</span>
+        </div>
+
+        <div>
+          <h2 class="slide-title">لماذا «طبّي» جاهز للتقييم والعرض التجريبي؟</h2>
+          <p class="slide-lead">
+            نظام واقعي محكم النطاق يحوّل دورة العيادة الواحدة من التشتت الورقي إلى تجربة عربية مترابطة وموثوقة.
+          </p>
+        </div>
+
+        <div class="slide-body">
+          <div class="grid-2" style="margin-bottom: 18px;">
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box">1</span>
+                <span>تشغيل متكامل لعيادة واحدة</span>
+              </div>
+              <p style="font-size: 14.5px; color: var(--slate);">
+                يربط رحلة المريض منذ اختيار القسم والطبيب حتى كود الحجز، وحضور العيادة، وكتابة الزيارة والروشتة في مسار متصل.
+              </p>
+            </div>
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box">2</span>
+                <span>ضمانات حقيقية لقواعد العمل</span>
+              </div>
+              <p style="font-size: 14.5px; color: var(--slate);">
+                منع التعارض في قاعدة البيانات، سعر كشف ثابت بالاستقبال، وقاعدة 3 ساعات للإلغاء وإعادة الجدولة.
+              </p>
+            </div>
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box">3</span>
+                <span>أمان وخصوصية طبية صارمة</span>
+              </div>
+              <p style="font-size: 14.5px; color: var(--slate);">
+                عزل كامل للسجلات السريرية عن الإدارة والاستقبال، ردود موحّدة ضد التخمين، تشفير <code>bcrypt</code>، جلسات <code>httpOnly</code>، وحدود معدل الطلبات.
+              </p>
+            </div>
+            <div class="card card--white">
+              <div class="card-head">
+                <span class="icon-box">4</span>
+                <span>جودة هندسية وجاهزية فورية</span>
+              </div>
+              <p style="font-size: 14.5px; color: var(--slate);">
+                واجهة عربية RTL بخط Cairo، شيفرة TypeScript صارمة، اختبارات Vitest شاملة، وبيانات بذرة جاهزة لاستعراض كل الشاشات فوراً.
+              </p>
+            </div>
+          </div>
+
+          <div class="callout-bar">
+            <span>شكراً لحسن استماعكم — <strong>النظام جاهز الآن للعرض التجريبي الحي لجميع الأدوار</strong></span>
+            <span>نظام طبّي</span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>نهاية العرض التقديمي</span>
+          <span>الشريحة 12 من 12</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="controls-dock" aria-label="أدوات التحكم بالعرض">
+    <button class="dock-btn" id="prevBtn" type="button">السابق</button>
+    <span class="dock-counter" id="slideCounter">1 / 12</span>
+    <button class="dock-btn dock-btn--primary" id="nextBtn" type="button">التالي</button>
+    <button class="dock-btn" id="overviewBtn" type="button">فهرس الشرائح</button>
+    <button class="dock-btn" id="fullscreenBtn" type="button">ملء الشاشة</button>
+    <button class="dock-btn" id="printBtn" type="button">طباعة / PDF</button>
+  </nav>
+
+  <div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="فهرس الشرائح">
+    <div class="overview-panel">
+      <div class="overview-header">
+        <h3 style="font-size: 20px; font-weight: 800;">فهرس شرائح العرض (12 شريحة)</h3>
+        <button class="dock-btn" id="closeOverviewBtn" type="button" style="color: var(--navy); border-color: var(--border);">إغلاق</button>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const total = slides.length;
+      const counter = document.getElementById("slideCounter");
+      const progressFill = document.getElementById("progressFill");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const overviewBtn = document.getElementById("overviewBtn");
+      const closeOverviewBtn = document.getElementById("closeOverviewBtn");
+      const overviewModal = document.getElementById("overviewModal");
+      const overviewGrid = document.getElementById("overviewGrid");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+      const printBtn = document.getElementById("printBtn");
+
+      let currentIndex = 0;
+
+      function renderOverview() {
+        overviewGrid.innerHTML = "";
+        slides.forEach((slide, index) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "overview-item" + (index === currentIndex ? " current" : "");
+          const title = slide.getAttribute("data-title") || "الشريحة " + (index + 1);
+          btn.innerHTML = "<small>الشريحة " + (index + 1) + "</small><span>" + title + "</span>";
+          btn.addEventListener("click", () => {
+            goTo(index);
+            overviewModal.classList.remove("open");
+          });
+          overviewGrid.appendChild(btn);
+        });
+      }
+
+      function goTo(index) {
+        const clamped = Math.max(0, Math.min(total - 1, index));
+        slides[currentIndex].classList.remove("active");
+        currentIndex = clamped;
+        slides[currentIndex].classList.add("active");
+        counter.textContent = currentIndex + 1 + " / " + total;
+        progressFill.style.width = ((currentIndex + 1) / total) * 100 + "%";
+        prevBtn.disabled = currentIndex === 0;
+        nextBtn.disabled = currentIndex === total - 1;
+        renderOverview();
+      }
+
+      prevBtn.addEventListener("click", () => goTo(currentIndex - 1));
+      nextBtn.addEventListener("click", () => goTo(currentIndex + 1));
+
+      overviewBtn.addEventListener("click", () => {
+        renderOverview();
+        overviewModal.classList.add("open");
+      });
+
+      closeOverviewBtn.addEventListener("click", () => {
+        overviewModal.classList.remove("open");
+      });
+
+      overviewModal.addEventListener("click", (event) => {
+        if (event.target === overviewModal) {
+          overviewModal.classList.remove("open");
+        }
+      });
+
+      fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      printBtn.addEventListener("click", () => {
+        window.print();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (overviewModal.classList.contains("open")) {
+          if (event.key === "Escape") {
+            overviewModal.classList.remove("open");
+          }
+          return;
+        }
+        if (event.key === "ArrowLeft" || event.key === "PageDown" || event.key === " ") {
+          event.preventDefault();
+          goTo(currentIndex + 1);
+        } else if (event.key === "ArrowRight" || event.key === "PageUp") {
+          event.preventDefault();
+          goTo(currentIndex - 1);
+        } else if (event.key === "Home") {
+          event.preventDefault();
+          goTo(0);
+        } else if (event.key === "End") {
+          event.preventDefault();
+          goTo(total - 1);
+        }
+      });
+
+      goTo(0);
+    })();
+  </script>
+</body>
+</html>
