@@ -3,7 +3,7 @@
 
 ## About
 
-**طبّي (Tabby)** is an Arabic, RTL clinic application built step by step. Patients search for doctors by specialty and area, pick a 30-minute slot, book as guests or with an account, and see their appointments and medical history. They pay online through Stripe test-mode checkout or offline at the clinic. Front-desk employees check patients in and record cash at the doctor's fixed fee. Doctors see their assigned patients, read patient history, and write visit notes and prescriptions. Admins manage doctors, accounts, schedules, fees, appointments, and refunds through a dashboard.
+**طبّي (Tabby)** is an Arabic, RTL booking system for **one clinic** with a team of doctors. The clinic name, address, phone, and opening hours come from one server source and are served by `GET /api/clinic`. Patients search doctors by specialty, open a doctor profile (bio, services, languages), pick a 30-minute slot, book as guests or with an account, and see their appointments and medical history. They pay online through Stripe test-mode checkout or offline at the clinic. Front-desk employees can book for a patient (the appointment stores the employee name), check patients in, and record cash at the doctor's fixed fee. Doctors see their assigned patients, read patient history, and write visit notes and prescriptions. Admins manage doctors, accounts, schedules, fees, appointments, and refunds through a dashboard. There are no ratings or reviews.
 
 ## Tech Stack
 
@@ -101,7 +101,7 @@ cd client && npm test
 
 Server tests use Supertest and mongodb-memory-server, so they never touch Atlas or live Stripe. On the first run mongodb-memory-server downloads `mongod`; behind a restrictive network, point `MONGOMS_SYSTEM_BINARY` at a local binary.
 
-The manual end-to-end checklist is [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md).
+
 
 ## Seeding the Database
 
@@ -112,10 +112,11 @@ cd server
 npm run seed          # seed the whole clinic (all models)
 ```
 
-Seed data lives in `server/seeds/data/` (`specialties.json`, `areas.json`, `doctors.json`) and the CLIs live in `server/seeds/`. That folder is tooling: it is type-checked and linted but excluded from the production `dist/` build. Run every command from `server/`.
+Seed data lives in `server/seeds/data/` (`specialties.json`, `doctors.json`) and the CLIs live in `server/seeds/`. That folder is tooling: it is type-checked and linted but excluded from the production `dist/` build. Run every command from `server/`.
 
-- `npm run seed` clears/recreates the seeded collections (specialties, areas, doctors, appointments, payments, visits, prescriptions, webhook events) and upserts all seed accounts. It does **not** delete other users.
-- One seed call covers past, today, and future appointments, every appointment and payment status, two visits with prescriptions, a time-off range, and sample Stripe webhook events, so every screen has data.
+- `npm run seed` clears/recreates the seeded collections (specialties, doctors, appointments, payments, visits, prescriptions, webhook events) and upserts all seed accounts. It does **not** delete other users.
+- The seed team is 6 doctors in 5 specialties, each with a bio, services, and languages.
+- One seed call covers past, today, and future appointments, every appointment and payment status, two visits with prescriptions, a time-off range, guest appointments marked as booked by the front desk, and sample Stripe webhook events, so every screen has data.
 - `npm run staff:create -- --email ... --password ... [--name ...]` creates an extra front-desk employee.
 - `npm run db:reset` is a **dangerous local-only** full reset (type `RESET` to confirm; refuses non-local URI without `--force`). Run `npm run seed` after it.
 
@@ -137,13 +138,11 @@ npm run format:check  # check formatting without fixing
 ├── client/          React + TypeScript + Vite + Bootstrap RTL
 ├── server/          Node.js + Express + TypeScript + Mongoose
 ├── design/          Optional reference screenshots
-├── docs/diagrams/   Numbered PlantUML sources plus rendered SVG and PNG images
-├── docs/FUTURE-OPTIONS.md  Parking lot for post-v1 options
+├── docs/BUSINESS-LOGIC.md  Business rules and the presentation summary
 ├── docker-compose.yml
 ├── README.md
 ├── requirements.md  User stories and the technical contract
-├── architecture.md  System structure, data model, and diagrams
-├── PHASES.md        Build order, status, and gates
+├── architecture.md  System structure and data model
 └── AGENTS.md        Agent rules and constraints
 ```
 
@@ -181,7 +180,7 @@ A checkout that is not completed within 15 minutes expires and its slot returns 
 
 ## API
 
-See [requirements.md](requirements.md) for the user stories and API contract, [architecture.md](architecture.md) for the data model, flows, and embedded diagrams, and [docs/FUTURE-OPTIONS.md](docs/FUTURE-OPTIONS.md) for optional additions under review.
+See [requirements.md](requirements.md) for the user stories and API contract, [architecture.md](architecture.md) for the data model and flows, and [docs/BUSINESS-LOGIC.md](docs/BUSINESS-LOGIC.md) for the business rules. Clinic details are served by `GET /api/clinic`.
 
 ## Git Workflow
 

@@ -1,6 +1,6 @@
 # ClinicFlow Requirements
 
-ClinicFlow (Arabic: طبّي) is an Arabic-only, RTL web application for clinic appointments, front-desk check-in and payments, and doctor-led clinical records. This document is the single source of truth for **what** the product must do. Technical choices and structure live in [architecture.md](architecture.md); build order and gates live in [PHASES.md](PHASES.md); agent working rules live in [AGENTS.md](AGENTS.md).
+ClinicFlow (Arabic: طبّي) is an Arabic-only, RTL web application for clinic appointments, front-desk check-in and payments, and doctor-led clinical records. This document is the single source of truth for **what** the product must do. Technical choices and structure live in [architecture.md](architecture.md); business rules live in [docs/BUSINESS-LOGIC.md](docs/BUSINESS-LOGIC.md); agent working rules live in [AGENTS.md](AGENTS.md).
 
 Every capability is described as a user story in section 2 using the form **As a `<role>`, I want `<capability>`, so that `<benefit>`**, with `Given / When / Then` acceptance criteria. Section 4 keeps the detailed, testable technical contract and IDs so stories stay traceable to endpoints and tests.
 
@@ -16,14 +16,14 @@ Every capability is described as a user story in section 2 using the form **As a
 | Horizon | Today plus the next 6 Cairo days (7 days total) |
 | Cancellation / reschedule / no-show | Guest and patient cancellation/reschedule only when the appointment starts at least 3 hours from now; admin may cancel any appointment and reschedule within the same time-off/3-hour rules; employee may not cancel but may reschedule/no-show. No-show is manual (employee/admin), frees the slot, blocks later check-in, and does not trigger a refund. |
 | Guest lookup/cancel | Booking code + mobile number |
-| Employee | Verify arriving patients by code + mobile, check them in, mark no-show, reschedule (same doctor, same rules), and record offline cash payment at the doctor's fixed fee. No booking creation, doctor management, fee changes, card charges, online refunds, or clinical records. |
+| Employee | Book an appointment for a patient at the desk (the employee name is stored as `bookedBy`), verify arriving patients by code + mobile, check them in, mark no-show, reschedule (same doctor, same rules), and record offline cash payment at the doctor's fixed fee. No doctor management, fee changes, card charges, online refunds, or clinical records. |
 | Doctor | See today's and upcoming assigned appointments, open a patient's history, record a visit note, and issue a prescription. Doctor accounts are created by an admin, never by self-registration. |
 | Payment | Patient chooses online or offline at booking. Online uses Stripe hosted checkout in **test mode** and is confirmed only by a signed webhook. Offline is recorded as cash by an employee at the clinic. Cancellation of a paid online appointment refunds through Stripe. |
-| Admin | Manage doctors, weekly schedules, consultation fees, doctor photos and doctor accounts, front-desk staff accounts, appointments, and payment corrections; cancel/reschedule/no-show any appointment; perform all employee actions; view operational dashboard metrics. Specialties and areas are fixed seeded lists. |
+| Admin | Manage doctors, weekly schedules, consultation fees, doctor bios, services, languages, photos and doctor accounts, front-desk staff accounts, appointments, and payment corrections; cancel/reschedule/no-show any appointment; perform all employee actions; view operational dashboard metrics. Specialties are a fixed seeded list; the clinic has one name, address, phone, and opening hours from a single source (`GET /api/clinic`). |
 | Runtime | Local only: `npm run dev` or `docker compose up` |
 | Database | MongoDB. Local MongoDB is supported for development; MongoDB Atlas is the target for grading/demo |
 | Timezone | Business logic uses `Africa/Cairo`; storage uses UTC; Luxon handles conversion |
-| Ratings | Static doctor fields (`rating`, `reviewCount`); no review system |
+| Doctor profile | Name, title, specialty, experience, fee, Arabic bio, service list, languages, weekly schedule, and optional photo. There is no rating or review system. |
 | Doctor photos | Optional admin-set reference to an image in the approved external image database. The browser receives it through our server proxy; when absent, the client shows the seeded default at `client/public/images/doctor-default.svg`. No other external image host and no patient upload. |
 
 ## 2. User stories
@@ -32,7 +32,7 @@ Every capability is described as a user story in section 2 using the form **As a
 
 **US-G1 — Find a suitable doctor**
 
-As a guest, I want to search doctors by specialty and area and see their next available slot, so that I can choose the right appointment without registering.
+As a guest, I want to search doctors by specialty and see their next available slot, so that I can choose the right appointment without registering.
 
 - Given the public catalogue is loaded, when I open the results page, then I see a count, filter chips, sort control, pagination, and doctor cards with a next-available slot.
 - Given I change a filter or sort, when the results refresh, then the URL query string reflects it so the page can be shared.
@@ -236,8 +236,8 @@ As an admin, I want the system to prevent me from reading or editing clinical no
 
 | ID | Requirement | Acceptance |
 |---|---|---|
-| FR-P1 | Expose `GET /api/metadata` returning the seeded specialty and area lists as `{id, nameAr}` pairs. | Both arrays are returned; empty database returns empty arrays. |
-| FR-P2 | Expose `GET /api/doctors` with filters `specialtyId`, `areaId`, `minRating`, `maxFee`, sort (`earliest` default, `rating`, `fee`), `page` (default 1), `pageSize` (default 10, max 20). | Only `isActive: true` doctors are returned; each item includes `nextAvailableSlot` and `imageUrl` (the proxy path `/api/doctors/:id/image`) or `null`; with `earliest`, doctors whose slot is `null` sort last. |
+| FR-P1 | Expose `GET /api/metadata` returning the seeded specialty list as `{id, nameAr}` pairs, and `GET /api/clinic` returning the clinic name, address, phone, and opening hours. | Empty database returns an empty specialty array; the clinic object is always returned. |
+| FR-P2 | Expose `GET /api/doctors` with filters `specialtyId` and `maxFee`, sort (`earliest` default, `fee`), `page` (default 1), `pageSize` (default 10, max 20). Each item includes `bioAr`, `servicesAr`, `languagesAr`, and the single clinic name/address. | Only `isActive: true` doctors are returned; each item includes `nextAvailableSlot` and `imageUrl` (the proxy path `/api/doctors/:id/image`) or `null`; with `earliest`, doctors whose slot is `null` sort last. |
 | FR-P3 | Expose `GET /api/doctors/:id` with the full DTO plus `weeklySchedule`, `consultationFee`, and `imageUrl` (null or the proxy path). | Unknown or malformed id returns `404 NOT_FOUND`. |
 | FR-P4 | Expose `GET /api/doctors/:id/slots` for the 7-day horizon. | Slots are UTC ISO strings grouped by Cairo date label; days with no slots are omitted. |
 | FR-P5 | Search results show a count, active filter chips, sort control, pagination, and doctor cards. | Query parameters drive state so results pages are shareable. |
@@ -282,7 +282,8 @@ As an admin, I want the system to prevent me from reading or editing clinical no
 
 | ID | Requirement | Acceptance |
 |---|---|---|
-| FR-E1 | `GET /api/employee/appointments` returns today's and upcoming appointments with check-in and payment status. | Accessible to `employee` and `admin`; other roles receive `401` or `403`. |
+| FR-E0 | `POST /api/employee/appointments` accepts `{doctorId, startsAt, patientName, patientPhone, paymentMethod}` and books the slot for a patient at the desk. | The appointment stores the employee id in `bookedBy`; the employee queue and the admin appointments list return `bookedByName`. Invalid slot, name, or phone returns `400 VALIDATION_ERROR`; a taken slot returns `409 SLOT_TAKEN`. |
+| FR-E1 | `GET /api/employee/appointments` returns today's and upcoming appointments with check-in, payment status, and `bookedByName`. | Accessible to `employee` and `admin`; other roles receive `401` or `403`. |
 | FR-E2 | `POST /api/employee/appointments/:code/check-in` accepts `{code, phone}` and sets `checkedInAt` and `checkedInBy`. | Check-in is allowed while payment is still `pending`; a wrong code or phone returns the same `404 NOT_FOUND`; cancelled appointments cannot be checked in. |
 | FR-E3 | `POST /api/employee/appointments/:code/payment` records an offline cash payment at the doctor's current `consultationFee`. | Creates `Payment {method: "cash", status: "paid", amount: fee, recordedBy: employee}` and mirrors `appointment.paymentStatus = "paid"`. No editable amount field is accepted in v1. |
 | FR-E4 | Employees may view online payment status but cannot start checkout, charge a card, or trigger an online refund. | Employee-only roles receive `403 FORBIDDEN` on checkout and refund operations. |
@@ -332,9 +333,9 @@ As an admin, I want the system to prevent me from reading or editing clinical no
 | ID | Requirement | Acceptance |
 |---|---|---|
 | FR-D1 | All collections carry `createdAt` and `updatedAt`. | Enforced by Mongoose timestamps. |
-| FR-D2 | Models: `User`, `Specialty`, `Area`, `Doctor`, `Appointment`, `Payment`, `Visit`, `Prescription` with the fields and indexes in [architecture.md](architecture.md#6-data-model). | `passwordHash` is never returned by any API response. |
-| FR-D3 | `npm run seed` is idempotent: clears/recreates specialties, areas, doctors, appointments, payments, admin, and employee. Running it twice yields the same dataset. | Doctor accounts are not seeded; admin creates them. |
-| FR-D4 | Seed data: specialties عيون، باطنة، جلدية، أطفال، أسنان; areas مدينة نصر، مصر الجديدة، التجمع الخامس، المعادي، الدقي، الجيزة; 24 doctors. | Searching أطفال in مدينة نصر returns about 12 doctors; at least one doctor has no schedule today; a few confirmed sample appointments exist. |
+| FR-D2 | Models: `User`, `Specialty`, `Doctor`, `Appointment`, `Payment`, `Visit`, `Prescription` with the fields and indexes in [architecture.md](architecture.md#8-data-model-06). Clinic name, address, phone, and hours live in `server/src/content/clinic.ts`, not in `Doctor`. | `passwordHash` is never returned by any API response. |
+| FR-D3 | `npm run seed` is idempotent: clears/recreates specialties, doctors, appointments, payments, admin, and employee. Running it twice yields the same dataset. | Doctor accounts are not seeded; admin creates them. |
+| FR-D4 | Seed data: specialties عيون، باطنة، جلدية، أطفال، أسنان; 6 doctors (two in أطفال and one in each other specialty), each with a bio, services, and languages. | Searching أطفال returns two doctors; at least one doctor has no schedule today; guest appointments are marked with the booking employee; a few confirmed sample appointments exist. |
 | FR-D5 | Admin credentials come from `ADMIN_EMAIL`/`ADMIN_PASSWORD` and employee credentials from `EMPLOYEE_EMAIL`/`EMPLOYEE_PASSWORD`; bcrypt cost is at least 10. | Neither account can register through the UI. |
 | FR-D6 | Stripe keys come from `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in `server/.env`. | Test-mode keys only; no key is committed to the repository. |
 | FR-D7 | A local default doctor image is committed at `client/public/images/doctor-default.svg`. | It is served locally with no external request and used whenever `imageUrl` is empty or the external image is unavailable. |
@@ -395,18 +396,14 @@ As an admin, I want the system to prevent me from reading or editing clinical no
 
 Allowed technologies and packages are listed in [AGENTS.md](AGENTS.md); the Stripe npm SDK is the single approved exception. Anything else requires owner approval.
 
-Out of scope for v1: password recovery, email verification, SMS, real/live payment charges, payment providers other than Stripe test mode, employee self-registration, doctor self-registration, employee management UI, reviews, doctor photo upload by patients, unapproved external image hosts, managing specialties or areas from the UI, linking old guest bookings to a new account, clinical access for employees or admins, vitals, lab/imaging requests, referrals, deployment, and multiple languages. Optional future additions are tracked in [docs/FUTURE-OPTIONS.md](docs/FUTURE-OPTIONS.md).
+Out of scope for v1: password recovery, email verification, SMS, real/live payment charges, payment providers other than Stripe test mode, employee self-registration, doctor self-registration, ratings and patient reviews, doctor photo upload by patients, unapproved external image hosts, managing specialties from the UI, multiple branches, linking old guest bookings to a new account, clinical access for employees or admins, vitals, lab/imaging requests, referrals, deployment, and multiple languages.
 
 ## 7. Status mapping
 
-| Phase | Scope | Status |
-|---|---|---|
-| 0 | Repo setup and tooling | Merged into `main` |
-| 1 | API core (models, validation, slots, seed, public reads) | Merged into `main` |
-| 2 | Auth, doctor role, appointments, employee/check-in, Stripe payments/refunds, clinical API, admin API | Next |
-| 3 | Client foundation | Planned |
-| 4 | Public pages with payment choice | Planned |
-| 5 | Accounts, appointments, employee desk, doctor workspace, patient records, admin UI | Planned |
-| 6 | Polish, QA, docs | Planned |
-
-Detailed entry and exit gates are in [PHASES.md](PHASES.md).
+| Area | Status |
+|---|---|
+| Server: models, validation, slots, seed, public reads | Implemented |
+| Server: auth, doctor accounts, appointments, employee desk, Stripe test payments and refunds, clinical API, admin API | Implemented |
+| Server: single clinic source and `GET /api/clinic` | Implemented |
+| Client: public pages, accounts, appointments, employee desk, doctor workspace, patient records, admin UI | Implemented |
+| Single-clinic update: no areas, no ratings, doctor bio/services/languages, employee `bookedBy` | Implemented on `feat/single-clinic` |
