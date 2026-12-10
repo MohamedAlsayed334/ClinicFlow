@@ -3,6 +3,7 @@ import { ar } from "../content/ar.js";
 import { AppError } from "../utils/errors.js";
 import { stringField } from "../utils/request.js";
 import {
+  bookAppointmentForPatient,
   checkInAppointment,
   DeskCredentials,
   listEmployeeAppointments,
@@ -32,6 +33,30 @@ export async function listEmployeeAppointmentsHandler(
 ): Promise<void> {
   try {
     res.json(await listEmployeeAppointments());
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function bookForPatientHandler(
+  req: Request<{ code: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    if (!req.authUser) {
+      throw new AppError(401, "UNAUTHENTICATED", ar.unauthenticated);
+    }
+    const body = req.body as Record<string, unknown> | undefined;
+    const appointment = await bookAppointmentForPatient({
+      doctorId: stringField(body?.doctorId),
+      startsAt: stringField(body?.startsAt),
+      patientName: stringField(body?.patientName),
+      patientPhone: stringField(body?.patientPhone),
+      paymentMethod: stringField(body?.paymentMethod) || "cash",
+      employeeId: req.authUser.sub,
+    });
+    res.status(201).json({ appointment });
   } catch (err) {
     next(err);
   }

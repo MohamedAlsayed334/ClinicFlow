@@ -13,7 +13,6 @@ import mongoose, { Types } from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { env } from "../config/env.js";
 import { createApp } from "../app.js";
-import { Area } from "../models/Area.js";
 import { Doctor } from "../models/Doctor.js";
 import { Specialty } from "../models/Specialty.js";
 
@@ -38,7 +37,6 @@ afterAll(async () => {
 beforeEach(async () => {
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
   env.DOCTOR_IMAGE_BASE_URL = BASE_URL;
   api = createApp();
   fetchMock = vi.fn();
@@ -51,18 +49,12 @@ afterEach(() => {
 
 async function createDoctor(imageReference?: string) {
   const specialty = await Specialty.create({ nameAr: "أطفال" });
-  const area = await Area.create({ nameAr: "مدينة نصر" });
   return Doctor.create({
     nameAr: "د. مريم أحمد",
     titleAr: "طبيبة أطفال",
     specialty: specialty._id,
-    area: area._id,
     yearsOfExperience: 8,
-    rating: 4.8,
-    reviewCount: 120,
     consultationFee: 300,
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد",
     weeklySchedule: [],
     imageReference: imageReference ?? null,
   });

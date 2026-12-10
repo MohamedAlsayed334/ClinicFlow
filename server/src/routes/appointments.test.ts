@@ -16,7 +16,6 @@ import { createApp } from "../app.js";
 import { Appointment } from "../models/Appointment.js";
 import { Doctor, IWeeklyScheduleEntry } from "../models/Doctor.js";
 import { Specialty } from "../models/Specialty.js";
-import { Area } from "../models/Area.js";
 import { User } from "../models/User.js";
 
 const NOW = new Date("2026-12-01T08:00:00.000Z");
@@ -52,22 +51,15 @@ beforeEach(async () => {
   await User.deleteMany({});
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
   api = createApp();
 
   const specialty = await Specialty.create({ nameAr: "أطفال" });
-  const area = await Area.create({ nameAr: "مدينة نصر" });
   const doctor = await Doctor.create({
     nameAr: "د. مريم أحمد",
     titleAr: "طبيبة أطفال",
     specialty: specialty._id,
-    area: area._id,
     yearsOfExperience: 8,
-    rating: 4.8,
-    reviewCount: 120,
     consultationFee: 300,
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد",
     weeklySchedule: ALL_DAYS,
   });
   doctorId = String(doctor._id);

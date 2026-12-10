@@ -6,13 +6,11 @@ export interface SeedDoctorJson {
   nameAr: string;
   titleAr: string;
   specialtyName: string;
-  areaName: string;
   yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
   consultationFee: number;
-  clinicName: string;
-  clinicAddress: string;
+  bioAr: string;
+  servicesAr: string[];
+  languagesAr: string[];
   weeklySchedule: ScheduleKey;
 }
 
@@ -26,10 +24,6 @@ function readJson<T>(fileName: string): T {
 
 export function loadSeedSpecialties(): string[] {
   return readJson<string[]>("specialties.json");
-}
-
-export function loadSeedAreas(): string[] {
-  return readJson<string[]>("areas.json");
 }
 
 export function loadSeedDoctors(): SeedDoctorJson[] {

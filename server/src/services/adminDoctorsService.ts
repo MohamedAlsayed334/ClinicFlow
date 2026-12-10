@@ -8,7 +8,6 @@ import {
   ITimeOffEntry,
   IWeeklyScheduleEntry,
 } from "../models/Doctor.js";
-import { Area } from "../models/Area.js";
 import { Specialty } from "../models/Specialty.js";
 import { resolveDoctorImageUrl } from "../utils/doctorImage.js";
 import {
@@ -21,19 +20,20 @@ import { isValidObjectId } from "../utils/validation.js";
 const TIME_PATTERN = /^([01]\d|2[0-3]):(00|30)$/;
 const MAX_CONSULTATION_FEE = 100_000;
 const MAX_SCHEDULE_ENTRIES = 7;
+const MAX_BIO_LENGTH = 1000;
+const MAX_TEXT_LIST_ITEMS = 20;
+const MAX_TEXT_LIST_ITEM_LENGTH = 80;
 
 export interface AdminDoctorDto {
   id: string;
   nameAr: string;
   titleAr: string;
   specialty: { id: string; nameAr: string } | null;
-  area: { id: string; nameAr: string } | null;
   yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
   consultationFee: number;
-  clinicName: string;
-  clinicAddress: string;
+  bioAr: string;
+  servicesAr: string[];
+  languagesAr: string[];
   imageUrl: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
   timeOff: ITimeOffEntry[];
@@ -53,13 +53,11 @@ interface DoctorLeanRecord {
   titleAr: string;
   userId?: Types.ObjectId | null;
   specialty: PopulatedRef | null;
-  area: PopulatedRef | null;
   yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
   consultationFee: number;
-  clinicName: string;
-  clinicAddress: string;
+  bioAr?: string;
+  servicesAr?: string[];
+  languagesAr?: string[];
   imageReference?: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
   timeOff?: ITimeOffEntry[];
@@ -98,6 +96,59 @@ function readNumberInRange(
     return undefined;
   }
   return value;
+}
+
+function readBio(
+  value: unknown,
+  fields: Record<string, string>,
+): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== "string") {
+    fields.bioAr = ar.invalidBio;
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > MAX_BIO_LENGTH) {
+    fields.bioAr = ar.invalidBio;
+    return undefined;
+  }
+  return trimmed;
+}
+
+function readTextList(
+  value: unknown,
+  fields: Record<string, string>,
+  key: "servicesAr" | "languagesAr",
+  message: string,
+): string[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(value) || value.length > MAX_TEXT_LIST_ITEMS) {
+    fields[key] = message;
+    return undefined;
+  }
+  const items: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== "string") {
+      fields[key] = message;
+      return undefined;
+    }
+    const trimmed = entry.trim();
+    if (!trimmed) {
+      continue;
+    }
+    if (trimmed.length > MAX_TEXT_LIST_ITEM_LENGTH) {
+      fields[key] = message;
+      return undefined;
+    }
+    if (!items.includes(trimmed)) {
+      items.push(trimmed);
+    }
+  }
+  return items;
 }
 
 function readImageReference(
@@ -154,15 +205,11 @@ function toAdminDoctorDto(doctor: DoctorLeanRecord): AdminDoctorDto {
           nameAr: doctor.specialty.nameAr,
         }
       : null,
-    area: doctor.area
-      ? { id: String(doctor.area._id), nameAr: doctor.area.nameAr }
-      : null,
     yearsOfExperience: doctor.yearsOfExperience,
-    rating: doctor.rating,
-    reviewCount: doctor.reviewCount,
     consultationFee: doctor.consultationFee,
-    clinicName: doctor.clinicName,
-    clinicAddress: doctor.clinicAddress,
+    bioAr: doctor.bioAr ?? "",
+    servicesAr: doctor.servicesAr ?? [],
+    languagesAr: doctor.languagesAr ?? [],
     imageUrl: doctor.imageReference
       ? `/api/doctors/${String(doctor._id)}/image`
       : null,
@@ -314,25 +361,6 @@ async function assertSpecialty(
   return new Types.ObjectId(value);
 }
 
-async function assertArea(
-  value: unknown,
-  fields: Record<string, string>,
-): Promise<Types.ObjectId | undefined> {
-  if (value === undefined) {
-    fields.areaId = ar.invalidAreaId;
-    return undefined;
-  }
-  if (typeof value !== "string" || !isValidObjectId(value)) {
-    fields.areaId = ar.invalidAreaId;
-    return undefined;
-  }
-  if (!(await Area.exists({ _id: value }))) {
-    fields.areaId = ar.invalidArea;
-    return undefined;
-  }
-  return new Types.ObjectId(value);
-}
-
 async function requireDoctorDocument(
   id: string,
 ): Promise<HydratedDocument<IDoctor>> {
@@ -352,7 +380,6 @@ async function fetchAdminDoctor(id: string): Promise<AdminDoctorDto> {
   }
   const doctor = await Doctor.findById(id)
     .populate<{ specialty: PopulatedRef }>("specialty", "nameAr")
-    .populate<{ area: PopulatedRef }>("area", "nameAr")
     .lean<DoctorLeanRecord | null>();
   if (!doctor) {
     throw createNotFoundError(ar.doctorNotFound);
@@ -365,7 +392,6 @@ export async function listAdminDoctors(): Promise<{
 }> {
   const doctors = await Doctor.find()
     .populate<{ specialty: PopulatedRef }>("specialty", "nameAr")
-    .populate<{ area: PopulatedRef }>("area", "nameAr")
     .sort({ isActive: -1, nameAr: 1 })
     .lean<DoctorLeanRecord[]>();
 
@@ -394,20 +420,6 @@ export async function createAdminDoctor(
   if (yearsOfExperience === undefined) {
     fields.yearsOfExperience = ar.invalidYearsOfExperience;
   }
-  const rating =
-    body?.rating === undefined
-      ? 0
-      : readNumberInRange(body.rating, 0, 5, false);
-  if (rating === undefined) {
-    fields.rating = ar.invalidRating;
-  }
-  const reviewCount =
-    body?.reviewCount === undefined
-      ? 0
-      : readNumberInRange(body.reviewCount, 0, 1_000_000, true);
-  if (reviewCount === undefined) {
-    fields.reviewCount = ar.invalidReviewCount;
-  }
   const consultationFee = readNumberInRange(
     body?.consultationFee,
     1,
@@ -417,17 +429,21 @@ export async function createAdminDoctor(
   if (consultationFee === undefined) {
     fields.consultationFee = ar.invalidConsultationFee;
   }
-  const clinicName = readText(body?.clinicName, 2, 120);
-  if (!clinicName) {
-    fields.clinicName = ar.invalidClinicName;
-  }
-  const clinicAddress = readText(body?.clinicAddress, 2, 120);
-  if (!clinicAddress) {
-    fields.clinicAddress = ar.invalidClinicAddress;
-  }
+  const bioAr = readBio(body?.bioAr, fields);
+  const servicesAr = readTextList(
+    body?.servicesAr,
+    fields,
+    "servicesAr",
+    ar.invalidServices,
+  );
+  const languagesAr = readTextList(
+    body?.languagesAr,
+    fields,
+    "languagesAr",
+    ar.invalidLanguages,
+  );
 
   const specialtyId = await assertSpecialty(body?.specialtyId, fields);
-  const areaId = await assertArea(body?.areaId, fields);
   const weeklySchedule = parseWeeklySchedule(body?.weeklySchedule, fields);
   const timeOff = parseTimeOff(body?.timeOff, fields);
   const imageReference = readImageReference(body?.imageReference, fields);
@@ -440,13 +456,11 @@ export async function createAdminDoctor(
     nameAr: nameAr ?? "",
     titleAr: titleAr ?? "",
     specialty: specialtyId,
-    area: areaId,
     yearsOfExperience: yearsOfExperience ?? 0,
-    rating: rating ?? 0,
-    reviewCount: reviewCount ?? 0,
     consultationFee: consultationFee ?? 0,
-    clinicName: clinicName ?? "",
-    clinicAddress: clinicAddress ?? "",
+    bioAr: bioAr ?? "",
+    servicesAr: servicesAr ?? [],
+    languagesAr: languagesAr ?? [],
     imageReference: imageReference ?? null,
     weeklySchedule,
     timeOff,
@@ -487,22 +501,6 @@ export async function updateAdminDoctor(
       doctor.yearsOfExperience = years;
     }
   }
-  if (body?.rating !== undefined) {
-    const rating = readNumberInRange(body.rating, 0, 5, false);
-    if (rating === undefined) {
-      fields.rating = ar.invalidRating;
-    } else {
-      doctor.rating = rating;
-    }
-  }
-  if (body?.reviewCount !== undefined) {
-    const reviewCount = readNumberInRange(body.reviewCount, 0, 1_000_000, true);
-    if (reviewCount === undefined) {
-      fields.reviewCount = ar.invalidReviewCount;
-    } else {
-      doctor.reviewCount = reviewCount;
-    }
-  }
   if (body?.consultationFee !== undefined) {
     const fee = readNumberInRange(
       body.consultationFee,
@@ -516,20 +514,32 @@ export async function updateAdminDoctor(
       doctor.consultationFee = fee;
     }
   }
-  if (body?.clinicName !== undefined) {
-    const clinicName = readText(body.clinicName, 2, 120);
-    if (!clinicName) {
-      fields.clinicName = ar.invalidClinicName;
-    } else {
-      doctor.clinicName = clinicName;
+  if (body?.bioAr !== undefined) {
+    const bioAr = readBio(body.bioAr, fields);
+    if (bioAr !== undefined) {
+      doctor.bioAr = bioAr;
     }
   }
-  if (body?.clinicAddress !== undefined) {
-    const clinicAddress = readText(body.clinicAddress, 2, 120);
-    if (!clinicAddress) {
-      fields.clinicAddress = ar.invalidClinicAddress;
-    } else {
-      doctor.clinicAddress = clinicAddress;
+  if (body?.servicesAr !== undefined) {
+    const servicesAr = readTextList(
+      body.servicesAr,
+      fields,
+      "servicesAr",
+      ar.invalidServices,
+    );
+    if (servicesAr !== undefined) {
+      doctor.servicesAr = servicesAr;
+    }
+  }
+  if (body?.languagesAr !== undefined) {
+    const languagesAr = readTextList(
+      body.languagesAr,
+      fields,
+      "languagesAr",
+      ar.invalidLanguages,
+    );
+    if (languagesAr !== undefined) {
+      doctor.languagesAr = languagesAr;
     }
   }
   if (body?.specialtyId !== undefined) {
@@ -542,15 +552,6 @@ export async function updateAdminDoctor(
       fields.specialtyId = ar.invalidSpecialty;
     } else {
       doctor.specialty = new Types.ObjectId(body.specialtyId);
-    }
-  }
-  if (body?.areaId !== undefined) {
-    if (typeof body.areaId !== "string" || !isValidObjectId(body.areaId)) {
-      fields.areaId = ar.invalidAreaId;
-    } else if (!(await Area.exists({ _id: body.areaId }))) {
-      fields.areaId = ar.invalidArea;
-    } else {
-      doctor.area = new Types.ObjectId(body.areaId);
     }
   }
   if (body?.imageReference !== undefined) {

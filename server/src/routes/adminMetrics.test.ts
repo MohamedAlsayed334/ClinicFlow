@@ -8,7 +8,6 @@ import { createApp } from "../app.js";
 import { signAuthToken } from "../utils/token.js";
 import { User } from "../models/User.js";
 import { Specialty } from "../models/Specialty.js";
-import { Area } from "../models/Area.js";
 import { Doctor } from "../models/Doctor.js";
 import { Appointment } from "../models/Appointment.js";
 import { Payment } from "../models/Payment.js";
@@ -44,7 +43,6 @@ beforeEach(async () => {
   await Promise.all([
     User.deleteMany({}),
     Specialty.deleteMany({}),
-    Area.deleteMany({}),
     Doctor.deleteMany({}),
     Appointment.deleteMany({}),
     Payment.deleteMany({}),
@@ -74,18 +72,12 @@ describe("GET /api/admin/metrics", () => {
   it("returns today per-doctor counts, today collections, and 30-day rates", async () => {
     const admin = await createAdmin();
     const specialty = await Specialty.create({ nameAr: "باطنة" });
-    const area = await Area.create({ nameAr: "مدينة نصر" });
     const doctorA = await Doctor.create({
       nameAr: "د. أحمد",
       titleAr: "أخصائي",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 5,
-      rating: 4.5,
-      reviewCount: 10,
       consultationFee: 200,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: [],
       timeOff: [],
       isActive: true,
@@ -94,13 +86,8 @@ describe("GET /api/admin/metrics", () => {
       nameAr: "د. سارة",
       titleAr: "أخصائية",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 6,
-      rating: 4.7,
-      reviewCount: 20,
       consultationFee: 250,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: [],
       timeOff: [],
       isActive: true,

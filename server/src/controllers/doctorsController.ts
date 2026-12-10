@@ -10,7 +10,7 @@ import {
 import { createValidationError } from "../utils/errors.js";
 import { isValidObjectId } from "../utils/validation.js";
 
-const VALID_SORTS: readonly DoctorSort[] = ["earliest", "rating", "fee"];
+const VALID_SORTS: readonly DoctorSort[] = ["earliest", "fee"];
 
 function parseSingleQueryString(value: unknown): string | undefined {
   if (typeof value === "string") {
@@ -28,24 +28,6 @@ function parseListDoctorsQuery(query: Request["query"]): ListDoctorsParams {
     fields.specialtyId = ar.invalidSpecialtyId;
   } else if (specialtyId && !isValidObjectId(specialtyId)) {
     fields.specialtyId = ar.invalidSpecialtyId;
-  }
-
-  const areaId = parseSingleQueryString(query.areaId);
-  if (query.areaId !== undefined && !areaId) {
-    fields.areaId = ar.invalidAreaId;
-  } else if (areaId && !isValidObjectId(areaId)) {
-    fields.areaId = ar.invalidAreaId;
-  }
-
-  let minRating: number | undefined;
-  if (query.minRating !== undefined) {
-    const raw = parseSingleQueryString(query.minRating);
-    const parsed = raw !== undefined ? Number(raw) : NaN;
-    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 5) {
-      fields.minRating = ar.invalidMinRating;
-    } else {
-      minRating = parsed;
-    }
   }
 
   let maxFee: number | undefined;
@@ -97,8 +79,6 @@ function parseListDoctorsQuery(query: Request["query"]): ListDoctorsParams {
 
   return {
     specialtyId,
-    areaId,
-    minRating,
     maxFee,
     sort,
     page,

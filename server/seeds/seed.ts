@@ -6,7 +6,6 @@ import { connectDb } from "../src/config/db.js";
 import { ar } from "../src/content/ar.js";
 import { User } from "../src/models/User.js";
 import { Specialty } from "../src/models/Specialty.js";
-import { Area } from "../src/models/Area.js";
 import { Doctor } from "../src/models/Doctor.js";
 import { Appointment } from "../src/models/Appointment.js";
 import { Payment } from "../src/models/Payment.js";
@@ -14,7 +13,7 @@ import { Visit } from "../src/models/Visit.js";
 import { Prescription } from "../src/models/Prescription.js";
 import { StripeWebhookEvent } from "../src/models/StripeWebhookEvent.js";
 import { generateBookingCode } from "../src/utils/bookingCode.js";
-import { loadSeedAreas, loadSeedDoctors, loadSeedSpecialties } from "./data.js";
+import { loadSeedDoctors, loadSeedSpecialties } from "./data.js";
 import { resolveSchedule } from "./schedules.js";
 import type {
   AppointmentStatus,
@@ -181,7 +180,6 @@ export async function runSeed(): Promise<void> {
   await Appointment.deleteMany({});
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
   await StripeWebhookEvent.deleteMany({});
 
   await upsertUser({
@@ -210,14 +208,8 @@ export async function runSeed(): Promise<void> {
     specialtyDocs.map((doc) => [doc.nameAr, doc._id]),
   );
 
-  const areaDocs = await Area.insertMany(
-    loadSeedAreas().map((nameAr) => ({ nameAr })),
-  );
-  const areaMap = new Map(areaDocs.map((doc) => [doc.nameAr, doc._id]));
-
   const doctors = await insertDoctors({
     specialtyMap,
-    areaMap,
     doctorUserId: doctorUser._id,
   });
 
@@ -294,7 +286,6 @@ async function upsertUser(input: {
 
 async function insertDoctors(input: {
   specialtyMap: Map<string, mongoose.Types.ObjectId>;
-  areaMap: Map<string, mongoose.Types.ObjectId>;
   doctorUserId: mongoose.Types.ObjectId;
 }) {
   const doctorsData = loadSeedDoctors();
@@ -303,21 +294,18 @@ async function insertDoctors(input: {
 
   const doctorsToInsert = doctorsData.map((doc, index) => {
     const specialtyId = input.specialtyMap.get(doc.specialtyName);
-    const areaId = input.areaMap.get(doc.areaName);
-    if (!specialtyId || !areaId) {
-      throw new Error(`Missing specialty or area for ${doc.nameAr}`);
+    if (!specialtyId) {
+      throw new Error(`Missing specialty for ${doc.nameAr}`);
     }
     return {
       nameAr: doc.nameAr,
       titleAr: doc.titleAr,
       specialty: specialtyId,
-      area: areaId,
       yearsOfExperience: doc.yearsOfExperience,
-      rating: doc.rating,
-      reviewCount: doc.reviewCount,
       consultationFee: doc.consultationFee,
-      clinicName: doc.clinicName,
-      clinicAddress: doc.clinicAddress,
+      bioAr: doc.bioAr,
+      servicesAr: doc.servicesAr,
+      languagesAr: doc.languagesAr,
       weeklySchedule: resolveSchedule(doc.weeklySchedule),
       timeOff:
         index === 1 ? [{ startDate: timeOffStart, endDate: timeOffEnd }] : [],
@@ -352,6 +340,7 @@ async function insertAppointments(input: {
       user: patient?._id,
       patientName: patient?.name ?? spec.guestName ?? "مريض",
       patientPhone: spec.guestPhone ?? "01000000000",
+      bookedBy: spec.guestName ? input.employeeId : undefined,
       startsAt,
       endsAt,
       status: spec.status,
