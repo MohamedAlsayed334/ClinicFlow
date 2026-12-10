@@ -8,7 +8,6 @@ import { createApp } from "../app.js";
 import { User, UserRole } from "../models/User.js";
 import { Doctor } from "../models/Doctor.js";
 import { Specialty } from "../models/Specialty.js";
-import { Area } from "../models/Area.js";
 import { Appointment } from "../models/Appointment.js";
 import { Payment } from "../models/Payment.js";
 
@@ -33,7 +32,6 @@ beforeEach(async () => {
   await User.deleteMany({});
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
   await Appointment.deleteMany({});
   await Payment.deleteMany({});
   api = createApp();
@@ -50,19 +48,13 @@ async function createUser(email: string, role: UserRole) {
 
 async function createDoctor(userId?: Types.ObjectId) {
   const specialty = await Specialty.create({ nameAr: "أطفال" });
-  const area = await Area.create({ nameAr: "مدينة نصر" });
   return Doctor.create({
     nameAr: "د. مريم أحمد",
     titleAr: "طبيبة أطفال",
     userId,
     specialty: specialty._id,
-    area: area._id,
     yearsOfExperience: 8,
-    rating: 4.8,
-    reviewCount: 120,
     consultationFee: CONSULTATION_FEE,
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد",
     weeklySchedule: [],
   });
 }
@@ -353,18 +345,12 @@ describe("POST /api/employee/appointments/:code/payment", () => {
   it("reschedules and marks no-show through the employee desk", async () => {
     await createUser("employee2@example.com", "employee");
     const specialty = await Specialty.create({ nameAr: "باطنة" });
-    const area = await Area.create({ nameAr: "مصر الجديدة" });
     const doctor = await Doctor.create({
       nameAr: "د. اختبار",
       titleAr: "طبيب باطنة",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 5,
-      rating: 4.5,
-      reviewCount: 10,
       consultationFee: CONSULTATION_FEE,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
         dayOfWeek,
         startTime: "08:00",

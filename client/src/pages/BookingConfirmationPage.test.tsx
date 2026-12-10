@@ -15,8 +15,8 @@ const SAMPLE_APPOINTMENT: AppointmentDto = {
   doctor: {
     id: "doc-1",
     nameAr: "د. مريم أحمد",
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد، مدينة نصر",
+    clinicName: "عيادة طبّي",
+    clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
   },
   patientName: "أحمد محمد",
   patientPhone: "01012345678",
@@ -88,7 +88,9 @@ describe("BookingConfirmationPage", () => {
 
     expect(screen.getByText("K7M9P2X4")).toBeInTheDocument();
     expect(screen.getByText("د. مريم أحمد")).toBeInTheDocument();
-    expect(screen.getByText(/عيادة الشفاء/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/عيادة طبّي — ١٢ شارع مكرم عبيد، مدينة نصر/),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/احتفظ برقم الحجز ورقم الهاتف المسجّل/),
     ).toBeInTheDocument();

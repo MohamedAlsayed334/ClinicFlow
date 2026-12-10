@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
 import { healthRouter } from "./routes/health.js";
 import { metadataRouter } from "./routes/metadata.js";
+import { clinicRouter } from "./routes/clinic.js";
 import { doctorsRouter } from "./routes/doctors.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createAdminRouter } from "./routes/admin.js";
@@ -42,6 +43,7 @@ export function createApp(): Express {
   instance.use(logger);
 
   instance.use("/api", healthRouter);
+  instance.use("/api", clinicRouter);
   instance.use("/api", metadataRouter);
   instance.use("/api", doctorsRouter);
   instance.use("/api", createAuthRouter());

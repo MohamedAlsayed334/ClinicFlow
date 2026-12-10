@@ -8,6 +8,10 @@ import {
   createValidationError,
 } from "../utils/errors.js";
 import { isValidPhone, normalizePhone } from "../utils/validation.js";
+import {
+  bookAppointment,
+  type BookAppointmentInput,
+} from "./appointmentsService.js";
 import { expireOverdueOnlineAppointments } from "./paymentsService.js";
 import {
   QUEUE_DOCTOR_FIELDS,
@@ -63,9 +67,9 @@ async function findDeskAppointment(
     throw createValidationError({ phone: ar.invalidPhone });
   }
 
-  const appointment = await Appointment.findOne({ code }).populate<{
-    doctor: QueueDoctorSummary;
-  }>("doctor", QUEUE_DOCTOR_FIELDS);
+  const appointment = await Appointment.findOne({ code })
+    .populate<{ doctor: QueueDoctorSummary }>("doctor", QUEUE_DOCTOR_FIELDS)
+    .populate<{ bookedBy?: { name: string } | null }>("bookedBy", "name");
 
   if (
     !appointment ||
@@ -96,12 +100,39 @@ export async function listEmployeeAppointments(): Promise<{
     status: { $in: ["confirmed", "no_show"] },
   })
     .populate<{ doctor: QueueDoctorSummary }>("doctor", QUEUE_DOCTOR_FIELDS)
+    .populate("bookedBy", "name")
     .sort({ startsAt: 1 });
 
   return splitAppointmentQueue(
     appointments as unknown as QueueAppointmentRecord[],
     now,
   );
+}
+
+export async function bookAppointmentForPatient(input: {
+  doctorId: string;
+  startsAt: string;
+  patientName: string;
+  patientPhone: string;
+  paymentMethod?: string;
+  employeeId: string;
+}): Promise<QueueAppointmentDto> {
+  const payload: BookAppointmentInput = {
+    doctorId: input.doctorId,
+    startsAt: input.startsAt,
+    patientName: input.patientName,
+    patientPhone: input.patientPhone,
+    paymentMethod: input.paymentMethod ?? "cash",
+    bookedBy: input.employeeId,
+  };
+  const { appointment } = await bookAppointment(payload);
+  const record = await Appointment.findById(appointment.id)
+    .populate<{ doctor: QueueDoctorSummary }>("doctor", QUEUE_DOCTOR_FIELDS)
+    .populate("bookedBy", "name");
+  if (!record) {
+    throw createNotFoundError(ar.appointmentNotFound);
+  }
+  return toQueueAppointmentDto(record as unknown as QueueAppointmentRecord);
 }
 
 export async function checkInAppointment(

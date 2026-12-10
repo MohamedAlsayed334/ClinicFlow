@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 import { ar } from "../content/ar.js";
+import { clinic } from "../content/clinic.js";
 import { Appointment, IAppointment } from "../models/Appointment.js";
 import { Doctor, IDoctor } from "../models/Doctor.js";
 import { IPrescription, Prescription } from "../models/Prescription.js";
@@ -102,7 +103,6 @@ interface RecordDoctorSummary {
   _id: Types.ObjectId;
   nameAr: string;
   titleAr: string;
-  clinicName: string;
 }
 
 function isFilledText(value: string, min: number, max: number): boolean {
@@ -211,8 +211,6 @@ function toDoctorSummary(
   return {
     _id: doctorId,
     nameAr: doctor.nameAr,
-    clinicName: doctor.clinicName,
-    clinicAddress: doctor.clinicAddress,
     consultationFee: doctor.consultationFee,
   };
 }
@@ -235,6 +233,7 @@ function toHistoryAppointmentDto(
     checkedInBy: appointment.checkedInBy
       ? String(appointment.checkedInBy)
       : null,
+    bookedByName: null,
     doctor: toQueueDoctorDto(doctor),
   };
 }
@@ -428,10 +427,7 @@ export async function getMyRecords(
   const visits = await Visit.find({ patientId }).sort({ createdAt: -1 });
   const appointments = await Appointment.find({
     _id: { $in: visits.map((visit) => visit.appointmentId) },
-  }).populate<{ doctor: RecordDoctorSummary }>(
-    "doctor",
-    "nameAr titleAr clinicName",
-  );
+  }).populate<{ doctor: RecordDoctorSummary }>("doctor", "nameAr titleAr");
   const prescriptions = await Prescription.find({
     visitId: { $in: visits.map((visit) => visit._id) },
   }).sort({ createdAt: 1 });
@@ -463,7 +459,7 @@ export async function getMyRecords(
           id: String(appointment.doctor._id),
           nameAr: appointment.doctor.nameAr,
           titleAr: appointment.doctor.titleAr,
-          clinicName: appointment.doctor.clinicName,
+          clinicName: clinic.nameAr,
         },
       },
       visit: toVisitDto(visit),

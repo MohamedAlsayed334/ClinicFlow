@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { Types } from "mongoose";
 import { ar } from "../content/ar.js";
+import { clinic } from "../content/clinic.js";
 import { Appointment } from "../models/Appointment.js";
 import {
   Doctor,
@@ -18,12 +19,10 @@ import {
 const CAIRO_ZONE = "Africa/Cairo";
 const HORIZON_DAYS = 7;
 
-export type DoctorSort = "earliest" | "rating" | "fee";
+export type DoctorSort = "earliest" | "fee";
 
 export interface ListDoctorsParams {
   specialtyId?: string;
-  areaId?: string;
-  minRating?: number;
   maxFee?: number;
   sort: DoctorSort;
   page: number;
@@ -35,11 +34,11 @@ export interface DoctorListItemDto {
   nameAr: string;
   titleAr: string;
   specialty: { id: string; nameAr: string };
-  area: { id: string; nameAr: string };
   yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
   consultationFee: number;
+  bioAr: string;
+  servicesAr: string[];
+  languagesAr: string[];
   clinicName: string;
   clinicAddress: string;
   workingHoursLabel: string;
@@ -68,13 +67,11 @@ interface PopulatedDoctorLean {
   nameAr: string;
   titleAr: string;
   specialty: PopulatedRef;
-  area: PopulatedRef;
   yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
   consultationFee: number;
-  clinicName: string;
-  clinicAddress: string;
+  bioAr?: string;
+  servicesAr?: string[];
+  languagesAr?: string[];
   imageReference?: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
   timeOff?: ITimeOffEntry[];
@@ -109,16 +106,13 @@ function mapDoctorToDto(
       id: String(doc.specialty._id),
       nameAr: doc.specialty.nameAr,
     },
-    area: {
-      id: String(doc.area._id),
-      nameAr: doc.area.nameAr,
-    },
     yearsOfExperience: doc.yearsOfExperience,
-    rating: doc.rating,
-    reviewCount: doc.reviewCount,
     consultationFee: doc.consultationFee,
-    clinicName: doc.clinicName,
-    clinicAddress: doc.clinicAddress,
+    bioAr: doc.bioAr ?? "",
+    servicesAr: doc.servicesAr ?? [],
+    languagesAr: doc.languagesAr ?? [],
+    clinicName: clinic.nameAr,
+    clinicAddress: clinic.addressAr,
     workingHoursLabel: buildWorkingHoursLabel(doc.weeklySchedule),
     nextAvailableSlot,
     imageUrl: doc.imageReference
@@ -132,18 +126,11 @@ function compareDoctors(
   b: DoctorListItemDto,
   sort: DoctorSort,
 ): number {
-  if (sort === "rating") {
-    if (b.rating !== a.rating) {
-      return b.rating - a.rating;
-    }
-    return b.reviewCount - a.reviewCount;
-  }
-
   if (sort === "fee") {
     if (a.consultationFee !== b.consultationFee) {
       return a.consultationFee - b.consultationFee;
     }
-    return b.rating - a.rating;
+    return a.nameAr.localeCompare(b.nameAr, "ar");
   }
 
   if (a.nextAvailableSlot && b.nextAvailableSlot) {
@@ -153,7 +140,7 @@ function compareDoctors(
     if (a.nextAvailableSlot > b.nextAvailableSlot) {
       return 1;
     }
-    return b.rating - a.rating;
+    return a.nameAr.localeCompare(b.nameAr, "ar");
   }
   if (a.nextAvailableSlot && !b.nextAvailableSlot) {
     return -1;
@@ -161,7 +148,7 @@ function compareDoctors(
   if (!a.nextAvailableSlot && b.nextAvailableSlot) {
     return 1;
   }
-  return b.rating - a.rating;
+  return a.nameAr.localeCompare(b.nameAr, "ar");
 }
 
 export async function listDoctors(
@@ -174,19 +161,12 @@ export async function listDoctors(
   if (params.specialtyId) {
     filter.specialty = new Types.ObjectId(params.specialtyId);
   }
-  if (params.areaId) {
-    filter.area = new Types.ObjectId(params.areaId);
-  }
-  if (params.minRating !== undefined) {
-    filter.rating = { $gte: params.minRating };
-  }
   if (params.maxFee !== undefined) {
     filter.consultationFee = { $lte: params.maxFee };
   }
 
   const doctors = await Doctor.find(filter)
     .populate<{ specialty: PopulatedRef }>("specialty", "nameAr")
-    .populate<{ area: PopulatedRef }>("area", "nameAr")
     .lean<PopulatedDoctorLean[]>();
 
   if (doctors.length === 0) {
@@ -257,7 +237,6 @@ export async function getDoctorById(
 
   const doctor = await Doctor.findOne({ _id: id, isActive: true })
     .populate<{ specialty: PopulatedRef }>("specialty", "nameAr")
-    .populate<{ area: PopulatedRef }>("area", "nameAr")
     .lean<PopulatedDoctorLean | null>();
 
   if (!doctor) {

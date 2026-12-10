@@ -13,10 +13,20 @@ export interface MetadataItem {
 
 export interface MetadataResponse {
   specialties: MetadataItem[];
-  areas: MetadataItem[];
 }
 
-export type DoctorSort = "earliest" | "rating" | "fee";
+export interface ClinicInfo {
+  nameAr: string;
+  addressAr: string;
+  phone: string;
+  hoursLabel: string;
+}
+
+export interface ClinicResponse {
+  clinic: ClinicInfo;
+}
+
+export type DoctorSort = "earliest" | "fee";
 
 export interface WeeklyScheduleEntry {
   dayOfWeek: number;
@@ -34,11 +44,11 @@ export interface DoctorListItem {
   nameAr: string;
   titleAr: string;
   specialty: MetadataItem;
-  area: MetadataItem;
   yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
   consultationFee: number;
+  bioAr: string;
+  servicesAr: string[];
+  languagesAr: string[];
   clinicName: string;
   clinicAddress: string;
   workingHoursLabel: string;
@@ -52,8 +62,6 @@ export interface DoctorDetail extends DoctorListItem {
 
 export interface ListDoctorsParams {
   specialtyId?: string;
-  areaId?: string;
-  minRating?: number;
   maxFee?: number;
   sort?: DoctorSort;
   page?: number;
@@ -131,6 +139,7 @@ export interface AppointmentDto {
   paymentStatus: PaymentStatus;
   checkedInAt: string | null;
   checkedInBy: string | null;
+  bookedByName?: string | null;
   canCancel: boolean;
   cancelledAt: string | null;
   cancelledBy: CancelledBy | null;
@@ -147,6 +156,14 @@ export interface CreateAppointmentPayload {
 export interface CreateAppointmentResponse {
   appointment: AppointmentDto;
   canCancel: boolean;
+}
+
+export interface CreateEmployeeAppointmentPayload {
+  doctorId: string;
+  startsAt: string;
+  patientName: string;
+  patientPhone: string;
+  paymentMethod?: PaymentMethod;
 }
 
 export interface GuestAppointmentCredentials {
@@ -232,6 +249,7 @@ export interface QueueAppointmentDto {
   paymentStatus: PaymentStatus;
   checkedInAt: string | null;
   checkedInBy: string | null;
+  bookedByName?: string | null;
   doctor: QueueDoctorDto;
 }
 
@@ -303,13 +321,11 @@ export interface AdminDoctorDto {
   nameAr: string;
   titleAr: string;
   specialty: MetadataItem | null;
-  area: MetadataItem | null;
   yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
   consultationFee: number;
-  clinicName: string;
-  clinicAddress: string;
+  bioAr: string;
+  servicesAr: string[];
+  languagesAr: string[];
   imageUrl: string | null;
   weeklySchedule: WeeklyScheduleEntry[];
   timeOff: TimeOffEntry[];
@@ -322,13 +338,11 @@ export interface AdminDoctorPayload {
   nameAr: string;
   titleAr: string;
   specialtyId: string;
-  areaId: string;
   yearsOfExperience: number;
-  rating?: number;
-  reviewCount?: number;
   consultationFee: number;
-  clinicName: string;
-  clinicAddress: string;
+  bioAr?: string;
+  servicesAr?: string[];
+  languagesAr?: string[];
   imageReference?: string | null;
   weeklySchedule?: WeeklyScheduleEntry[];
 }
@@ -370,6 +384,7 @@ export interface AdminAppointmentDto {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   checkedInAt: string | null;
+  bookedByName?: string | null;
   cancelledAt: string | null;
   cancelledBy: CancelledBy | null;
   canCancel: boolean;

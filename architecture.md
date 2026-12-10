@@ -1,24 +1,10 @@
 # ClinicFlow Architecture
 
-This document describes **how** ClinicFlow is built. Product behaviour is in [requirements.md](requirements.md); build gates are in [PHASES.md](PHASES.md). Numbered PlantUML sources are kept in [`docs/diagrams/`](docs/diagrams/), with rendered SVG and PNG files in [`docs/diagrams/rendered/`](docs/diagrams/rendered/). Every diagram is repeated below so the document can be read without opening an image.
+This document describes **how** ClinicFlow is built. Product behaviour is in [requirements.md](requirements.md), and the business rules are in [docs/BUSINESS-LOGIC.md](docs/BUSINESS-LOGIC.md). The numbered PlantUML diagram files were removed with the single-clinic update; the diagram text inside each section below is the maintained reference.
 
-## 1. Diagram index
+## 1. Diagrams
 
-| # | Diagram | Source | Rendered |
-|---|---|---|---|
-| 01 | Appointment state machine | `docs/diagrams/01-appointment-state.puml` | [SVG](docs/diagrams/rendered/01-appointment-state.svg) · [PNG](docs/diagrams/rendered/01-appointment-state.png) |
-| 02 | Domain class diagram | `docs/diagrams/02-class-diagram.puml` | [SVG](docs/diagrams/rendered/02-class-diagram.svg) · [PNG](docs/diagrams/rendered/02-class-diagram.png) |
-| 03 | System context | `docs/diagrams/03-system-context.puml` | [SVG](docs/diagrams/rendered/03-system-context.svg) · [PNG](docs/diagrams/rendered/03-system-context.png) |
-| 04 | Container architecture | `docs/diagrams/04-container-architecture.puml` | [SVG](docs/diagrams/rendered/04-container-architecture.svg) · [PNG](docs/diagrams/rendered/04-container-architecture.png) |
-| 05 | Server components | `docs/diagrams/05-server-components.puml` | [SVG](docs/diagrams/rendered/05-server-components.svg) · [PNG](docs/diagrams/rendered/05-server-components.png) |
-| 06 | Database ER | `docs/diagrams/06-database-er.puml` | [SVG](docs/diagrams/rendered/06-database-er.svg) · [PNG](docs/diagrams/rendered/06-database-er.png) |
-| 07 | Booking and payment choice | `docs/diagrams/07-guest-booking-sequence.puml` | [SVG](docs/diagrams/rendered/07-guest-booking-sequence.svg) · [PNG](docs/diagrams/rendered/07-guest-booking-sequence.png) |
-| 08 | Cancellation and refund | `docs/diagrams/08-cancellation-sequence.puml` | [SVG](docs/diagrams/rendered/08-cancellation-sequence.svg) · [PNG](docs/diagrams/rendered/08-cancellation-sequence.png) |
-| 09 | Slot generation | `docs/diagrams/09-slot-generation-activity.puml` | [SVG](docs/diagrams/rendered/09-slot-generation-activity.svg) · [PNG](docs/diagrams/rendered/09-slot-generation-activity.png) |
-| 10 | Employee check-in and cash | `docs/diagrams/10-employee-checkin-payment-sequence.puml` | [SVG](docs/diagrams/rendered/10-employee-checkin-payment-sequence.svg) · [PNG](docs/diagrams/rendered/10-employee-checkin-payment-sequence.png) |
-| 11 | Doctor visit and patient history | `docs/diagrams/11-doctor-visit-sequence.puml` | [SVG](docs/diagrams/rendered/11-doctor-visit-sequence.svg) · [PNG](docs/diagrams/rendered/11-doctor-visit-sequence.png) |
-
-Regenerate the images after changing a `.puml` source. The public PlantUML renderer is used; only diagram text is sent, never credentials.
+The sections below keep the diagram text as plain PlantUML code blocks. They are readable without rendering.
 
 ## 2. Appointment state machine (01)
 
@@ -108,13 +94,6 @@ class Specialty {
   +updatedAt: Date
 }
 
-class Area {
-  +id: ObjectId
-  +nameAr: string
-  +createdAt: Date
-  +updatedAt: Date
-}
-
 class ScheduleEntry {
   +dayOfWeek: int
   +startTime: string
@@ -127,13 +106,11 @@ class Doctor {
   +nameAr: string
   +titleAr: string
   +specialtyId: ObjectId
-  +areaId: ObjectId
   +yearsOfExperience: number
-  +rating: number
-  +reviewCount: number
   +consultationFee: number
-  +clinicName: string
-  +clinicAddress: string
+  +bioAr: string
+  +servicesAr: string[]
+  +languagesAr: string[]
   +imageReference: string or null
   +weeklySchedule: ScheduleEntry[]
   +isActive: boolean
@@ -202,8 +179,8 @@ Payment -- PaymentMethod
 
 Doctor "1" *-- "0..7" ScheduleEntry
 Specialty "1" --> "0..*" Doctor : specialty
-Area "1" --> "0..*" Doctor : area
 User "0..1" --> "0..1" Doctor : doctor account
+User "0..1" --> "0..*" Appointment : books for patient
 User "1" --> "0..*" Appointment : patient
 Doctor "1" --> "0..*" Appointment : doctor
 Appointment "1" --> "0..*" Payment : settled by
@@ -422,14 +399,6 @@ entity SPECIALTY {
   updatedAt : datetime
 }
 
-entity AREA {
-  *id : ObjectId <<PK>>
-  --
-  *nameAr : string <<unique>>
-  createdAt : datetime
-  updatedAt : datetime
-}
-
 entity DOCTOR {
   *id : ObjectId <<PK>>
   --
@@ -437,13 +406,11 @@ entity DOCTOR {
   *nameAr : string
   *titleAr : string
   *specialtyId : ObjectId <<FK>>
-  *areaId : ObjectId <<FK>>
   yearsOfExperience : number
-  rating : number
-  reviewCount : number
   *consultationFee : number
-  clinicName : string
-  clinicAddress : string
+  bioAr : string
+  servicesAr : array of string
+  languagesAr : array of string
   imageReference : string
   weeklySchedule : array of {dayOfWeek, startTime, endTime}
   isActive : boolean
@@ -459,6 +426,7 @@ entity APPOINTMENT {
   userId : ObjectId <<FK, nullable>>
   *patientName : string
   *patientPhone : string
+  bookedBy : ObjectId <<FK, nullable>>
   *startsAt : datetime UTC
   *endsAt : datetime UTC
   status : confirmed | cancelled
@@ -559,7 +527,7 @@ end note
 | `visits` | References appointment, patient, doctor, and author; stores Arabic symptoms, diagnosis, and notes; keeps `createdBy`/`updatedBy` audit fields |
 | `prescriptions` | References a visit; stores Arabic medication, dose, frequency, duration days, and optional notes |
 
-Model-level enforcement of one schedule entry per day, `startTime < endTime`, and 30-minute boundaries is scheduled for Phase 2; the slot generator currently skips malformed entries. A reserved appointment with `paymentStatus: "pending"` still blocks its slot until checkout succeeds, cancellation, or the 15-minute timeout. A `Visit` can only be created for a checked-in appointment owned by the doctor, and a `Prescription` can only be added to a visit that doctor owns.
+One schedule entry per day, `startTime < endTime`, and 30-minute boundaries are enforced by the admin service validators; the slot generator also skips malformed entries. A reserved appointment with `paymentStatus: "pending"` still blocks its slot until checkout succeeds, cancellation, or the 15-minute timeout. A `Visit` can only be created for a checked-in appointment owned by the doctor, and a `Prescription` can only be added to a visit that doctor owns.
 
 ## 9. Key flows
 
@@ -846,6 +814,7 @@ A doctor sees only appointments assigned to them. Opening a patient file returns
 | Auth, doctor accounts, appointments, employee, Stripe payments/refunds, clinical records, admin API | Implemented |
 | Client foundation and public pages | Implemented |
 | Patient records, doctor workspace, employee desk, admin UI | Implemented |
-| QA checklist and Docker end-to-end verification | Checklist in `docs/QA-CHECKLIST.md`; Docker flow is an owner check |
+| Single-clinic update | No areas, no ratings, clinic data in `server/src/content/clinic.ts` and `GET /api/clinic`, doctor bio/services/languages, employee booking stored as `bookedBy` |
+| Docker end-to-end verification | Owner check (no database service in Compose) |
 
-Remaining gaps: the Docker Compose flow has no database service and was not verified in the build environment, so it stays an owner check; Stripe keys and `DOCTOR_IMAGE_BASE_URL` are absent there, so gateway and image tests use fixtures. Optional future additions are tracked in [docs/FUTURE-OPTIONS.md](docs/FUTURE-OPTIONS.md).
+Remaining gaps: the Docker Compose flow has no database service and was not verified in the build environment, so it stays an owner check; Stripe keys and `DOCTOR_IMAGE_BASE_URL` are absent there, so gateway and image tests use fixtures.

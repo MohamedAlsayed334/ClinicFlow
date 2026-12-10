@@ -16,7 +16,6 @@ describe("App", () => {
       new Response(
         JSON.stringify({
           specialties: [],
-          areas: [],
           items: [],
           total: 0,
           page: 1,
@@ -41,7 +40,7 @@ describe("App", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("لا توجد تخصصات أو مناطق متاحة حالياً"),
+      await screen.findByText("لا توجد تخصصات متاحة حالياً"),
     ).toBeInTheDocument();
   });
 
@@ -437,7 +436,6 @@ describe("Admin routes", () => {
         new Response(
           JSON.stringify({
             specialties: [],
-            areas: [],
             today: [],
             upcoming: [],
             past: [],

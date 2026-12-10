@@ -16,10 +16,10 @@ import { Spinner } from "../components/Spinner";
 import { ar } from "../content/ar";
 import { useAsyncQuery } from "../hooks/useAsyncQuery";
 
-const SORT_OPTIONS: readonly DoctorSort[] = ["earliest", "rating", "fee"];
+const SORT_OPTIONS: readonly DoctorSort[] = ["earliest", "fee"];
 
 function parseSortParam(raw: string | null): DoctorSort {
-  if (raw === "rating" || raw === "fee" || raw === "earliest") {
+  if (raw === "fee" || raw === "earliest") {
     return raw;
   }
   return "earliest";
@@ -48,8 +48,6 @@ export default function DoctorsPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const specialtyId = searchParams.get("specialtyId") ?? "";
-  const areaId = searchParams.get("areaId") ?? "";
-  const minRatingRaw = searchParams.get("minRating") ?? "";
   const maxFeeRaw = searchParams.get("maxFee") ?? "";
   const sort = parseSortParam(searchParams.get("sort"));
   const pageRaw = Number(searchParams.get("page") ?? "1");
@@ -58,14 +56,12 @@ export default function DoctorsPage() {
   const queryParams = useMemo<ListDoctorsParams>(
     () => ({
       specialtyId: specialtyId || undefined,
-      areaId: areaId || undefined,
-      minRating: parsePositiveNumber(minRatingRaw),
       maxFee: parsePositiveNumber(maxFeeRaw),
       sort,
       page,
       pageSize: 10,
     }),
-    [specialtyId, areaId, minRatingRaw, maxFeeRaw, sort, page],
+    [specialtyId, maxFeeRaw, sort, page],
   );
 
   const loadMetadata = useCallback(() => fetchMetadata(), []);
@@ -99,28 +95,16 @@ export default function DoctorsPage() {
     setSearchParams(new URLSearchParams());
   }
 
-  const metadata = metadataQuery.data ?? { specialties: [], areas: [] };
+  const metadata = metadataQuery.data ?? { specialties: [] };
   const results = doctorsQuery.data;
 
   const specialtyName =
     metadata.specialties.find((s) => s.id === specialtyId)?.nameAr ??
     ar.doctors.specialtyFilter;
-  const areaName =
-    metadata.areas.find((a) => a.id === areaId)?.nameAr ??
-    ar.doctors.areaFilter;
 
   const activeFilters: { key: string; label: string }[] = [];
   if (specialtyId) {
     activeFilters.push({ key: "specialtyId", label: specialtyName });
-  }
-  if (areaId) {
-    activeFilters.push({ key: "areaId", label: areaName });
-  }
-  if (queryParams.minRating !== undefined) {
-    activeFilters.push({
-      key: "minRating",
-      label: `${ar.doctors.minRatingFilter}: ${queryParams.minRating}+`,
-    });
   }
   if (queryParams.maxFee !== undefined) {
     activeFilters.push({
@@ -215,52 +199,6 @@ export default function DoctorsPage() {
                         {item.nameAr}
                       </option>
                     ))}
-                  </select>
-                </div>
-
-                <div className="mb-3">
-                  <label
-                    htmlFor="filter-area"
-                    className="form-label fw-semibold small"
-                  >
-                    {ar.doctors.areaFilter}
-                  </label>
-                  <select
-                    id="filter-area"
-                    className="form-select cf-form-control"
-                    disabled={metadataQuery.loading}
-                    value={areaId}
-                    onChange={(e) => updateQuery({ areaId: e.target.value })}
-                  >
-                    <option value="">
-                      {metadataQuery.loading
-                        ? ar.common.loading
-                        : ar.home.allAreas}
-                    </option>
-                    {metadata.areas.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.nameAr}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="mb-3">
-                  <label
-                    htmlFor="filter-rating"
-                    className="form-label fw-semibold small"
-                  >
-                    {ar.doctors.minRatingFilter}
-                  </label>
-                  <select
-                    id="filter-rating"
-                    className="form-select cf-form-control"
-                    value={minRatingRaw}
-                    onChange={(e) => updateQuery({ minRating: e.target.value })}
-                  >
-                    <option value="">{ar.doctors.allRatings}</option>
-                    <option value="4">{ar.doctors.ratingFourPlus}</option>
-                    <option value="4.5">{ar.doctors.ratingFourHalfPlus}</option>
                   </select>
                 </div>
 

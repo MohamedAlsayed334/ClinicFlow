@@ -28,14 +28,13 @@ describe("HomePage", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("shows loading state then renders specialties, areas, and suggested doctors", async () => {
+  it("shows loading state then renders specialties and suggested doctors", async () => {
     globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/metadata")) {
         return Promise.resolve(
           jsonResponse({
             specialties: [{ id: "spec-1", nameAr: "أطفال" }],
-            areas: [{ id: "area-1", nameAr: "مدينة نصر" }],
           }),
         );
       }
@@ -47,13 +46,11 @@ describe("HomePage", () => {
               nameAr: "د. مريم أحمد",
               titleAr: "طبيبة أطفال",
               specialty: { id: "spec-1", nameAr: "أطفال" },
-              area: { id: "area-1", nameAr: "مدينة نصر" },
               yearsOfExperience: 8,
-              rating: 4.9,
-              reviewCount: 120,
+              bioAr: "",
+              servicesAr: [],
+              languagesAr: [],
               consultationFee: 300,
-              clinicName: "عيادة الشفاء",
-              clinicAddress: "شارع مكرم عبيد",
               workingHoursLabel: "10:00 - 18:00",
               nextAvailableSlot: "2026-11-29T08:00:00.000Z",
               imageUrl: null,
@@ -75,9 +72,6 @@ describe("HomePage", () => {
     expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
     expect(await screen.findByText("د. مريم أحمد")).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "أطفال" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("option", { name: "مدينة نصر" }),
-    ).toBeInTheDocument();
   });
 
   it("submits search form and navigates to /doctors with selected query params", async () => {
@@ -87,7 +81,6 @@ describe("HomePage", () => {
         return Promise.resolve(
           jsonResponse({
             specialties: [{ id: "spec-1", nameAr: "أطفال" }],
-            areas: [{ id: "area-1", nameAr: "مدينة نصر" }],
           }),
         );
       }
@@ -110,17 +103,14 @@ describe("HomePage", () => {
     fireEvent.change(screen.getByLabelText("التخصص الطبي"), {
       target: { value: "spec-1" },
     });
-    fireEvent.change(screen.getByLabelText("المنطقة"), {
-      target: { value: "area-1" },
-    });
     fireEvent.click(screen.getByRole("button", { name: "ابحث عن طبيب" }));
 
     expect(await screen.findByTestId("location-display")).toHaveTextContent(
-      "/doctors?specialtyId=spec-1&areaId=area-1",
+      "/doctors?specialtyId=spec-1",
     );
   });
 
-  it("shows empty state when metadata lists are empty", async () => {
+  it("shows empty state when the specialty list is empty", async () => {
     globalThis.fetch = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/metadata")) {
@@ -138,7 +128,7 @@ describe("HomePage", () => {
     );
 
     expect(
-      await screen.findByText("لا توجد تخصصات أو مناطق متاحة حالياً"),
+      await screen.findByText("لا توجد تخصصات متاحة حالياً"),
     ).toBeInTheDocument();
   });
 
@@ -158,7 +148,6 @@ describe("HomePage", () => {
         return Promise.resolve(
           jsonResponse({
             specialties: [{ id: "spec-1", nameAr: "عيون" }],
-            areas: [{ id: "area-1", nameAr: "المعادي" }],
           }),
         );
       }
@@ -173,9 +162,7 @@ describe("HomePage", () => {
       </MemoryRouter>,
     );
 
-    expect(
-      await screen.findByText("تعذر تحميل التخصصات والمناطق"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("تعذر تحميل التخصصات")).toBeInTheDocument();
     shouldFail = false;
     fireEvent.click(screen.getByRole("button", { name: "إعادة المحاولة" }));
 

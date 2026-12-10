@@ -25,8 +25,8 @@ const TODAY_CASH_PENDING: QueueAppointmentDto = {
   doctor: {
     id: "doc-1",
     nameAr: "د. كريم حسن",
-    clinicName: "مركز المعادي الطبي",
-    clinicAddress: "شارع 9، المعادي",
+    clinicName: "عيادة طبّي",
+    clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
     consultationFee: 350,
   },
 };
@@ -46,8 +46,8 @@ const UPCOMING_ONLINE_PENDING: QueueAppointmentDto = {
   doctor: {
     id: "doc-2",
     nameAr: "د. مريم أحمد",
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "مدينة نصر",
+    clinicName: "عيادة طبّي",
+    clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
     consultationFee: 450,
   },
 };
@@ -58,8 +58,8 @@ const CANCELLED_LOOKUP: AppointmentDto = {
   doctor: {
     id: "doc-1",
     nameAr: "د. كريم حسن",
-    clinicName: "مركز المعادي الطبي",
-    clinicAddress: "شارع 9، المعادي",
+    clinicName: "عيادة طبّي",
+    clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
   },
   patientName: "سارة محمود",
   patientPhone: "01234567890",

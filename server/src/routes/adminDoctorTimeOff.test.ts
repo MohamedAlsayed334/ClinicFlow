@@ -7,7 +7,6 @@ import { createApp } from "../app.js";
 import { signAuthToken } from "../utils/token.js";
 import { User } from "../models/User.js";
 import { Specialty } from "../models/Specialty.js";
-import { Area } from "../models/Area.js";
 import { Doctor } from "../models/Doctor.js";
 import { Appointment } from "../models/Appointment.js";
 
@@ -42,7 +41,6 @@ beforeEach(async () => {
   await Promise.all([
     User.deleteMany({}),
     Specialty.deleteMany({}),
-    Area.deleteMany({}),
     Doctor.deleteMany({}),
     Appointment.deleteMany({}),
   ]);
@@ -52,18 +50,12 @@ beforeEach(async () => {
 describe("PUT /api/admin/doctors/:id/time-off", () => {
   it("returns 401 without auth and 403 for non-admin", async () => {
     const specialty = await Specialty.create({ nameAr: "باطنة" });
-    const area = await Area.create({ nameAr: "مدينة نصر" });
     const doctor = await Doctor.create({
       nameAr: "د. أحمد",
       titleAr: "أخصائي",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 5,
-      rating: 4.5,
-      reviewCount: 10,
       consultationFee: 200,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: [],
       timeOff: [],
       isActive: true,
@@ -92,18 +84,12 @@ describe("PUT /api/admin/doctors/:id/time-off", () => {
   it("saves time off and blocks slots in that range", async () => {
     const admin = await createAdmin();
     const specialty = await Specialty.create({ nameAr: "باطنة" });
-    const area = await Area.create({ nameAr: "مدينة نصر" });
     const doctor = await Doctor.create({
       nameAr: "د. أحمد",
       titleAr: "أخصائي",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 5,
-      rating: 4.5,
-      reviewCount: 10,
       consultationFee: 200,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
         dayOfWeek,
         startTime: "09:00",
@@ -127,18 +113,12 @@ describe("PUT /api/admin/doctors/:id/time-off", () => {
   it("returns 409 when confirmed appointments exist in the range", async () => {
     const admin = await createAdmin();
     const specialty = await Specialty.create({ nameAr: "جلدية" });
-    const area = await Area.create({ nameAr: "المعادي" });
     const doctor = await Doctor.create({
       nameAr: "د. سارة",
       titleAr: "أخصائية",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 6,
-      rating: 4.7,
-      reviewCount: 20,
       consultationFee: 250,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: [],
       timeOff: [],
       isActive: true,
@@ -167,18 +147,12 @@ describe("PUT /api/admin/doctors/:id/time-off", () => {
   it("blocks slot generation for dates inside time off", async () => {
     const admin = await createAdmin();
     const specialty = await Specialty.create({ nameAr: "أنف وأذن" });
-    const area = await Area.create({ nameAr: "الدقي" });
     const doctor = await Doctor.create({
       nameAr: "د. كريم",
       titleAr: "أخصائي",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 4,
-      rating: 4.2,
-      reviewCount: 5,
       consultationFee: 150,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
         dayOfWeek,
         startTime: "09:00",
@@ -203,18 +177,12 @@ describe("PUT /api/admin/doctors/:id/time-off", () => {
   it("rejects booking a slot inside time off", async () => {
     const admin = await createAdmin();
     const specialty = await Specialty.create({ nameAr: "قلب" });
-    const area = await Area.create({ nameAr: "المنيل" });
     const doctor = await Doctor.create({
       nameAr: "د. هدى",
       titleAr: "أخصائية",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 8,
-      rating: 4.9,
-      reviewCount: 30,
       consultationFee: 300,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
         dayOfWeek,
         startTime: "09:00",
@@ -252,18 +220,12 @@ describe("PUT /api/admin/doctors/:id/time-off", () => {
   it("rejects booking a slot inside time off via reschedule", async () => {
     const admin = await createAdmin();
     const specialty = await Specialty.create({ nameAr: "عظام" });
-    const area = await Area.create({ nameAr: "الهرم" });
     const doctor = await Doctor.create({
       nameAr: "د. عمر",
       titleAr: "أخصائي",
       specialty: specialty._id,
-      area: area._id,
       yearsOfExperience: 9,
-      rating: 4.6,
-      reviewCount: 12,
       consultationFee: 250,
-      clinicName: "عيادة",
-      clinicAddress: "عنوان",
       weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
         dayOfWeek,
         startTime: "09:00",

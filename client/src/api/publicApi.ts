@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import type {
+  ClinicInfo,
   DoctorDetail,
   DoctorSlotsResponse,
   ListDoctorsParams,
@@ -11,18 +12,17 @@ export function fetchMetadata(): Promise<MetadataResponse> {
   return apiFetch<MetadataResponse>("/metadata");
 }
 
+export async function fetchClinic(): Promise<ClinicInfo | null> {
+  const data = await apiFetch<{ clinic?: ClinicInfo }>("/clinic");
+  return data.clinic ?? null;
+}
+
 export function fetchDoctors(
   params: ListDoctorsParams = {},
 ): Promise<ListDoctorsResponse> {
   const search = new URLSearchParams();
   if (params.specialtyId) {
     search.set("specialtyId", params.specialtyId);
-  }
-  if (params.areaId) {
-    search.set("areaId", params.areaId);
-  }
-  if (params.minRating !== undefined) {
-    search.set("minRating", String(params.minRating));
   }
   if (params.maxFee !== undefined) {
     search.set("maxFee", String(params.maxFee));

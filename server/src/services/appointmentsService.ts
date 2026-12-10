@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { Types } from "mongoose";
 import { ar } from "../content/ar.js";
+import { clinic } from "../content/clinic.js";
 import {
   Appointment,
   AppointmentStatus,
@@ -75,13 +76,12 @@ export interface BookAppointmentInput {
   patientPhone: string;
   paymentMethod: string;
   userId?: string;
+  bookedBy?: string;
 }
 
 interface DoctorSummary {
   _id: Types.ObjectId;
   nameAr: string;
-  clinicName: string;
-  clinicAddress: string;
 }
 
 type AppointmentRecord = Pick<
@@ -110,8 +110,8 @@ function toDoctorDto(doctor: DoctorSummary): AppointmentDoctorDto {
   return {
     id: String(doctor._id),
     nameAr: doctor.nameAr,
-    clinicName: doctor.clinicName,
-    clinicAddress: doctor.clinicAddress,
+    clinicName: clinic.nameAr,
+    clinicAddress: clinic.addressAr,
   };
 }
 
@@ -204,10 +204,7 @@ async function findGuestAppointment(
   const appointment = await Appointment.findOne({
     code: credentials.code.trim(),
     patientPhone: normalizePhone(credentials.phone),
-  }).populate<{ doctor: DoctorSummary }>(
-    "doctor",
-    "nameAr clinicName clinicAddress",
-  );
+  }).populate<{ doctor: DoctorSummary }>("doctor", "nameAr");
 
   if (!appointment) {
     throw createNotFoundError(ar.appointmentNotFound);
@@ -313,7 +310,7 @@ export async function bookAppointment(
   const doctor = await Doctor.findOne({
     _id: input.doctorId,
     isActive: true,
-  }).select("weeklySchedule timeOff nameAr clinicName clinicAddress");
+  }).select("weeklySchedule timeOff nameAr");
   if (!doctor) {
     throw createNotFoundError(ar.doctorNotFound);
   }
@@ -342,6 +339,9 @@ export async function bookAppointment(
         code: generateBookingCode(),
         doctor: doctor._id,
         user: input.userId ? new Types.ObjectId(input.userId) : undefined,
+        bookedBy: input.bookedBy
+          ? new Types.ObjectId(input.bookedBy)
+          : undefined,
         patientName: normalizeName(input.patientName),
         patientPhone: normalizePhone(input.patientPhone),
         startsAt: startsAt.toUTC().toJSDate(),
@@ -415,7 +415,7 @@ export async function rescheduleAppointmentById(
   }
   const appointment = await Appointment.findById(id).populate<{
     doctor: DoctorSummary;
-  }>("doctor", "nameAr clinicName clinicAddress");
+  }>("doctor", "nameAr");
   if (!appointment) {
     throw createNotFoundError(ar.appointmentNotFound);
   }
@@ -453,7 +453,7 @@ export async function markAppointmentNoShowById(
   }
   const appointment = await Appointment.findById(id).populate<{
     doctor: DoctorSummary;
-  }>("doctor", "nameAr clinicName clinicAddress");
+  }>("doctor", "nameAr");
   if (!appointment) {
     throw createNotFoundError(ar.appointmentNotFound);
   }
@@ -523,10 +523,7 @@ export async function cancelMyAppointment(
   await expireOverdueOnlineAppointments(now);
   const appointment = await Appointment.findOne({
     code: code.trim(),
-  }).populate<{ doctor: DoctorSummary }>(
-    "doctor",
-    "nameAr clinicName clinicAddress",
-  );
+  }).populate<{ doctor: DoctorSummary }>("doctor", "nameAr");
 
   if (!appointment) {
     throw createNotFoundError(ar.appointmentNotFound);
@@ -552,7 +549,7 @@ export async function cancelAppointmentAsAdmin(
   }
   const appointment = await Appointment.findById(appointmentId).populate<{
     doctor: DoctorSummary;
-  }>("doctor", "nameAr clinicName clinicAddress");
+  }>("doctor", "nameAr");
   if (!appointment) {
     throw createNotFoundError(ar.appointmentNotFound);
   }
@@ -570,7 +567,7 @@ export async function listMyAppointments(
   await expireOverdueOnlineAppointments(now);
   const appointments = await Appointment.find({ user: userId }).populate<{
     doctor: DoctorSummary;
-  }>("doctor", "nameAr clinicName clinicAddress");
+  }>("doctor", "nameAr");
   const mapped = appointments.map((appointment) => {
     const record = appointment as unknown as AppointmentWithDoctor;
     return toAppointmentDto(record, toDoctorDto(record.doctor), now);

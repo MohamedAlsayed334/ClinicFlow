@@ -16,15 +16,15 @@ import type { DoctorListItem } from "../api/types";
 const sampleDoctor: DoctorListItem = {
   id: "doc-1",
   nameAr: "د. مريم أحمد",
+  clinicName: "عيادة طبّي",
+  clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
   titleAr: "استشاري طب الأطفال",
   specialty: { id: "spec-1", nameAr: "أطفال" },
-  area: { id: "area-1", nameAr: "مدينة نصر" },
   yearsOfExperience: 10,
-  rating: 4.8,
-  reviewCount: 124,
+  bioAr: "",
+  servicesAr: [],
+  languagesAr: [],
   consultationFee: 350,
-  clinicName: "عيادة الشفاء",
-  clinicAddress: "شارع مكرم عبيد",
   workingHoursLabel: "10:00 - 18:00",
   nextAvailableSlot: "2026-11-29T08:00:00.000Z",
   imageUrl: null,
@@ -100,7 +100,7 @@ describe("DoctorCard", () => {
     expect(screen.getByText("د. مريم أحمد")).toBeInTheDocument();
     expect(screen.getByText("استشاري طب الأطفال")).toBeInTheDocument();
     expect(screen.getByText("أطفال")).toBeInTheDocument();
-    expect(screen.getByText(/مدينة نصر/)).toBeInTheDocument();
+    expect(screen.getByText(/عيادة طبّي/)).toBeInTheDocument();
     expect(screen.getByText(/350/)).toBeInTheDocument();
     expect(screen.getByText(/EGP/)).toBeInTheDocument();
     expect(

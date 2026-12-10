@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 import { ar } from "../content/ar.js";
+import { clinic } from "../content/clinic.js";
 import {
   Appointment,
   AppointmentStatus,
@@ -63,6 +64,7 @@ export interface AdminAppointmentDto {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   checkedInAt: string | null;
+  bookedByName: string | null;
   cancelledAt: string | null;
   cancelledBy: CancelledBy | null;
   canCancel: boolean;
@@ -78,8 +80,10 @@ export interface AdminAppointmentsResult {
 interface DoctorSummary {
   _id: Types.ObjectId;
   nameAr: string;
-  clinicName: string;
-  clinicAddress: string;
+}
+
+interface BookedBySummary {
+  name: string;
 }
 
 type AppointmentRecord = Pick<
@@ -98,7 +102,10 @@ type AppointmentRecord = Pick<
   | "cancelledBy"
 > & { _id: Types.ObjectId };
 
-type AppointmentWithDoctor = AppointmentRecord & { doctor: DoctorSummary };
+type AppointmentWithDoctor = AppointmentRecord & {
+  doctor: DoctorSummary;
+  bookedBy?: BookedBySummary | null;
+};
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -147,8 +154,8 @@ function toAdminAppointmentDto(
     doctor: {
       id: String(appointment.doctor._id),
       nameAr: appointment.doctor.nameAr,
-      clinicName: appointment.doctor.clinicName,
-      clinicAddress: appointment.doctor.clinicAddress,
+      clinicName: clinic.nameAr,
+      clinicAddress: clinic.addressAr,
     },
     patientName: appointment.patientName,
     patientPhone: appointment.patientPhone,
@@ -159,6 +166,7 @@ function toAdminAppointmentDto(
     paymentMethod: appointment.paymentMethod,
     paymentStatus: appointment.paymentStatus,
     checkedInAt: appointment.checkedInAt?.toISOString() ?? null,
+    bookedByName: appointment.bookedBy?.name ?? null,
     cancelledAt: appointment.cancelledAt?.toISOString() ?? null,
     cancelledBy: appointment.cancelledBy ?? null,
     canCancel: appointment.status === "confirmed",
@@ -254,10 +262,8 @@ export async function listAdminAppointments(
 
   const [appointments, total] = await Promise.all([
     Appointment.find(filter)
-      .populate<{ doctor: DoctorSummary }>(
-        "doctor",
-        "nameAr clinicName clinicAddress",
-      )
+      .populate<{ doctor: DoctorSummary }>("doctor", "nameAr")
+      .populate("bookedBy", "name")
       .sort({ startsAt: -1 })
       .skip((resolvedPage - 1) * resolvedPageSize)
       .limit(resolvedPageSize)

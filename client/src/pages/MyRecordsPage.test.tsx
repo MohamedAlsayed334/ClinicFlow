@@ -13,8 +13,8 @@ const OLDER_RECORD: PatientRecord = {
     doctor: {
       id: "doc-1",
       nameAr: "د. كريم حسن",
+      clinicName: "عيادة طبّي",
       titleAr: "أخصائي باطنة",
-      clinicName: "مركز المعادي الطبي",
     },
   },
   visit: {
@@ -50,8 +50,8 @@ const NEWER_RECORD: PatientRecord = {
     doctor: {
       id: "doc-2",
       nameAr: "د. مريم أحمد",
+      clinicName: "عيادة طبّي",
       titleAr: "أخصائية أطفال",
-      clinicName: "عيادة الشفاء",
     },
   },
   visit: {

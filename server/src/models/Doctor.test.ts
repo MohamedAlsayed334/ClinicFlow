@@ -3,7 +3,6 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { env } from "../config/env.js";
 import { ar } from "../content/ar.js";
-import { Area } from "./Area.js";
 import { Doctor } from "./Doctor.js";
 import { Specialty } from "./Specialty.js";
 
@@ -25,7 +24,6 @@ afterAll(async () => {
 beforeEach(async () => {
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
   env.DOCTOR_IMAGE_BASE_URL = BASE_URL;
 });
 
@@ -36,18 +34,12 @@ async function doctorInput() {
   const specialty = await Specialty.create({
     nameAr: `أطفال ${fixtureCounter}`,
   });
-  const area = await Area.create({ nameAr: `مدينة نصر ${fixtureCounter}` });
   return {
     nameAr: "د. مريم أحمد",
     titleAr: "طبيبة أطفال",
     specialty: specialty._id,
-    area: area._id,
     yearsOfExperience: 8,
-    rating: 4.8,
-    reviewCount: 120,
     consultationFee: 300,
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد",
     weeklySchedule: [],
   };
 }

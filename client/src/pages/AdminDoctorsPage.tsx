@@ -109,7 +109,7 @@ export default function AdminDoctorsPage() {
                   <thead>
                     <tr>
                       <th scope="col">{ar.admin.tableDoctor}</th>
-                      <th scope="col">{ar.admin.tableSpecialtyArea}</th>
+                      <th scope="col">{ar.admin.tableSpecialty}</th>
                       <th scope="col">{ar.admin.tableFee}</th>
                       <th scope="col">{ar.admin.tableSchedule}</th>
                       <th scope="col">{ar.admin.tableStatus}</th>
@@ -133,12 +133,9 @@ export default function AdminDoctorsPage() {
                             </div>
                           </div>
                         </td>
-                        <td data-label={ar.admin.tableSpecialtyArea}>
+                        <td data-label={ar.admin.tableSpecialty}>
                           <div className="fw-semibold">
                             {doctor.specialty?.nameAr ?? "—"}
-                          </div>
-                          <div className="small text-secondary">
-                            {doctor.area?.nameAr ?? "—"}
                           </div>
                         </td>
                         <td

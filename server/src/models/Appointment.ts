@@ -12,6 +12,7 @@ export interface IAppointment extends Document {
   user?: Types.ObjectId;
   patientName: string;
   patientPhone: string;
+  bookedBy?: Types.ObjectId;
   startsAt: Date;
   endsAt: Date;
   status: AppointmentStatus;
@@ -40,6 +41,11 @@ const appointmentSchema = new Schema<IAppointment>(
     },
     patientName: { type: String, required: true, trim: true },
     patientPhone: { type: String, required: true, trim: true },
+    bookedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: false,
+    },
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, required: true },
     status: {

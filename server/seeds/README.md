@@ -19,10 +19,11 @@ screen and every status has data to show.
 
 ## What `npm run seed` creates
 
-- 24 doctors with their specialties and areas from `data/*.json`.
+- 6 doctors with their specialties, bios, services, and languages from `data/*.json`.
 - 10 appointments spread over the past, today, and the next two days:
   - all statuses: `confirmed`, `cancelled` (by patient, admin, employee), and `no_show`
   - a mix of guest bookings and logged-in patients
+  - guest bookings store the front-desk employee as `bookedBy`
   - checked-in past visits for the doctor workspace
 - 10 payments covering every status: `pending`, `paid`, `refund_pending`,
   `refunded`, and `failed`, with cash and online methods. Today's dashboard has
@@ -33,7 +34,7 @@ screen and every status has data to show.
 - All five login accounts listed below.
 
 Seed is idempotent for seed data: it clears seeded collections
-(prescriptions, visits, payments, appointments, doctors, specialties, areas,
+(prescriptions, visits, payments, appointments, doctors, specialties,
 webhook events) and upserts the seed accounts. It does **not** delete other
 users, so staff/doctors you create later survive a re-seed.
 
@@ -63,8 +64,7 @@ Notes:
 ## Layout
 
 - `data/specialties.json` — seeded specialties (fixed list).
-- `data/areas.json` — seeded areas (fixed list).
-- `data/doctors.json` — seeded doctor profiles (name/title/fee/schedule key).
+- `data/doctors.json` — seeded doctor profiles (name/title/fee/bio/services/languages/schedule key).
   Schedule keys are resolved by `schedules.ts`.
 - `data.ts` — JSON loaders; resolves `data/` relative to this file, so the
   scripts do not depend on the current working directory.

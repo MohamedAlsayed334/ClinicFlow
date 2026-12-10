@@ -32,8 +32,8 @@ const OTHER_DOCTOR_ID = "doctor-user-2";
 const DOCTOR_SUMMARY = {
   id: "doctor-1",
   nameAr: "د. كريم حسن",
-  clinicName: "مركز المعادي الطبي",
-  clinicAddress: "شارع 9، المعادي",
+  clinicName: "عيادة طبّي",
+  clinicAddress: "١٢ شارع مكرم عبيد، مدينة نصر",
   consultationFee: 300,
 };
 

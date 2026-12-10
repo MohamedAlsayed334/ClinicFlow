@@ -13,7 +13,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { DateTime } from "luxon";
 import { app } from "../app.js";
 import { Specialty } from "../models/Specialty.js";
-import { Area } from "../models/Area.js";
+import { clinic } from "../content/clinic.js";
 import { Doctor } from "../models/Doctor.js";
 import { Appointment } from "../models/Appointment.js";
 
@@ -33,7 +33,6 @@ beforeEach(async () => {
   await Appointment.deleteMany({});
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
 });
 
 function getTomorrowSchedule(): {
@@ -71,10 +70,6 @@ async function seedFixture() {
     { nameAr: "أطفال" },
     { nameAr: "أسنان" },
   ]);
-  const [nasrCity, maadi] = await Area.insertMany([
-    { nameAr: "مدينة نصر" },
-    { nameAr: "المعادي" },
-  ]);
 
   const tomorrowSchedule = getTomorrowSchedule();
   const dayAfterSchedule = getDayAfterTomorrowSchedule();
@@ -90,13 +85,8 @@ async function seedFixture() {
       nameAr: "د. مريم أحمد",
       titleAr: "طبيبة أطفال",
       specialty: pediatrics._id,
-      area: nasrCity._id,
       yearsOfExperience: 8,
-      rating: 4.5,
-      reviewCount: 120,
       consultationFee: 300,
-      clinicName: "عيادة الشفاء",
-      clinicAddress: "شارع مكرم عبيد",
       weeklySchedule: tomorrowSchedule,
       isActive: true,
     },
@@ -104,13 +94,8 @@ async function seedFixture() {
       nameAr: "د. ياسر علي",
       titleAr: "استشاري أطفال",
       specialty: pediatrics._id,
-      area: nasrCity._id,
       yearsOfExperience: 12,
-      rating: 4.9,
-      reviewCount: 95,
       consultationFee: 400,
-      clinicName: "مركز النيل",
-      clinicAddress: "شارع عباس العقاد",
       weeklySchedule: dayAfterSchedule,
       isActive: true,
     },
@@ -118,13 +103,8 @@ async function seedFixture() {
       nameAr: "د. أحمد سامي",
       titleAr: "أخصائي أسنان",
       specialty: dental._id,
-      area: maadi._id,
       yearsOfExperience: 6,
-      rating: 4.2,
-      reviewCount: 50,
       consultationFee: 200,
-      clinicName: "عيادة الابتسامة",
-      clinicAddress: "شارع 9",
       weeklySchedule: dayAfterSchedule,
       isActive: true,
     },
@@ -132,13 +112,8 @@ async function seedFixture() {
       nameAr: "د. سلمى عادل",
       titleAr: "طبيبة أطفال",
       specialty: pediatrics._id,
-      area: nasrCity._id,
       yearsOfExperience: 5,
-      rating: 4.7,
-      reviewCount: 62,
       consultationFee: 250,
-      clinicName: "عيادة الرحمة",
-      clinicAddress: "شارع مصطفى النحاس",
       weeklySchedule: [],
       isActive: true,
     },
@@ -146,13 +121,8 @@ async function seedFixture() {
       nameAr: "د. غير نشط",
       titleAr: "أخصائي أطفال",
       specialty: pediatrics._id,
-      area: nasrCity._id,
       yearsOfExperience: 10,
-      rating: 5.0,
-      reviewCount: 200,
       consultationFee: 100,
-      clinicName: "عيادة قديمة",
-      clinicAddress: "عنوان قديم",
       weeklySchedule: tomorrowSchedule,
       isActive: false,
     },
@@ -161,8 +131,6 @@ async function seedFixture() {
   return {
     pediatrics,
     dental,
-    nasrCity,
-    maadi,
     docEarliest,
     docHigherRating,
     docCheapest,
@@ -172,13 +140,12 @@ async function seedFixture() {
 }
 
 describe("GET /api/metadata", () => {
-  it("returns specialties and areas", async () => {
+  it("returns the seeded specialties", async () => {
     await seedFixture();
     const res = await request(app).get("/api/metadata");
 
     expect(res.status).toBe(200);
     expect(res.body.specialties).toHaveLength(2);
-    expect(res.body.areas).toHaveLength(2);
     expect(res.body.specialties[0]).toEqual({
       id: expect.any(String),
       nameAr: "أطفال",
@@ -217,13 +184,13 @@ describe("GET /api/doctors", () => {
       nameAr: "د. مريم أحمد",
       titleAr: "طبيبة أطفال",
       specialty: { id: expect.any(String), nameAr: "أطفال" },
-      area: { id: expect.any(String), nameAr: "مدينة نصر" },
       yearsOfExperience: 8,
-      rating: 4.5,
-      reviewCount: 120,
       consultationFee: 300,
-      clinicName: "عيادة الشفاء",
-      clinicAddress: "شارع مكرم عبيد",
+      bioAr: "",
+      servicesAr: [],
+      languagesAr: [],
+      clinicName: clinic.nameAr,
+      clinicAddress: clinic.addressAr,
       workingHoursLabel: "10:00 - 12:00",
       nextAvailableSlot: expect.any(String),
       imageUrl: null,
@@ -241,8 +208,8 @@ describe("GET /api/doctors", () => {
     expect(items[items.length - 1].nextAvailableSlot).toBeNull();
   });
 
-  it("filters by specialtyId, areaId, minRating, and maxFee", async () => {
-    const { pediatrics, nasrCity } = await seedFixture();
+  it("filters by specialtyId and maxFee", async () => {
+    const { pediatrics } = await seedFixture();
 
     const bySpecialty = await request(app).get(
       `/api/doctors?specialtyId=${String(pediatrics._id)}`,
@@ -250,27 +217,13 @@ describe("GET /api/doctors", () => {
     expect(bySpecialty.status).toBe(200);
     expect(bySpecialty.body.total).toBe(3);
 
-    const byArea = await request(app).get(
-      `/api/doctors?areaId=${String(nasrCity._id)}`,
-    );
-    expect(byArea.status).toBe(200);
-    expect(byArea.body.total).toBe(3);
-
-    const byRating = await request(app).get("/api/doctors?minRating=4.7");
-    expect(byRating.status).toBe(200);
-    expect(byRating.body.total).toBe(2);
-
     const byFee = await request(app).get("/api/doctors?maxFee=250");
     expect(byFee.status).toBe(200);
     expect(byFee.body.total).toBe(2);
   });
 
-  it("sorts by rating and fee", async () => {
+  it("sorts by fee", async () => {
     await seedFixture();
-
-    const byRating = await request(app).get("/api/doctors?sort=rating");
-    expect(byRating.status).toBe(200);
-    expect(byRating.body.items[0].nameAr).toBe("د. ياسر علي");
 
     const byFee = await request(app).get("/api/doctors?sort=fee");
     expect(byFee.status).toBe(200);
@@ -293,14 +246,12 @@ describe("GET /api/doctors", () => {
 
   it("returns 400 VALIDATION_ERROR with fields map for invalid query params", async () => {
     const res = await request(app).get(
-      "/api/doctors?specialtyId=bad&areaId=bad&minRating=6&maxFee=-10&sort=invalid&page=0&pageSize=25",
+      "/api/doctors?specialtyId=bad&maxFee=-10&sort=invalid&page=0&pageSize=25",
     );
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
     expect(res.body.error.fields).toHaveProperty("specialtyId");
-    expect(res.body.error.fields).toHaveProperty("areaId");
-    expect(res.body.error.fields).toHaveProperty("minRating");
     expect(res.body.error.fields).toHaveProperty("maxFee");
     expect(res.body.error.fields).toHaveProperty("sort");
     expect(res.body.error.fields).toHaveProperty("page");

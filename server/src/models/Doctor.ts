@@ -18,13 +18,11 @@ export interface IDoctor extends Document {
   titleAr: string;
   userId?: Types.ObjectId;
   specialty: Types.ObjectId;
-  area: Types.ObjectId;
   yearsOfExperience: number;
-  rating: number;
-  reviewCount: number;
   consultationFee: number;
-  clinicName: string;
-  clinicAddress: string;
+  bioAr: string;
+  servicesAr: string[];
+  languagesAr: string[];
   imageReference?: string | null;
   weeklySchedule: IWeeklyScheduleEntry[];
   timeOff: ITimeOffEntry[];
@@ -64,17 +62,11 @@ const doctorSchema = new Schema<IDoctor>(
       ref: "Specialty",
       required: true,
     },
-    area: {
-      type: Schema.Types.ObjectId,
-      ref: "Area",
-      required: true,
-    },
     yearsOfExperience: { type: Number, required: true, min: 0 },
-    rating: { type: Number, required: true, min: 0, max: 5 },
-    reviewCount: { type: Number, required: true, min: 0 },
     consultationFee: { type: Number, required: true, min: 0 },
-    clinicName: { type: String, required: true, trim: true },
-    clinicAddress: { type: String, required: true, trim: true },
+    bioAr: { type: String, default: "", trim: true },
+    servicesAr: { type: [String], default: [] },
+    languagesAr: { type: [String], default: [] },
     imageReference: {
       type: String,
       required: false,

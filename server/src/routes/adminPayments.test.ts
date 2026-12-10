@@ -17,7 +17,6 @@ import { Appointment } from "../models/Appointment.js";
 import { Doctor } from "../models/Doctor.js";
 import { Payment } from "../models/Payment.js";
 import { Specialty } from "../models/Specialty.js";
-import { Area } from "../models/Area.js";
 import { User } from "../models/User.js";
 import { setStripeGateway } from "../integrations/stripeClient.js";
 
@@ -59,22 +58,15 @@ beforeEach(async () => {
   await User.deleteMany({});
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
   api = createApp();
 
   const specialty = await Specialty.create({ nameAr: "أطفال" });
-  const area = await Area.create({ nameAr: "مدينة نصر" });
   const doctor = await Doctor.create({
     nameAr: "د. مريم أحمد",
     titleAr: "طبيبة أطفال",
     specialty: specialty._id,
-    area: area._id,
     yearsOfExperience: 8,
-    rating: 4.8,
-    reviewCount: 120,
     consultationFee: 300,
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد",
     weeklySchedule: Array.from({ length: 7 }, (_, dayOfWeek) => ({
       dayOfWeek,
       startTime: "10:00",

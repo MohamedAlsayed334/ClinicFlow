@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { fetchDoctors, fetchMetadata } from "../api/publicApi";
+import { fetchClinic, fetchDoctors, fetchMetadata } from "../api/publicApi";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { DoctorCard } from "../components/DoctorCard";
@@ -16,16 +16,18 @@ import { useAsyncQuery } from "../hooks/useAsyncQuery";
 export default function HomePage() {
   const navigate = useNavigate();
   const [specialtyId, setSpecialtyId] = useState("");
-  const [areaId, setAreaId] = useState("");
 
   const loadMetadata = useCallback(() => fetchMetadata(), []);
   const loadSuggested = useCallback(
-    () => fetchDoctors({ sort: "rating", pageSize: 3 }),
+    () => fetchDoctors({ sort: "earliest", pageSize: 3 }),
     [],
   );
 
+  const loadClinic = useCallback(() => fetchClinic(), []);
+
   const metadataQuery = useAsyncQuery("home-metadata", loadMetadata);
   const doctorsQuery = useAsyncQuery("home-suggested-doctors", loadSuggested);
+  const clinicQuery = useAsyncQuery("home-clinic", loadClinic);
 
   function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,17 +35,13 @@ export default function HomePage() {
     if (specialtyId) {
       params.set("specialtyId", specialtyId);
     }
-    if (areaId) {
-      params.set("areaId", areaId);
-    }
     const query = params.toString();
     navigate(query ? `/doctors?${query}` : "/doctors");
   }
 
   const metadata = metadataQuery.data;
-  const hasMetadata =
-    metadata !== null &&
-    (metadata.specialties.length > 0 || metadata.areas.length > 0);
+  const clinicInfo = clinicQuery.data;
+  const hasMetadata = metadata !== null && metadata.specialties.length > 0;
   const suggestedDoctors = doctorsQuery.data?.items ?? [];
 
   return (
@@ -80,7 +78,7 @@ export default function HomePage() {
                 ) : (
                   <form onSubmit={handleSearchSubmit}>
                     <div className="row g-3 align-items-end">
-                      <div className="col-12 col-md-4">
+                      <div className="col-12 col-md-8">
                         <label
                           htmlFor="home-specialty"
                           className="form-label fw-semibold mb-1"
@@ -95,28 +93,6 @@ export default function HomePage() {
                         >
                           <option value="">{ar.home.allSpecialties}</option>
                           {metadata.specialties.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.nameAr}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="col-12 col-md-4">
-                        <label
-                          htmlFor="home-area"
-                          className="form-label fw-semibold mb-1"
-                        >
-                          {ar.home.areaLabel}
-                        </label>
-                        <select
-                          id="home-area"
-                          className="form-select cf-form-control"
-                          value={areaId}
-                          onChange={(e) => setAreaId(e.target.value)}
-                        >
-                          <option value="">{ar.home.allAreas}</option>
-                          {metadata.areas.map((item) => (
                             <option key={item.id} value={item.id}>
                               {item.nameAr}
                             </option>
@@ -148,6 +124,40 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {clinicInfo && (
+        <section className="py-3">
+          <div className="container">
+            <Card>
+              <div className="row g-3">
+                <div className="col-12 col-md-4">
+                  <div className="small text-secondary mb-1">
+                    {ar.home.clinicInfoTitle}
+                  </div>
+                  <div className="fw-bold">{clinicInfo.nameAr}</div>
+                  <div className="small text-secondary mt-1">
+                    {clinicInfo.hoursLabel}
+                  </div>
+                </div>
+                <div className="col-6 col-md-4">
+                  <div className="small text-secondary mb-1">
+                    {ar.home.clinicAddressLabel}
+                  </div>
+                  <div className="fw-semibold">{clinicInfo.addressAr}</div>
+                </div>
+                <div className="col-6 col-md-4">
+                  <div className="small text-secondary mb-1">
+                    {ar.home.clinicPhoneLabel}
+                  </div>
+                  <div className="fw-semibold cf-ltr-inline">
+                    {clinicInfo.phone}
+                  </div>
+                </div>
+              </div>
+            </Card>
+          </div>
+        </section>
+      )}
 
       {hasMetadata && metadata.specialties.length > 0 && (
         <section className="py-5">

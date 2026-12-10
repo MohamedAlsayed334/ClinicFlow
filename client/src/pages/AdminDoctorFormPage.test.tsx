@@ -7,7 +7,6 @@ import AdminDoctorFormPage from "./AdminDoctorFormPage";
 
 const METADATA = {
   specialties: [{ id: "spec-1", nameAr: "أطفال" }],
-  areas: [{ id: "area-1", nameAr: "مدينة نصر" }],
 };
 
 const EXISTING_DOCTOR: AdminDoctorDto = {
@@ -15,13 +14,11 @@ const EXISTING_DOCTOR: AdminDoctorDto = {
   nameAr: "د. مريم أحمد",
   titleAr: "طبيبة أطفال",
   specialty: { id: "spec-1", nameAr: "أطفال" },
-  area: { id: "area-1", nameAr: "مدينة نصر" },
   yearsOfExperience: 8,
-  rating: 4.8,
-  reviewCount: 120,
+  bioAr: "",
+  servicesAr: [],
+  languagesAr: [],
   consultationFee: 300,
-  clinicName: "عيادة الشفاء",
-  clinicAddress: "شارع مكرم عبيد",
   imageUrl: null,
   weeklySchedule: [{ dayOfWeek: 0, startTime: "09:00", endTime: "17:00" }],
   timeOff: [],
@@ -62,17 +59,17 @@ function fillCoreFields() {
   fireEvent.change(screen.getByLabelText(ar.admin.specialtyLabel), {
     target: { value: "spec-1" },
   });
-  fireEvent.change(screen.getByLabelText(ar.admin.areaLabel), {
-    target: { value: "area-1" },
-  });
   fireEvent.change(screen.getByLabelText(ar.admin.feeLabel), {
     target: { value: "350" },
   });
-  fireEvent.change(screen.getByLabelText(ar.admin.clinicNameLabel), {
-    target: { value: "عيادة النور" },
+  fireEvent.change(screen.getByLabelText(ar.admin.bioLabel), {
+    target: { value: "نبذة عن الطبيبة وخبرتها" },
   });
-  fireEvent.change(screen.getByLabelText(ar.admin.clinicAddressLabel), {
-    target: { value: "شارع الجيش" },
+  fireEvent.change(screen.getByLabelText(ar.admin.servicesLabel), {
+    target: { value: "فحص عام، متابعة" },
+  });
+  fireEvent.change(screen.getByLabelText(ar.admin.languagesLabel), {
+    target: { value: "العربية، الإنجليزية" },
   });
 }
 
@@ -120,8 +117,6 @@ describe("AdminDoctorFormPage", () => {
       nameAr: "د. سارة علي",
       titleAr: "أخصائية جلدية",
       consultationFee: 350,
-      clinicName: "عيادة النور",
-      clinicAddress: "شارع الجيش",
       hasAccount: false,
     };
 
@@ -181,7 +176,6 @@ describe("AdminDoctorFormPage", () => {
 
     expect(body.nameAr).toBe("د. سارة علي");
     expect(body.specialtyId).toBe("spec-1");
-    expect(body.areaId).toBe("area-1");
     expect(body.consultationFee).toBe(350);
     expect(body.weeklySchedule).toEqual([
       { dayOfWeek: 0, startTime: "09:00", endTime: "17:00" },

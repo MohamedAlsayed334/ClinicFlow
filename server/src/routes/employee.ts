@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  bookForPatientHandler,
   checkInAppointmentHandler,
   listEmployeeAppointmentsHandler,
   markNoShowHandler,
@@ -15,6 +16,7 @@ export function createEmployeeRouter(): Router {
     requireEmployee,
     listEmployeeAppointmentsHandler,
   );
+  router.post("/employee/appointments", requireEmployee, bookForPatientHandler);
   router.post(
     "/employee/appointments/:code/check-in",
     requireEmployee,

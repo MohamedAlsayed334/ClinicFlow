@@ -35,7 +35,6 @@ describe("DoctorsPage", () => {
         return Promise.resolve(
           jsonResponse({
             specialties: [{ id: "spec-1", nameAr: "أطفال" }],
-            areas: [{ id: "area-1", nameAr: "مدينة نصر" }],
           }),
         );
       }
@@ -47,13 +46,11 @@ describe("DoctorsPage", () => {
               nameAr: "د. ياسر علي",
               titleAr: "استشاري أطفال",
               specialty: { id: "spec-1", nameAr: "أطفال" },
-              area: { id: "area-1", nameAr: "مدينة نصر" },
               yearsOfExperience: 12,
-              rating: 4.9,
-              reviewCount: 95,
+              bioAr: "",
+              servicesAr: [],
+              languagesAr: [],
               consultationFee: 400,
-              clinicName: "مركز النيل",
-              clinicAddress: "شارع عباس العقاد",
               workingHoursLabel: "14:00 - 20:00",
               nextAvailableSlot: "2026-11-29T12:00:00.000Z",
               imageUrl: null,
@@ -90,16 +87,16 @@ describe("DoctorsPage", () => {
       screen.getByRole("button", { name: /إزالة الفلتر: أطفال/ }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "الأعلى تقييماً" }));
+    fireEvent.click(screen.getByRole("button", { name: "الأقل سعراً" }));
 
     await waitFor(() => {
       expect(screen.getByTestId("current-search")).toHaveTextContent(
-        "sort=rating",
+        "sort=fee",
       );
     });
     expect(
       requestedUrls.some(
-        (url) => url.includes("/doctors?") && url.includes("sort=rating"),
+        (url) => url.includes("/doctors?") && url.includes("sort=fee"),
       ),
     ).toBe(true);
   });
@@ -111,7 +108,6 @@ describe("DoctorsPage", () => {
         return Promise.resolve(
           jsonResponse({
             specialties: [{ id: "spec-1", nameAr: "عيون" }],
-            areas: [{ id: "area-1", nameAr: "الدقي" }],
           }),
         );
       }

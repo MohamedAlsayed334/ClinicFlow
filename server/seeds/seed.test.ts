@@ -66,7 +66,7 @@ describe("seed staff accounts", () => {
   it("seeds every model with the expected spread", async () => {
     await runSeed();
 
-    expect(await Doctor.countDocuments()).toBe(24);
+    expect(await Doctor.countDocuments()).toBe(6);
     expect(
       await Doctor.countDocuments({ "timeOff.0": { $exists: true } }),
     ).toBe(1);

@@ -1,7 +1,6 @@
 import { connectDb } from "../src/config/db.js";
 import { env } from "../src/config/env.js";
 import { User } from "../src/models/User.js";
-import { Area } from "../src/models/Area.js";
 import { Appointment } from "../src/models/Appointment.js";
 import { Doctor } from "../src/models/Doctor.js";
 import { Payment } from "../src/models/Payment.js";
@@ -32,7 +31,6 @@ export async function runDbReset(
     Appointment.deleteMany({}),
     Doctor.deleteMany({}),
     Specialty.deleteMany({}),
-    Area.deleteMany({}),
     StripeWebhookEvent.deleteMany({}),
     User.deleteMany({}),
   ]);

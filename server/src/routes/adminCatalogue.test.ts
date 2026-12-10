@@ -18,7 +18,6 @@ import { Appointment } from "../models/Appointment.js";
 import { Doctor } from "../models/Doctor.js";
 import { Payment } from "../models/Payment.js";
 import { Specialty } from "../models/Specialty.js";
-import { Area } from "../models/Area.js";
 import { User, UserRole } from "../models/User.js";
 import { setStripeGateway } from "../integrations/stripeClient.js";
 
@@ -32,7 +31,6 @@ let mongoServer: MongoMemoryServer;
 let api: ReturnType<typeof createApp>;
 let doctorId: string;
 let specialtyId: string;
-let areaId: string;
 
 function inHours(hours: number): Date {
   return new Date(Date.now() + hours * HOUR_MS);
@@ -57,22 +55,13 @@ async function seedDoctor(overrides: Record<string, unknown> = {}) {
   const specialty =
     (await Specialty.findOne({ nameAr: "أطفال" })) ??
     (await Specialty.create({ nameAr: "أطفال" }));
-  const area =
-    (await Area.findOne({ nameAr: "مدينة نصر" })) ??
-    (await Area.create({ nameAr: "مدينة نصر" }));
   specialtyId = String(specialty._id);
-  areaId = String(area._id);
   const doctor = await Doctor.create({
     nameAr: "د. مريم أحمد",
     titleAr: "طبيبة أطفال",
     specialty: specialty._id,
-    area: area._id,
     yearsOfExperience: 8,
-    rating: 4.8,
-    reviewCount: 120,
     consultationFee: 300,
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد",
     weeklySchedule: [],
     ...overrides,
   });
@@ -117,7 +106,6 @@ beforeEach(async () => {
   await User.deleteMany({});
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
   await Appointment.deleteMany({});
   await Payment.deleteMany({});
   api = createApp();
@@ -150,11 +138,8 @@ describe("admin doctor catalogue", () => {
       nameAr: "د. سلمى فؤاد",
       titleAr: "أخصائية جلدية",
       specialtyId,
-      areaId,
       yearsOfExperience: 5,
       consultationFee: 250,
-      clinicName: "عيادة النور",
-      clinicAddress: "شارع عباس العقاد",
       weeklySchedule: [
         { dayOfWeek: 3, startTime: "10:00", endTime: "14:00" },
         { dayOfWeek: 1, startTime: "09:00", endTime: "12:30" },
@@ -180,10 +165,8 @@ describe("admin doctor catalogue", () => {
     const res = await admin.post("/api/admin/doctors").send({
       nameAr: "أ",
       yearsOfExperience: -1,
-      rating: 9,
       consultationFee: 0,
       specialtyId: "invalid",
-      areaId: new Types.ObjectId().toString(),
       weeklySchedule: [{ dayOfWeek: 1, startTime: "09:15", endTime: "10:00" }],
     });
 
@@ -192,10 +175,8 @@ describe("admin doctor catalogue", () => {
     expect(res.body.error.fields.nameAr).toBeTruthy();
     expect(res.body.error.fields.titleAr).toBeTruthy();
     expect(res.body.error.fields.yearsOfExperience).toBeTruthy();
-    expect(res.body.error.fields.rating).toBeTruthy();
     expect(res.body.error.fields.consultationFee).toBeTruthy();
     expect(res.body.error.fields.specialtyId).toBeTruthy();
-    expect(res.body.error.fields.areaId).toBeTruthy();
     expect(res.body.error.fields["weeklySchedule[0].startTime"]).toBeTruthy();
   });
 
@@ -205,11 +186,11 @@ describe("admin doctor catalogue", () => {
 
     const res = await admin
       .patch(`/api/admin/doctors/${doctorId}`)
-      .send({ consultationFee: 450, clinicName: "عيادة الأمل" });
+      .send({ consultationFee: 450, bioAr: "نبذة محدثة عن الطبيب" });
 
     expect(res.status).toBe(200);
     expect(res.body.doctor.consultationFee).toBe(450);
-    expect(res.body.doctor.clinicName).toBe("عيادة الأمل");
+    expect(res.body.doctor.bioAr).toBe("نبذة محدثة عن الطبيب");
 
     const invalid = await admin
       .patch(`/api/admin/doctors/${doctorId}`)
@@ -226,11 +207,8 @@ describe("admin doctor catalogue", () => {
       nameAr: "د. ليلى حسن",
       titleAr: "أخصائية جلدية",
       specialtyId,
-      areaId,
       yearsOfExperience: 4,
       consultationFee: 200,
-      clinicName: "عيادة الجلد",
-      clinicAddress: "شارع النصر",
       imageReference: "doctor-1.png",
     });
 

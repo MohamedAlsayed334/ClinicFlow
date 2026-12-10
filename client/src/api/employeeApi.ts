@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import type {
+  CreateEmployeeAppointmentPayload,
   EmployeeQueueResponse,
   QueueAppointmentDto,
   RecordCashPaymentResponse,
@@ -7,6 +8,19 @@ import type {
 
 export function listEmployeeAppointments(): Promise<EmployeeQueueResponse> {
   return apiFetch<EmployeeQueueResponse>("/employee/appointments");
+}
+
+export async function createEmployeeAppointment(
+  payload: CreateEmployeeAppointmentPayload,
+): Promise<QueueAppointmentDto> {
+  const data = await apiFetch<{ appointment: QueueAppointmentDto }>(
+    "/employee/appointments",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+  return data.appointment;
 }
 
 export async function checkInEmployeeAppointment(

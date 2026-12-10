@@ -1,5 +1,6 @@
 import { DateTime } from "luxon";
 import { Types } from "mongoose";
+import { clinic } from "../content/clinic.js";
 import {
   AppointmentStatus,
   IAppointment,
@@ -12,9 +13,11 @@ export const CAIRO_ZONE = "Africa/Cairo";
 export interface QueueDoctorSummary {
   _id: Types.ObjectId;
   nameAr: string;
-  clinicName: string;
-  clinicAddress: string;
   consultationFee: number;
+}
+
+export interface QueueBookedBy {
+  name: string;
 }
 
 export type QueueAppointmentRecord = Pick<
@@ -30,7 +33,7 @@ export type QueueAppointmentRecord = Pick<
   | "paymentStatus"
   | "checkedInAt"
   | "checkedInBy"
-> & { doctor: QueueDoctorSummary };
+> & { doctor: QueueDoctorSummary; bookedBy?: QueueBookedBy | null };
 
 export interface QueueDoctorDto {
   id: string;
@@ -52,11 +55,11 @@ export interface QueueAppointmentDto {
   paymentStatus: PaymentStatus;
   checkedInAt: string | null;
   checkedInBy: string | null;
+  bookedByName: string | null;
   doctor: QueueDoctorDto;
 }
 
-export const QUEUE_DOCTOR_FIELDS =
-  "nameAr clinicName clinicAddress consultationFee";
+export const QUEUE_DOCTOR_FIELDS = "nameAr consultationFee";
 
 export function cairoDayBounds(now: Date): {
   todayStart: Date;
@@ -75,8 +78,8 @@ export function toQueueDoctorDto(doctor: QueueDoctorSummary): QueueDoctorDto {
   return {
     id: String(doctor._id),
     nameAr: doctor.nameAr,
-    clinicName: doctor.clinicName,
-    clinicAddress: doctor.clinicAddress,
+    clinicName: clinic.nameAr,
+    clinicAddress: clinic.addressAr,
     consultationFee: doctor.consultationFee,
   };
 }
@@ -98,6 +101,7 @@ export function toQueueAppointmentDto(
     checkedInBy: appointment.checkedInBy
       ? String(appointment.checkedInBy)
       : null,
+    bookedByName: appointment.bookedBy?.name ?? null,
     doctor: toQueueDoctorDto(appointment.doctor),
   };
 }

@@ -7,7 +7,6 @@ import { createApp } from "../app.js";
 import { User, UserRole } from "../models/User.js";
 import { Doctor } from "../models/Doctor.js";
 import { Specialty } from "../models/Specialty.js";
-import { Area } from "../models/Area.js";
 
 const PASSWORD = "StrongPass123";
 let mongoServer: MongoMemoryServer;
@@ -27,7 +26,6 @@ beforeEach(async () => {
   await User.deleteMany({});
   await Doctor.deleteMany({});
   await Specialty.deleteMany({});
-  await Area.deleteMany({});
   api = createApp();
 });
 
@@ -42,18 +40,12 @@ async function createUser(email: string, role: UserRole) {
 
 async function createDoctor() {
   const specialty = await Specialty.create({ nameAr: "أطفال" });
-  const area = await Area.create({ nameAr: "مدينة نصر" });
   return Doctor.create({
     nameAr: "د. مريم أحمد",
     titleAr: "طبيبة أطفال",
     specialty: specialty._id,
-    area: area._id,
     yearsOfExperience: 8,
-    rating: 4.8,
-    reviewCount: 120,
     consultationFee: 300,
-    clinicName: "عيادة الشفاء",
-    clinicAddress: "شارع مكرم عبيد",
     weeklySchedule: [],
   });
 }
