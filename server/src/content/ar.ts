@@ -36,7 +36,7 @@ export const ar = {
   invalidEmail: "البريد الإلكتروني غير صحيح",
   invalidPassword: "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
   invalidRole: "لا يمكن إنشاء حساب بالدور المحدد",
-  employeeSeedName: "موظف الاستقبال",
+  employeeSeedName: "محمد احمد",
   invalidSpecialtyId: "معرّف التخصص غير صحيح",
   invalidMaxFee: "الحد الأقصى لسعر الكشف يجب أن يكون رقماً موجباً",
   invalidSort: "خيار الترتيب غير صحيح",
