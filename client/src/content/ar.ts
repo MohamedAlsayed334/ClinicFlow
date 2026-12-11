@@ -624,6 +624,22 @@ export const ar = {
     deactivateDialogClose: "تراجع",
     deactivateSuccess: "تم إيقاف الطبيب وإخفاؤه من نتائج البحث.",
     deactivateErrorTitle: "تعذر إيقاف الطبيب",
+    reactivateButton: "تفعيل الطبيب",
+    reactivateSuccess: "تم تفعيل الطبيب وإظهاره في نتائج البحث.",
+    deleteDoctorButton: "حذف نهائي",
+    deleteDoctorDialogTitle: "تأكيد الحذف النهائي للطبيب",
+    deleteDoctorDialogBody:
+      "سيتم حذف الطبيب وحساب الدخول المرتبط به نهائياً ولا يمكن التراجع. لا يمكن حذف طبيب لديه مواعيد أو زيارات مسجلة — أوقفه بدلاً من حذفه.",
+    deleteDoctorDialogConfirm: "نعم، حذف الطبيب نهائياً",
+    deleteDoctorDialogClose: "تراجع",
+    deleteDoctorSuccess: "تم حذف الطبيب نهائياً.",
+    staffDeleteButton: "حذف الحساب",
+    staffDeleteDialogTitle: "تأكيد حذف حساب الموظف",
+    staffDeleteDialogBody:
+      "سيتم حذف حساب الموظف نهائياً ولا يمكن التراجع. يمكن لاحقاً إنشاء حساب جديد بنفس البريد الإلكتروني.",
+    staffDeleteDialogConfirm: "نعم، حذف الحساب نهائياً",
+    staffDeleteDialogClose: "تراجع",
+    staffDeleteSuccess: "تم حذف حساب الموظف نهائياً.",
     formTitleNew: "إضافة طبيب جديد",
     formTitleEdit: "تعديل بيانات الطبيب",
     formSubtitle:

@@ -118,3 +118,21 @@ export async function setStaffActive(
   await user.save();
   return toStaffDto(user);
 }
+
+// Permanent removal: employee accounts hold no references in other
+// collections (appointment cancellation records the role, not the user),
+// so the document can be deleted outright and its email reused later.
+export async function deleteStaffUser(
+  id: string,
+  actorId: string,
+): Promise<{ id: string }> {
+  if (!isValidObjectId(id)) {
+    throw createNotFoundError(ar.staff.notFound);
+  }
+  if (id === actorId) {
+    throw new AppError(409, "CANNOT_DELETE_SELF", ar.staff.cannotDeleteSelf);
+  }
+  const user = ensureEmployee(await User.findById(id));
+  await user.deleteOne();
+  return { id };
+}

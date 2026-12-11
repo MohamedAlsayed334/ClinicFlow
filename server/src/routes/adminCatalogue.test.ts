@@ -352,6 +352,67 @@ describe("admin doctor catalogue", () => {
     const doctor = await Doctor.findById(doctorId);
     expect(doctor?.isActive).toBe(true);
   });
+
+  it("reactivates a soft-deleted doctor and rejects a non-boolean isActive", async () => {
+    await seedDoctor();
+    const admin = await loginAs("admin", "admin@example.com");
+
+    const deleted = await admin.delete(`/api/admin/doctors/${doctorId}`);
+    expect(deleted.body.doctor.isActive).toBe(false);
+
+    const invalid = await admin
+      .patch(`/api/admin/doctors/${doctorId}`)
+      .send({ isActive: "yes" });
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.fields.isActive).toBeTruthy();
+
+    const res = await admin
+      .patch(`/api/admin/doctors/${doctorId}`)
+      .send({ isActive: true });
+    expect(res.status).toBe(200);
+    expect(res.body.doctor.isActive).toBe(true);
+    expect((await Doctor.findById(doctorId))?.isActive).toBe(true);
+  });
+
+  it("permanently deletes a doctor without history, including its login account", async () => {
+    const doctorUser = await User.create({
+      name: "د. مريم أحمد",
+      email: "doctor-login@example.com",
+      passwordHash: await bcrypt.hash(PASSWORD, 10),
+      role: "doctor",
+    });
+    await seedDoctor({ userId: doctorUser._id, isActive: false });
+    const admin = await loginAs("admin", "admin@example.com");
+
+    const res = await admin.delete(`/api/admin/doctors/${doctorId}/permanent`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(doctorId);
+    expect(await Doctor.exists({ _id: doctorId })).toBeFalsy();
+    expect(await User.exists({ _id: doctorUser._id })).toBeFalsy();
+  });
+
+  it("refuses permanent deletion of a doctor with appointment history", async () => {
+    await seedDoctor();
+    await Appointment.create({
+      code: "PAST0001",
+      doctor: doctorId,
+      patientName: "مريض",
+      patientPhone: "01012345678",
+      startsAt: new Date(Date.now() - DAY_MS),
+      endsAt: new Date(Date.now() - DAY_MS + 30 * 60 * 1000),
+      status: "cancelled",
+      paymentMethod: "cash",
+      paymentStatus: "pending",
+    });
+    const admin = await loginAs("admin", "admin@example.com");
+
+    const res = await admin.delete(`/api/admin/doctors/${doctorId}/permanent`);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe("HAS_DOCTOR_HISTORY");
+    expect(await Doctor.exists({ _id: doctorId })).toBeTruthy();
+  });
 });
 
 describe("admin appointments", () => {
@@ -540,6 +601,7 @@ describe("admin route guards", () => {
       ["patch", `/api/admin/doctors/${doctorId}`],
       ["put", `/api/admin/doctors/${doctorId}/schedule`],
       ["delete", `/api/admin/doctors/${doctorId}`],
+      ["delete", `/api/admin/doctors/${doctorId}/permanent`],
       ["get", "/api/admin/appointments"],
       ["post", `/api/admin/appointments/${appointmentId}/cancel`],
     ];

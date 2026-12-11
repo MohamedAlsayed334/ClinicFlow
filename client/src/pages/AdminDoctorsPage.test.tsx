@@ -152,4 +152,66 @@ describe("AdminDoctorsPage", () => {
     );
     expect(screen.queryByText(ar.admin.deactivateDialogTitle)).toBeNull();
   });
+
+  it("reactivates an inactive doctor", async () => {
+    const inactive = { ...DOCTOR, isActive: false };
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (url.endsWith("/api/admin/doctors/doctor-1") && method === "PATCH") {
+        expect(JSON.parse(String(init?.body))).toEqual({ isActive: true });
+        return Promise.resolve(jsonResponse({ doctor: DOCTOR }));
+      }
+      return Promise.resolve(jsonResponse({ doctors: [inactive] }));
+    });
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    renderPage();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: ar.admin.reactivateButton }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(ar.admin.activeBadge)).toBeInTheDocument();
+    });
+    expect(screen.getByText(ar.admin.reactivateSuccess)).toBeInTheDocument();
+  });
+
+  it("permanently deletes a doctor after confirmation and removes the row", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? "GET";
+      if (
+        url.endsWith("/api/admin/doctors/doctor-1/permanent") &&
+        method === "DELETE"
+      ) {
+        return Promise.resolve(jsonResponse({ id: "doctor-1" }));
+      }
+      return Promise.resolve(jsonResponse({ doctors: [DOCTOR] }));
+    });
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    renderPage();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: ar.admin.deleteDoctorButton }),
+    );
+
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("button", {
+        name: ar.admin.deleteDoctorDialogConfirm,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText(DOCTOR.nameAr)).toBeNull();
+    });
+    expect(screen.getByText(ar.admin.deleteDoctorSuccess)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/admin/doctors/doctor-1/permanent"),
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
 });

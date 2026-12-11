@@ -4,6 +4,7 @@ import { ar } from "../content/ar.js";
 import { stringField } from "../utils/request.js";
 import {
   createStaffUser,
+  deleteStaffUser,
   listStaffUsers,
   resetStaffPassword,
   setStaffActive,
@@ -70,6 +71,20 @@ export async function setStaffActiveHandler(
     const actorId = req.authUser?.sub ?? "";
     const staff = await setStaffActive(req.params.id, body.isActive, actorId);
     res.json({ staff });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteStaffHandler(
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const actorId = req.authUser?.sub ?? "";
+    const result = await deleteStaffUser(req.params.id, actorId);
+    res.json(result);
   } catch (err) {
     next(err);
   }

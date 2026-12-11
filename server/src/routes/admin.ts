@@ -4,6 +4,7 @@ import {
   createAdminDoctorHandler,
   deleteAdminDoctorHandler,
   listAdminDoctorsHandler,
+  permanentlyDeleteAdminDoctorHandler,
   replaceAdminDoctorScheduleHandler,
   replaceAdminDoctorTimeOffHandler,
   updateAdminDoctorHandler,
@@ -23,6 +24,7 @@ import {
 import { getAdminMetricsHandler } from "../controllers/adminMetricsController.js";
 import {
   createStaffHandler,
+  deleteStaffHandler,
   listStaffHandler,
   resetStaffPasswordHandler,
   setStaffActiveHandler,
@@ -45,6 +47,11 @@ export function createAdminRouter(): Router {
     replaceAdminDoctorTimeOffHandler,
   );
   router.delete("/admin/doctors/:id", requireAdmin, deleteAdminDoctorHandler);
+  router.delete(
+    "/admin/doctors/:id/permanent",
+    requireAdmin,
+    permanentlyDeleteAdminDoctorHandler,
+  );
   router.post(
     "/admin/doctors/:id/account",
     requireAdmin,
@@ -83,5 +90,6 @@ export function createAdminRouter(): Router {
     resetStaffPasswordHandler,
   );
   router.patch("/admin/staff/:id", requireAdmin, setStaffActiveHandler);
+  router.delete("/admin/staff/:id", requireAdmin, deleteStaffHandler);
   return router;
 }

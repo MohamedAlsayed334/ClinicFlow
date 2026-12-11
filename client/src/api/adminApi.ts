@@ -95,6 +95,29 @@ export async function deactivateAdminDoctor(
   return data.doctor;
 }
 
+export async function setAdminDoctorActive(
+  id: string,
+  isActive: boolean,
+): Promise<AdminDoctorDto> {
+  const data = await apiFetch<{ doctor: AdminDoctorDto }>(
+    `/admin/doctors/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
+    },
+  );
+  return data.doctor;
+}
+
+export async function permanentlyDeleteAdminDoctor(
+  id: string,
+): Promise<{ id: string }> {
+  return apiFetch<{ id: string }>(
+    `/admin/doctors/${encodeURIComponent(id)}/permanent`,
+    { method: "DELETE" },
+  );
+}
+
 export async function createDoctorAccount(
   id: string,
   payload: DoctorAccountPayload,
@@ -219,6 +242,12 @@ export async function resetStaffPassword(
     },
   );
   return data.staff;
+}
+
+export async function deleteStaffUser(id: string): Promise<{ id: string }> {
+  return apiFetch<{ id: string }>(`/admin/staff/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 export async function setStaffActive(

@@ -3,6 +3,7 @@ import {
   createAdminDoctor,
   deleteAdminDoctor,
   listAdminDoctors,
+  permanentlyDeleteAdminDoctor,
   replaceAdminDoctorSchedule,
   replaceAdminDoctorTimeOff,
   updateAdminDoctor,
@@ -91,6 +92,19 @@ export async function deleteAdminDoctorHandler(
   try {
     const doctor = await deleteAdminDoctor(req.params.id);
     res.json({ doctor });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function permanentlyDeleteAdminDoctorHandler(
+  req: Request<{ id: string }>,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  try {
+    const result = await permanentlyDeleteAdminDoctor(req.params.id);
+    res.json(result);
   } catch (err) {
     next(err);
   }
