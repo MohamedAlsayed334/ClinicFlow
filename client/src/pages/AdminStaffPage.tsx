@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import {
   createStaffUser,
+  deleteStaffUser,
   listStaffUsers,
   resetStaffPassword,
   setStaffActive,
@@ -10,6 +11,7 @@ import { AdminPageHeader } from "../components/AdminPageHeader";
 import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorState } from "../components/ErrorState";
 import { FormField } from "../components/FormField";
@@ -23,6 +25,10 @@ export default function AdminStaffPage() {
     listStaffUsers,
   );
   const [items, setItems] = useState<Record<string, StaffUserDto>>({});
+  const [deletedIds, setDeletedIds] = useState<Record<string, boolean>>({});
+  const [deleteTarget, setDeleteTarget] = useState<StaffUserDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +36,9 @@ export default function AdminStaffPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const staff = (data ?? []).map((s) => items[s.id] ?? s);
+  const staff = (data ?? [])
+    .filter((s) => !deletedIds[s.id])
+    .map((s) => items[s.id] ?? s);
 
   const onCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -67,6 +75,24 @@ export default function AdminStaffPage() {
       setFormError(
         err instanceof Error ? err.message : ar.common.unexpectedError,
       );
+    }
+  };
+
+  const onDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const deleted = await deleteStaffUser(deleteTarget.id);
+      setDeletedIds((prev) => ({ ...prev, [deleted.id]: true }));
+      setNotice(ar.admin.staffDeleteSuccess);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -220,6 +246,16 @@ export default function AdminStaffPage() {
                               ? ar.admin.staffDisableButton
                               : ar.admin.staffEnableButton}
                           </Button>
+                          <Button
+                            type="button"
+                            variant="danger"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(user);
+                            }}
+                          >
+                            {ar.admin.staffDeleteButton}
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -230,6 +266,18 @@ export default function AdminStaffPage() {
           </Card>
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title={ar.admin.staffDeleteDialogTitle}
+        description={ar.admin.staffDeleteDialogBody}
+        confirmLabel={ar.admin.staffDeleteDialogConfirm}
+        cancelLabel={ar.admin.staffDeleteDialogClose}
+        loading={deleting}
+        error={deleteError}
+        onConfirm={() => void onDelete()}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

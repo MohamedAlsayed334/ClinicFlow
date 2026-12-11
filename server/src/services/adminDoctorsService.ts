@@ -9,6 +9,8 @@ import {
   IWeeklyScheduleEntry,
 } from "../models/Doctor.js";
 import { Specialty } from "../models/Specialty.js";
+import { User } from "../models/User.js";
+import { Visit } from "../models/Visit.js";
 import { resolveDoctorImageUrl } from "../utils/doctorImage.js";
 import {
   AppError,
@@ -560,6 +562,13 @@ export async function updateAdminDoctor(
       doctor.imageReference = imageReference;
     }
   }
+  if (body?.isActive !== undefined) {
+    if (typeof body.isActive !== "boolean") {
+      fields.isActive = ar.invalidIsActive;
+    } else {
+      doctor.isActive = body.isActive;
+    }
+  }
 
   if (Object.keys(fields).length > 0) {
     throw createValidationError(fields);
@@ -631,4 +640,28 @@ export async function deleteAdminDoctor(id: string): Promise<AdminDoctorDto> {
   doctor.isActive = false;
   await doctor.save();
   return fetchAdminDoctor(id);
+}
+
+// Permanent removal is only safe for a doctor with no recorded history:
+// appointments and visits keep referencing the doctor, so deleting the
+// document would orphan that history. Such doctors must be deactivated
+// (soft-deleted) instead. The linked login account, if any, is removed too.
+export async function permanentlyDeleteAdminDoctor(
+  id: string,
+): Promise<{ id: string }> {
+  const doctor = await requireDoctorDocument(id);
+
+  const hasHistory =
+    (await Appointment.exists({ doctor: doctor._id })) ||
+    (await Visit.exists({ doctorId: doctor._id }));
+  if (hasHistory) {
+    throw new AppError(409, "HAS_DOCTOR_HISTORY", ar.hasDoctorHistory);
+  }
+
+  const linkedUserId = doctor.userId;
+  await doctor.deleteOne();
+  if (linkedUserId) {
+    await User.deleteOne({ _id: linkedUserId, role: "doctor" });
+  }
+  return { id };
 }

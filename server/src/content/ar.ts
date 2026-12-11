@@ -13,6 +13,9 @@ export const ar = {
   doctorAccountExists: "هذا الطبيب لديه حساب بالفعل",
   alreadyCancelled: "تم إلغاء هذا الموعد مسبقاً",
   hasFutureAppointments: "لا يمكن حذف الطبيب لوجود مواعيد قادمة مؤكدة",
+  hasDoctorHistory:
+    "لا يمكن حذف الطبيب نهائياً لوجود مواعيد أو زيارات مسجلة باسمه. أوقفه بدلاً من حذفه.",
+  invalidIsActive: "حالة التفعيل يجب أن تكون صحيحة أو خاطئة",
   cancelWindowPassed: "لا يمكن إلغاء الموعد قبل أقل من 3 ساعات من موعده",
   rescheduleWindowPassed:
     "لا يمكن تغيير موعد الحجز قبل أقل من 3 ساعات من موعده",
@@ -33,7 +36,7 @@ export const ar = {
   invalidEmail: "البريد الإلكتروني غير صحيح",
   invalidPassword: "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
   invalidRole: "لا يمكن إنشاء حساب بالدور المحدد",
-  employeeSeedName: "موظف الاستقبال",
+  employeeSeedName: "محمد احمد",
   invalidSpecialtyId: "معرّف التخصص غير صحيح",
   invalidMaxFee: "الحد الأقصى لسعر الكشف يجب أن يكون رقماً موجباً",
   invalidSort: "خيار الترتيب غير صحيح",
@@ -56,6 +59,8 @@ export const ar = {
     passwordReset: "تم إعادة تعيين كلمة المرور بنجاح.",
     updated: "تم تحديث حالة الحساب بنجاح.",
     cannotDisableSelf: "لا يمكنك إيقاف حسابك أنت.",
+    cannotDeleteSelf: "لا يمكنك حذف حسابك أنت.",
+    deleted: "تم حذف حساب الموظف نهائياً.",
     invalidRole: "لا يمكن تعديل هذا النوع من الحسابات من هنا.",
   },
   paymentNotFound: "سجل الدفع غير موجود",

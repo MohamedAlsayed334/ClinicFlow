@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { deactivateAdminDoctor, listAdminDoctors } from "../api/adminApi";
+import {
+  deactivateAdminDoctor,
+  listAdminDoctors,
+  permanentlyDeleteAdminDoctor,
+  setAdminDoctorActive,
+} from "../api/adminApi";
 import type { AdminDoctorDto } from "../api/types";
 import { AdminPageHeader } from "../components/AdminPageHeader";
 import { Alert } from "../components/Alert";
@@ -23,36 +28,74 @@ export default function AdminDoctorsPage() {
   const [updatedDoctors, setUpdatedDoctors] = useState<
     Record<string, AdminDoctorDto>
   >({});
-  const [deactivateTarget, setDeactivateTarget] =
-    useState<AdminDoctorDto | null>(null);
-  const [deactivating, setDeactivating] = useState(false);
-  const [deactivateError, setDeactivateError] = useState<string | null>(null);
+  const [deletedDoctors, setDeletedDoctors] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [actionTarget, setActionTarget] = useState<{
+    doctor: AdminDoctorDto;
+    kind: "deactivate" | "delete";
+  } | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [reactivatingId, setReactivatingId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const doctors = (data?.doctors ?? []).map(
-    (doctor) => updatedDoctors[doctor.id] ?? doctor,
-  );
+  const doctors = (data?.doctors ?? [])
+    .filter((doctor) => !deletedDoctors[doctor.id])
+    .map((doctor) => updatedDoctors[doctor.id] ?? doctor);
 
-  const handleDeactivate = async () => {
-    if (!deactivateTarget) {
-      return;
-    }
-    setDeactivating(true);
-    setDeactivateError(null);
+  const applyUpdatedDoctor = (updated: AdminDoctorDto) => {
+    setUpdatedDoctors((previous) => ({
+      ...previous,
+      [updated.id]: updated,
+    }));
+  };
+
+  const handleReactivate = async (doctor: AdminDoctorDto) => {
+    setReactivatingId(doctor.id);
+    setSuccessMessage(null);
     try {
-      const updated = await deactivateAdminDoctor(deactivateTarget.id);
-      setUpdatedDoctors((previous) => ({
-        ...previous,
-        [updated.id]: updated,
-      }));
-      setSuccessMessage(ar.admin.deactivateSuccess);
-      setDeactivateTarget(null);
+      const updated = await setAdminDoctorActive(doctor.id, true);
+      applyUpdatedDoctor(updated);
+      setSuccessMessage(ar.admin.reactivateSuccess);
     } catch (err) {
-      setDeactivateError(
+      setSuccessMessage(null);
+      setActionError(
         err instanceof Error ? err.message : ar.common.unexpectedError,
       );
     } finally {
-      setDeactivating(false);
+      setReactivatingId(null);
+    }
+  };
+
+  const handleConfirmAction = async () => {
+    if (!actionTarget) {
+      return;
+    }
+    setActionBusy(true);
+    setActionError(null);
+    try {
+      if (actionTarget.kind === "delete") {
+        const deleted = await permanentlyDeleteAdminDoctor(
+          actionTarget.doctor.id,
+        );
+        setDeletedDoctors((previous) => ({
+          ...previous,
+          [deleted.id]: true,
+        }));
+        setSuccessMessage(ar.admin.deleteDoctorSuccess);
+      } else {
+        const updated = await deactivateAdminDoctor(actionTarget.doctor.id);
+        applyUpdatedDoctor(updated);
+        setSuccessMessage(ar.admin.deactivateSuccess);
+      }
+      setActionTarget(null);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : ar.common.unexpectedError,
+      );
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -77,6 +120,12 @@ export default function AdminDoctorsPage() {
           {successMessage && (
             <Alert variant="success" className="mb-4">
               {successMessage}
+            </Alert>
+          )}
+
+          {actionError && !actionTarget && (
+            <Alert variant="danger" className="mb-4">
+              {actionError}
             </Alert>
           )}
 
@@ -186,18 +235,40 @@ export default function AdminDoctorsPage() {
                             >
                               {ar.admin.editButton}
                             </Link>
-                            {doctor.isActive && (
+                            {doctor.isActive ? (
                               <Button
                                 type="button"
                                 variant="outline"
                                 onClick={() => {
-                                  setDeactivateError(null);
-                                  setDeactivateTarget(doctor);
+                                  setActionError(null);
+                                  setActionTarget({
+                                    doctor,
+                                    kind: "deactivate",
+                                  });
                                 }}
                               >
                                 {ar.admin.deactivateButton}
                               </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                disabled={reactivatingId === doctor.id}
+                                onClick={() => void handleReactivate(doctor)}
+                              >
+                                {ar.admin.reactivateButton}
+                              </Button>
                             )}
+                            <Button
+                              type="button"
+                              variant="danger"
+                              onClick={() => {
+                                setActionError(null);
+                                setActionTarget({ doctor, kind: "delete" });
+                              }}
+                            >
+                              {ar.admin.deleteDoctorButton}
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -211,15 +282,27 @@ export default function AdminDoctorsPage() {
       </section>
 
       <ConfirmDialog
-        open={deactivateTarget !== null}
-        title={ar.admin.deactivateDialogTitle}
-        description={ar.admin.deactivateDialogBody}
-        confirmLabel={ar.admin.deactivateDialogConfirm}
+        open={actionTarget !== null}
+        title={
+          actionTarget?.kind === "delete"
+            ? ar.admin.deleteDoctorDialogTitle
+            : ar.admin.deactivateDialogTitle
+        }
+        description={
+          actionTarget?.kind === "delete"
+            ? ar.admin.deleteDoctorDialogBody
+            : ar.admin.deactivateDialogBody
+        }
+        confirmLabel={
+          actionTarget?.kind === "delete"
+            ? ar.admin.deleteDoctorDialogConfirm
+            : ar.admin.deactivateDialogConfirm
+        }
         cancelLabel={ar.admin.deactivateDialogClose}
-        loading={deactivating}
-        error={deactivateError}
-        onConfirm={() => void handleDeactivate()}
-        onClose={() => setDeactivateTarget(null)}
+        loading={actionBusy}
+        error={actionError}
+        onConfirm={() => void handleConfirmAction()}
+        onClose={() => setActionTarget(null)}
       />
     </div>
   );

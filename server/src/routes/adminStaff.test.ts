@@ -105,6 +105,53 @@ describe("admin staff management", () => {
     expect(res.status).toBe(401);
   });
 
+  it("permanently deletes an employee account so the email can be reused", async () => {
+    const admin = await createUser("admin", "أدمن", "admin@example.com");
+    const employee = await createUser("employee", "موظف", "gone@example.com");
+
+    const res = await request(api)
+      .delete(`/api/admin/staff/${employee.id}`)
+      .set("Cookie", admin.cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(employee.id);
+    expect(await User.exists({ _id: employee.id })).toBeFalsy();
+
+    const recreated = await request(api)
+      .post("/api/admin/staff")
+      .set("Cookie", admin.cookie)
+      .send({
+        name: "موظف جديد",
+        email: "gone@example.com",
+        password: "TempPass123",
+      });
+    expect(recreated.status).toBe(201);
+  });
+
+  it("prevents an admin from deleting self or a non-employee account", async () => {
+    const admin = await createUser("admin", "أدمن", "admin@example.com");
+    const patient = await createUser("patient", "مريض", "pat@example.com");
+    const employee = await createUser("employee", "موظف", "emp@example.com");
+
+    const selfDelete = await request(api)
+      .delete(`/api/admin/staff/${admin.id}`)
+      .set("Cookie", admin.cookie);
+    expect(selfDelete.status).toBe(409);
+    expect(selfDelete.body.error.code).toBe("CANNOT_DELETE_SELF");
+    expect(await User.exists({ _id: admin.id })).toBeTruthy();
+
+    const wrongRole = await request(api)
+      .delete(`/api/admin/staff/${patient.id}`)
+      .set("Cookie", admin.cookie);
+    expect(wrongRole.status).toBe(404);
+    expect(await User.exists({ _id: patient.id })).toBeTruthy();
+
+    const forbidden = await request(api)
+      .delete(`/api/admin/staff/${employee.id}`)
+      .set("Cookie", employee.cookie);
+    expect(forbidden.status).toBe(403);
+    expect(await User.exists({ _id: employee.id })).toBeTruthy();
+  });
+
   it("blocks non-admin and prevents admin from disabling self", async () => {
     const admin = await createUser("admin", "أدمن", "admin@example.com");
     const employee = await createUser("employee", "موظف", "emp@example.com");
